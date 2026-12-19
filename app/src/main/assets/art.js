@@ -44,5 +44,10 @@
       path('M4 41L96 41L88 90H12Z',mint,ink,4)+path('M11 49H89','none','#baf4d2',5)+`<g transform="translate(32 47)scale(.37)">${star}</g>`
   };
   function artlessBall(){return circ(50,50,45,gold,brown)+path('M15 24L78 81','none',cream,16);}
-  window.art = (name, fallback='') => art[name] ? `<svg aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">${art[name]}</svg>` : fallback;
+  // Room objects can share a name with a navigation symbol (e.g. a paper map).
+  window.art = (name, fallback='') => Object.hasOwn(art,name) ? `<svg aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">${art[name]}</svg>` : fallback;
+  const toys = {...window.homeArt,...window.wildArt,...window.townArt,...window.dreamArt};
+  window.toyArt = (name, fallback='') => Object.hasOwn(toys,name)
+    ? `<svg aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">${toys[name]}</svg>`
+    : ['ball','star','book','teddy bear'].includes(name) ? window.art(name) : fallback;
 })();

@@ -129,14 +129,15 @@
     ['spoon','🥄'], ['hat','👒'], ['toothbrush','🪥'], ['sock','🧦'], ['umbrella','☂️'], ['kite','🪁']
   ];
   const objectIcon = item => item[1];
+  const illustration = item => item[0] === 'cat' ? pet() : toyArt(item[0], item[1]);
   const objectLabel = item => item[0];
   game('Find the Object', '🔎', ({board, ctx, stage, count, draw, choose}) => {
     const goal = draw(things);
     const search = row(board, 'pz-scene');
     el(search, 'pz-pet', pet());
-    el(search, 'pz-bubble', stage < 3 ? goal[1] : '🔎');
+    el(search, 'pz-bubble', stage < 3 || !ctx.canHear() ? illustration(goal) : '🔎');
     ctx.say(`Can you find the ${goal[0]}?`);
-    choose(board, choices(things, goal, count), goal, objectIcon, {label: objectLabel, concept: goal[0], line: `The ${goal[0]}!`});
+    choose(board, choices(things, goal, count), goal, illustration, {label: objectLabel, concept: goal[0], line: `The ${goal[0]}!`});
   });
 
   const calls = [
@@ -145,10 +146,14 @@
   ];
   game('Who Makes That Sound', '🐮', ({board, ctx, draw, count, choose}) => {
     const goal = draw(calls);
-    const say = () => ctx.say(`${goal[2]}! Who makes that sound?`);
+    const say = () => {
+      ctx.sound(goal[0]);
+      ctx.say(`${goal[2]}! Who makes that sound?`);
+    };
     say();
-    button(board, 'pz-bubble pz-listen', '🎶', 'Listen again', say);
-    choose(board, choices(calls, goal, count), goal, objectIcon, {label: objectLabel, concept: goal[0], line: `The ${goal[0]}!`});
+    const silent = !ctx.canHear() && (!memory.profile().effects || !memory.profile().soundVolume);
+    button(board, 'pz-bubble pz-listen', silent ? illustration(goal) : art('music'), 'Listen again', say);
+    choose(board, choices(calls, goal, count), goal, illustration, {label: objectLabel, concept: goal[0], line: `The ${goal[0]}!`});
   });
 
   const otherFeatures = ['ears','eyes','mouth','cheeks'];
@@ -188,15 +193,15 @@
     const set = mix(things).slice(0, count);
     const goal = pick(set);
     const shelf = row(board, 'pz-shelf');
-    const items = set.map(x => el(shelf, 'pz-token', x[1]));
+    const items = set.map(x => el(shelf, 'pz-token', illustration(x)));
     const space = el(board, 'pz-space');
     ctx.say('Look carefully. Remember these things!');
     after(() => {
       space.remove();
       items[set.indexOf(goal)].textContent = '?';
       ctx.say('What’s missing?');
-      choose(board, mix(set), goal, objectIcon, {label: objectLabel, onMatch() {
-        items[set.indexOf(goal)].textContent = goal[1];
+      choose(board, mix(set), goal, illustration, {label: objectLabel, onMatch() {
+        items[set.indexOf(goal)].innerHTML = illustration(goal);
       }});
     }, 2800 + stage * 350);
   });
@@ -207,16 +212,16 @@
     const path = row(board, 'pz-path');
     const steps = order.map((x, i) => {
       if (i) el(path, 'pz-arrow', '➜');
-      return el(path, 'pz-token', stage < 4 ? x[1] : '?');
+      return el(path, 'pz-token', stage < 4 || !ctx.canHear() ? illustration(x) : '?');
     });
     const tray = row(board, 'pz-tray');
     let step = 0;
     ctx.say('Tap the ' + order.map(objectLabel).join(', then the ') + '.');
-    const cards = set.map(x => button(tray, 'pz-card', x[1], x[0], b => {
+    const cards = set.map(x => button(tray, 'pz-card', illustration(x), x[0], b => {
       if (locked()) return;
       if (order[step] !== x) return miss(cards[set.indexOf(order[step])], `Tap the ${order[step][0]} next.`);
       b.disabled = true;
-      steps[step].textContent = x[1];
+      steps[step].innerHTML = illustration(x);
       steps[step].classList.add('pz-traced');
       b.classList.add('pz-collected');
       ctx.note(4 + step * 2);

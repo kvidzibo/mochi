@@ -1,11 +1,21 @@
 // Deliberately local. These are observations, not developmental assessments.
 (() => {
   const key = 'mochi.world.1';
+  // Stable indexes in the original puzzle + creative catalogue. Focus changes order, not access.
+  const focus = {
+    'Words & listening':[0,1,2,3,4,5],
+    'Numbers & shapes':[6,7,8,9,10,11],
+    'Memory & puzzles':[12,13,14,15,16,17],
+    'Everyday care':[20,21,22,23,24,25],
+    'Art & music':[27,28,29,30,33,34],
+    'Nature & discovery':[18,31,32,33,1,9]
+  };
   function child(name) {
     return {
       name, room: 'bedroom', outfit: '', bag: [], combinations: [], interests: {},
       words: {}, stage: 0, visits: {}, garden: 0, journey: 0, favorite: '',
       voice: true, effects: true, spanish: false, motion: true, minutes: 5,
+      soundVolume: .65, voiceVolume: .9, ambience: false, focus: '',
       places: [], friends: [], weather: 0, season: 0, family: []
     };
   }
@@ -13,6 +23,8 @@
   let state;
   try { state = JSON.parse(localStorage.getItem(key)); } catch (_) { /* fresh install */ }
   if (!state?.profiles?.[state.selected]) state = fresh();
+  // Fill new preferences for existing children without replacing any saved progress.
+  state.profiles = state.profiles.map(p=>({...child(''),...p}));
   const profile = () => state.profiles[state.selected];
   function save() {
     try {
@@ -27,10 +39,16 @@
     if (!Object.hasOwn(words, k)) words[k] = {seen: 0, correct: 0, helped: 0, miss: 0, confidence: 0};
     const record = words[k];
     // A flurry of taps is one observation. Hints and repeated exposure never count as mastery.
-    if (result === 'seen' || now - record.lastTry < 1200) {
+    if (result === 'helped' && record.lastResult === 'miss') {
+      // A retry in the same round is assisted, not a second loss of confidence.
+      record.helped++;
+      record.lastTry = now;
+      record.lastResult = result;
+    } else if (result === 'seen' || now - record.lastTry < 1200) {
       record.seen++;
     } else {
       record[result]++;
+      record.lastResult = result;
       record.lastTry = now;
       record.confidence = Math.max(0, Math.min(12, record.confidence + (result === 'correct' ? 1 : -1)));
     }
@@ -59,5 +77,5 @@
     const pool = group.length ? group : items;
     return pool[Math.floor(random() * pool.length)];
   }
-  window.memory = {state, child, profile, save, learn, level, stage, pick};
+  window.memory = {state, child, profile, save, learn, level, stage, pick, focus};
 })();

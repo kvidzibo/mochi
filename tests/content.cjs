@@ -5,7 +5,8 @@ const path = require('node:path');
 let saved;
 global.localStorage = {getItem: () => saved, setItem: (_, v) => { saved = v; }};
 global.window = global;
-for (const script of ['world','words','scenery','pet','puzzles','creative','tales','learning']) {
+for (const script of ['world','words','scenery','pet','puzzles','creative','tales','learning',
+  'home-art','wild-art','town-art','dream-art','art','pals','visits','garden','decorate','discoveries']) {
   require(path.resolve(__dirname, '../app/src/main/assets', script+'.js'));
 }
 
@@ -27,6 +28,38 @@ test('all destinations and discoveries are reachable', () => {
   }
 });
 
+test('all 200 toys, visitor requests and picture-book pairs have original illustrations', () => {
+  assert.equal(visits.length,20);
+  for (const place of places) {
+    const visit = visits.find(v=>v.place===place.id);
+    assert.equal(visit.buddy,place.friend);
+    assert.equal(visit.steps.length,3);
+    assert.ok(pal(place.friend).includes('<svg'));
+    const names = [...place.items.map(i=>i.name),...visit.steps.map(([name])=>name)];
+    for (const name of names) {
+      const drawing = toyArt(name);
+      assert.match(drawing,/^<svg/,name);
+      assert.doesNotMatch(drawing,/undefined|NaN|<script|<image|<text/,name);
+    }
+  }
+  for (const pair of discoveries) {
+    const illustration = discoveryBook.illustration(pair);
+    assert.equal((illustration.match(/<svg /g)||[]).length,2);
+  }
+  const example = memory.child('');
+  example.combinations = [0,6];
+  example.places = ['kitchen'];
+  assert.deepEqual(discoveryBook.cards(example).map(card=>card.name),['teddy bear & book']);
+});
+
+test('each focus prioritizes six different existing activities', () => {
+  const all = [...puzzles,...creative];
+  for (const row of Object.values(memory.focus)) {
+    assert.equal(new Set(row).size,6);
+    assert.ok(row.every(i=>all[i]));
+  }
+});
+
 test('all vocabulary has a picture, sentence and Spanish name', () => {
   const dictionary = [...places.flatMap(p=>p.items),...animals,...words];
   assert.ok(new Set(dictionary.map(w=>w.name)).size>=500);
@@ -38,6 +71,8 @@ test('activities have distinct names and entry points', () => {
   assert.deepEqual([games.length,tales.length,songs.length,offscreen.length],[35,30,20,15]);
   const all = [...games,...tales,...songs,...offscreen];
   assert.equal(new Set(all.map(a=>a.name)).size,100);
+  all.push(...visits,gardenGame,decorateGame);
+  assert.equal(new Set(all.map(a=>a.name)).size,122);
   for (const game of all) assert.equal(typeof game.play,'function');
 });
 
@@ -49,6 +84,9 @@ test('a run of taps cannot count as repeated recognition; profiles stay separate
   for (let i=1;i<=3;i++) learn('apple','correct',2000+i*2000);
   assert.equal(level('apple'),2);
   learn('apple','miss',12000);
+  learn('apple','helped',12400);
+  assert.equal(profile().words.apple.helped,2);
+  assert.equal(profile().words.apple.confidence,2);
   assert.equal(level('apple'),1);
   for (let i=0;i<30;i++) learn('apple','seen');
   assert.equal(level('apple'),1);

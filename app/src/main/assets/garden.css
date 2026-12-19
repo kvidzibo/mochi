@@ -1,0 +1,48 @@
+#board.little-garden { inset: 0; background: #b7ebec; }
+.little-garden > svg { position: absolute; inset: 0; }
+.little-garden .lg-bee {
+  position: absolute; width: 15vh; left: 27%; top: 21%; pointer-events: none;
+  animation: lg-float 5s ease-in-out infinite alternate;
+}
+.little-garden .lg-beds {
+  position: absolute; inset: 19% 2% 25%; display: flex; justify-content: center; gap: 1vw;
+}
+.little-garden .lg-beds button {
+  position: relative; width: min(31vw, 59vh); height: 100%; border-radius: 20%;
+}
+.little-garden .lg-beds button > svg { position: absolute; bottom: 0; height: auto; }
+.little-garden .lg-beds button > span,
+.little-garden .lg-seeds button {
+  display: flex; align-items: center; justify-content: center; gap: 1vh;
+  background: linear-gradient(#fffdf6, #fff0ce); border: .7vh solid white; border-radius: 6vh;
+  box-shadow: 0 .9vh #b97245, 0 1.5vh 1.5vh #63381e42;
+}
+.little-garden .lg-beds button > span {
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  height: 11vh; padding: 0 3vh; font-size: min(5vh, 3.6vw);
+}
+.little-garden .lg-beds span svg { width: 7vh; }
+.little-garden .lg-seeds:not([hidden]) {
+  display: flex; position: absolute; bottom: 4%; width: 100%; justify-content: center; gap: 2vw;
+}
+.little-garden .lg-seeds button {
+  width: min(30vw, 49vh); height: 16vh; font-size: min(4.4vh, 3.15vw); border-radius: 4vh;
+}
+.little-garden .lg-seeds button svg { width: min(11vw, 14vh); }
+.little-garden .lg-seeds button:nth-child(1) { background: linear-gradient(#fff7ef, #ffd4cb); }
+.little-garden .lg-seeds button:nth-child(2) { background: linear-gradient(#ffffe5, #ffe2aa); }
+.little-garden .lg-seeds button:nth-child(3) { background: linear-gradient(#faffee, #d2f6cb); }
+.little-garden .lg-focus span, .little-garden .lg-seeds button[aria-pressed="true"] {
+  outline: .95vh solid #ffca39; box-shadow: 0 0 0 1.6vh white, 0 2vh 2vh #70412a5c;
+}
+.little-garden .lg-beds:has(+ [hidden]) { bottom: 10%; }
+.little-garden .lg-beds:has(+ [hidden]) button { width: min(31vw, 73vh); }
+.little-garden .lg-grow, .little-garden .lg-sway { transform-origin: 110px 142px; }
+.little-garden .lg-sway { animation: lg-sway 2.7s ease-in-out infinite alternate; }
+.little-garden button:nth-child(2) .lg-sway { animation-delay: -2s; }
+.little-garden .lg-grow { animation: lg-grow .5s ease-out; }
+.little-garden .lg-splash { opacity: 0; animation: lg-splash .68s ease-in; }
+@keyframes lg-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes lg-float { to { transform: translate(28vw, 5vh) rotate(12deg); } }
+@keyframes lg-grow { 0% { transform: scale(.5); } 65% { transform: scale(1.1); } }
+@keyframes lg-splash { 0%, 55% { opacity: 1; } to { transform: translateY(79px); } }

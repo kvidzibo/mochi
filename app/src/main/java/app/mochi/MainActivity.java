@@ -24,7 +24,7 @@ public final class MainActivity extends Activity {
     private TextToSpeech tts;
     private volatile Voice english, spanish;
     private boolean ready, active;
-    private String pending;
+    private Runnable pending;
     private ValueCallback<Uri[]> photo;
     private PermissionRequest microphone;
 
@@ -106,7 +106,7 @@ public final class MainActivity extends Activity {
                 tts.setSpeechRate(0.85f);
             }
             ready = true;
-            if (pending != null) speak(pending, false);
+            if (pending != null) pending.run();
             pending = null;
         });
         game.loadUrl(ORIGIN + "index.html");
@@ -150,18 +150,22 @@ public final class MainActivity extends Activity {
         return best;
     }
 
-    private void speak(String text, boolean es) {
+    private void speak(String text, boolean es, float volume) {
         if (!active || tts == null) return;
-        if (!ready) { if (!es) pending = text; return; }
+        if (!ready) { pending = () -> speak(text, es, volume); return; }
         Voice voice = es ? spanish : english;
         if (voice != null && tts.setVoice(voice) == TextToSpeech.SUCCESS) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mochi");
+            Bundle parameters = new Bundle();
+            parameters.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume)));
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, parameters, "mochi");
         }
     }
 
     public final class Narrator {
-        @JavascriptInterface public void say(String text, boolean es) {
-            if (text != null && text.length() < 500) runOnUiThread(() -> speak(text, es));
+        @JavascriptInterface public void say(String text, boolean es, float volume) {
+            if (text != null && text.length() < 500 && Float.isFinite(volume)) {
+                runOnUiThread(() -> speak(text, es, volume));
+            }
         }
         @JavascriptInterface public boolean available(boolean es) { return es ? spanish != null : english != null; }
         @JavascriptInterface public void stop() { runOnUiThread(MainActivity.this::silence); }

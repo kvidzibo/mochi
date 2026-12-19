@@ -5,6 +5,7 @@
   const {profile, learn, save} = memory;
   const {sound, note} = sounds;
   const games = [...puzzles, ...creative];
+  const calls = new Set(['cow','hen','chick','pig','sheep','goat','dog','duck','owl','bird','frog','lion','monkey']);
   const objects = places.flatMap(place => place.items);
   const object = name => objects.find(item => item.name === name);
   const room = () => places.find(place => place.id === profile().room);
@@ -55,14 +56,15 @@
     spoken = '';
     hunt = null;
     drawScene();
+    sounds.environment(kind === 'room' ? profile().room : null, profile().weather);
     return screen;
   }
   function drawScene() {
-    const {room, weather, season} = profile();
-    const signature = [room, weather, season].join(':');
+    const {room, weather, season, bedroom} = profile();
+    const signature = [room, weather, season, JSON.stringify(bedroom)].join(':');
     if (signature === backdrop) return;
     backdrop = signature;
-    scene.innerHTML = scenery(room, weather === 1, ['sun','sun','rain','snow'][weather]);
+    scene.innerHTML = scenery(room, weather === 1, ['sun','sun','rain','snow'][weather], bedroom);
     scene.dataset.season = season;
   }
   function button(parent, cls, label, html, tap) {
@@ -81,7 +83,6 @@
     const target = hunt?.target;
     if (target) {
       text = voice = `Find the ${target.name}!`;
-      if (hunt.helped || !profile().voice || memory.level(target.name) === 1) text += ' ' + target.icon;
       spanish = false;
     }
     spoken = voice;
@@ -89,10 +90,17 @@
     const label = $('#line');
     if (label) {
       label.textContent = text;
+      if (target && (hunt.helped || !canHear() || memory.level(target.name) === 1)) {
+        label.insertAdjacentHTML('beforeend',toyArt(target.name,target.icon));
+      }
       label.parentElement.classList.toggle('long', text.length > 38);
       label.parentElement.classList.toggle('very-long', text.length > 68);
     }
     sounds.say(voice, spanish);
+  }
+  function canHear() {
+    return profile().voice && profile().voiceVolume !== 0 &&
+      (window.MochiVoice ? MochiVoice.available(false) : window.speechSynthesis?.getVoices().some(v=>v.localService && v.lang.startsWith('en')));
   }
   function header(home = false) {
     if (home) round('left map','World map','map',worldMap);
@@ -102,7 +110,7 @@
     round('right grown','Grown-ups','lock',() => gate());
   }
   function burst(symbol, target, number = 5) {
-    if (!profile().motion) return;
+    if (!profile().motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const rect = target.getBoundingClientRect();
     for (let i = 0; i < number; i++) {
       const spark = document.createElement('span');
@@ -188,7 +196,7 @@
       rubs += Math.abs(e.clientX - lastX); lastX = e.clientX;
       if (rubs > innerHeight*.32) {
         pointer = null;
-        learn('gentle touch','seen'); react('love','💕','cat'); say('Purr, purr. Such gentle pats!');
+        learn('gentle touch','seen'); react('love','💕','purr'); say('Purr, purr. Such gentle pats!');
       }
     };
     hero.onpointercancel = () => { pointer = null; };
@@ -198,7 +206,7 @@
       const rect = hero.getBoundingClientRect();
       const y = (e.clientY - rect.top) / rect.height, x = (e.clientX - rect.left) / rect.width;
       const [part, line, mood, effect] = y < .22 ? ['ears','My ears hear you!','wave','bell'] :
-        y < .54 && x > .26 && x < .65 ? ['nose','My nose! Ah… ah… achoo!','sneeze','boing'] :
+        y < .54 && x > .26 && x < .65 ? ['nose','My nose! Ah… ah… achoo!','sneeze','sneeze'] :
         y < .62 ? ['cheeks','My soft cheeks!','love','cat'] :
         x > .75 ? ['tail','My tail wiggles!','silly','boing'] :
         y > .84 ? ['paws','High five! Touch my paws.','wave','pop'] : ['belly','My belly is ticklish!','laugh','cat'];
@@ -223,7 +231,8 @@
     sing:'🎵', fly:'✨', move:'💨', hug:'💕', splash:'💧' };
   function use(item, el, other) {
     if (hunt) return answer(item,el);
-    if (el && profile().motion) playWithToy(el,item);
+    $('.puppet-moment')?.remove();
+    $('.flying')?.remove();
     const p = profile();
     const name = item.name;
     const prior = other || (selected && Date.now() - selected.time < 7000 ? selected.name : '');
@@ -238,12 +247,19 @@
       const key = discoveries.indexOf(discovery);
       if (!p.combinations.includes(key)) p.combinations.push(key);
       selected = null;
-      react(discovery.mood, item.icon, 'yay');
+      const vignette = document.createElement('div');
+      vignette.className = 'puppet-moment';
+      vignette.innerHTML = discoveryBook.illustration(discovery);
+      screen.append(vignette);
+      after(()=>vignette.remove(),3100);
+      react(discovery.mood, '✨', 'yay');
       say(discovery.line);
     } else {
+      if (el && p.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) playWithToy(el,item);
       if (['hat','scarf','bow','crown'].includes(name)) p.outfit = name;
-      if (name === 'moon' || name === 'sun') { p.weather = name === 'moon' ? 1 : 0; drawScene(); }
-      react(item.mood, fx[item.effect], ({wash:'water',splash:'water',hug:'cat',play:'boing',sing:'bell'})[item.effect]);
+      if (name === 'moon' || name === 'sun') changeSky(name === 'moon' ? 1 : 0);
+      const effect = calls.has(name) ? name : ({wash:'water',splash:'water',hug:'hug',eat:'eat',play:'boing',sing:'bell'})[item.effect];
+      react(item.mood, fx[item.effect], effect);
       if (p.spanish && spanish[name] && prior === name) say(spanish[name], spanish[name], true);
       else say(`${name[0].toUpperCase()+name.slice(1)}. ${item.line}`);
     }
@@ -263,7 +279,7 @@
     const toy = document.createElement('div');
     toy.className = 'toy ghost'; toy.innerHTML = el.innerHTML;
     toy.style.cssText = `top:${from.y}px;left:${from.x}px;transform:none;transform-origin:center`;
-    screen.querySelector('.flying')?.remove(); toy.classList.add('flying');
+    toy.classList.add('flying');
     screen.append(toy);
     const end = `translate(${dx}px,${dy}px) scale(${scale}) rotate(${angle}deg)`;
     const animation = toy.animate([
@@ -306,6 +322,13 @@
     };
     el.onclick = e => { if (!e.detail) use(item,el); };
   }
+  function changeSky(weather) {
+    const p = profile();
+    p.weather = weather;
+    $('.weather').textContent = weatherIcons[weather];
+    sounds.environment(p.room, weather);
+    drawScene();
+  }
   function playroom(message) {
     if (onBreak) return rest();
     const p = profile();
@@ -314,24 +337,32 @@
     header(true);
     round('search','Find a toy','search',seek).setAttribute('aria-pressed','false');
     round('weather','Change the weather',weatherIcons[p.weather], () => {
-      p.weather = (p.weather + 1) % 4; save(); drawScene();
-      $('.weather').textContent = weatherIcons[p.weather];
+      changeSky((p.weather + 1) % 4); save();
       react(p.weather === 1 ? 'sleepy':'happy', weatherIcons[p.weather], p.weather === 2 ? 'water':'bell');
       say(['Hello, warm sunshine!','Good night, moon.','Drip, drop. It’s raining!','Brrr! Snowflakes!'][p.weather]);
     });
     kitty();
     room().items.slice(page*4, page*4+4).forEach((item,i) => {
-      const el = button(screen,'toy spot'+i, item.name, art(item.name,item.icon));
+      const el = button(screen,'toy spot'+i, item.name, toyArt(item.name,item.icon));
       el.dataset.item = item.name;
       draggable(el,item);
     });
+    const visitor = friend();
     if (page === 2) {
-      const pal = friend();
-      button(screen,'toy spot2',pal.name,pal.icon, () => {
-        if (!p.friends.includes(pal.name)) p.friends.push(pal.name);
-        save(); react(pick(moods),'❤️','cat'); say(`${pal.name}! ${pal.line}`);
+      button(screen,'toy spot2',visitor.name,pal(visitor.name), e => {
+        if (!p.friends.includes(visitor.name)) p.friends.push(visitor.name);
+        e.currentTarget.innerHTML = pal(visitor.name,true);
+        save(); react(pick(moods),'❤️','hug'); say(`${visitor.name}! ${visitor.line}`);
       });
       button(screen,'toy spot3','Play here','🎁',() => activity(games[roomGames[p.room]],playroom));
+    } else {
+      button(screen,'visitor',`Play with ${visitor.name}`,`<span class="peek">${pal(visitor.name)}</span>`,
+        ()=>activity(visits.find(v=>v.place===p.room),playroom));
+    }
+    if (p.room === 'garden') button(screen,'sprout-plot','My little garden',toyArt('plant pot','🪴'),()=>activity(gardenGame,playroom));
+    if (p.room === 'bedroom') {
+      const bed = button(screen,'bedspread','Decorate bedroom','',()=>activity(decorateGame, playroom));
+      if (p.bedroom?.flip) bed.classList.add('reversed');
     }
     round('backpack' + (p.bag.length ? ' full':''),'My backpack','bag',backpack);
     const dock = document.createElement('nav'); screen.append(dock);
@@ -365,8 +396,11 @@
       header(); say(title);
       const cards = $('.cards');
       for (const entry of entries.slice(section*size, section*size+size)) {
-        const icon = map ? scenery(entry.id) : entry.icon;
-        const card = button(cards,'card',entry.name,`<span class="thumb">${icon}</span><span></span>`,() => {
+        const icon = map ? scenery(entry.id,false,'sun',profile().bedroom) : toyArt(entry.name,entry.icon);
+        const illustrated = !map && icon.startsWith('<svg');
+        const thumb = entry.buddy ? pal(entry.buddy)+icon : icon;
+        const classes = 'thumb' + (illustrated ? ' illustration':'') + (entry.buddy ? ' duo':'');
+        const card = button(cards,'card',entry.name,`<span class="${classes}">${thumb}</span><span></span>`,() => {
           sound('pop'); open(entry,draw);
         });
         card.lastChild.textContent = entry.name;
@@ -385,23 +419,40 @@
   }
   function hub() {
     const entries = [
-      ['Games','🧩',()=>shelf('games')],['Word garden','🌻',wordGarden],['Animals','🐘',()=>flashcards(animals,hub)],
-      ['Play together','🤸',()=>shelf('together')],['Story time','📚',()=>shelf('stories')],['Songs','🎵',()=>shelf('songs')]
+      ['Games',art('games'),()=>shelf('games')],['Visit friends',pal('Pip'),visitorShelf],
+      ['Word garden',toyArt('sunflower','🌻'),wordGarden],['Animals',toyArt('elephant','🐘'),()=>flashcards(animals,hub)],
+      ['Play together',toyArt('kite','🪁'),()=>shelf('together')],['My bedroom',toyArt('bed','🛏️'),()=>activity(decorateGame,hub)],
+      ['Discoveries',toyArt('camera'),()=>catalog('Our little discoveries',discoveryBook.cards(profile()),activity,hub)],
+      ['Story time',art('book'),()=>shelf('stories')],['Songs',art('music'),()=>shelf('songs')]
     ];
+    if (!profile().places.includes('garden')) entries.splice(2,0,[gardenGame.name,toyArt('plant pot','🪴'),()=>activity(gardenGame,hub)]);
     if (profile().family.length) entries.unshift([family.game.name,family.game.icon,()=>activity(family.game,hub)]);
     catalog('Let’s play!', entries.map(([name,icon,tap])=>({name,icon,tap})), entry=>entry.tap(),playroom);
   }
+  function visitorShelf() {
+    const allowed = visits.filter(v=>!profile().places.includes(v.place));
+    catalog('Who shall we play with?',allowed,(episode,back)=>{
+      const p = profile();
+      p.room = episode.place;
+      p.visits[p.room] = (p.visits[p.room] || 0)+1;
+      page = 0; save(); activity(episode,back);
+    },hub);
+  }
   function shelf(kind) {
     const [title, entries] = {games:['Pick a game!',games],stories:['Story time',tales],songs:['Let’s sing!',songs],together:['Play with a grown-up',offscreen]}[kind];
-    catalog(title, entries, activity, kind === 'games' || kind === 'together' ? hub : playroom);
+    const preferred = kind === 'games' && profile().focus;
+    const order = preferred && memory.focus[preferred];
+    const sorted = order ? [...order.map(i=>games[i]), ...entries.filter((_,i)=>!order.includes(i))] : entries;
+    catalog(title, sorted, activity, kind === 'games' || kind === 'together' ? hub : playroom);
   }
   function activity(game,back) {
     show('activity', back, '<div id="board"></div>');
     header();
     const root = $('#board');
     let done = false;
-    game.play({root, say, sound, note, learn, level: memory.level, stage: memory.stage(), after, cleanup,
+    game.play({root, say, sound, note, learn, level: memory.level, stage: memory.stage(), after, cleanup, canHear,
       wear(outfit) { profile().outfit = outfit; save(); },
+      pack(name) { pack(object(name)); },
       harvest() { profile().garden++; pack(object('strawberry') || berry); },
       finish(text) {
         if (done || !root.isConnected) return;
@@ -417,7 +468,7 @@
   function backpack() {
     const p = profile();
     const entries = p.bag.map(n=>object(n) || berry);
-    if (p.garden) entries.unshift({name:'Bake together',icon:'🍰',bake:true});
+    if (p.garden) entries.unshift({name:'Bake together',icon:toyArt('cake'),bake:true});
     if (!entries.length) {
       show('finish',playroom,'<div class="end-pet">'+art('bag')+'</div>'); header();
       say('Hold a toy to put it in your bag!');
@@ -432,23 +483,27 @@
   // A harvest lives across rooms: count berries, wash, bake, then share with a friend.
   function strawberryTrip() {
     const steps = [
-      ['garden','One, two, three! Pick the strawberries.','🍓','Three strawberries!'],
-      ['kitchen','Wash the strawberries.','🚿','All clean!'],
-      ['bakery','Mix the berries into the cake.','🥣','A strawberry cake!'],
-      ['lounge','Give a slice to Bruno.','🍰','Thank you for sharing!']
+      ['garden','One, two, three! Pick the strawberries.','strawberry','Three strawberries!','basket','strawberry'],
+      ['kitchen','Wash the strawberries.','water','All clean!','strawberry','bowl'],
+      ['bakery','Mix the berries into the cake.','spoon','A strawberry cake!','bowl','cake'],
+      ['lounge','Give a slice to Bruno.','cake','Thank you for sharing!','Bruno','heart']
     ];
     const p = profile();
-    const [id,cue,icon,response] = steps[p.journey];
+    const [id,cue,ingredient,response,before,result] = steps[p.journey];
     if (!p.places.includes(id)) p.room = id;
     page = 0; save();
-    show('activity',playroom,'<div id="board" class="journey"></div>'); header(); say(cue);
+    show('activity visiting',playroom,'<div id="board" class="journey"><div class="trip-picture"></div><div class="trip-tray"></div></div>');
+    header(); say(cue);
     let left = p.journey ? 1:3;
-    const board = $('#board');
-    const display = document.createElement('div'); display.textContent = ['🪴','🍓','🍓','🐻'][p.journey]; board.append(display);
-    for (let i=0; i<(p.journey ? 1:3); i++) button(board,'choice',cue,icon,e => {
-      e.currentTarget.remove(); note(8-left); left--;
+    const display = $('.trip-picture'), tray = $('.trip-tray');
+    display.innerHTML = before === 'Bruno' ? pal('Bruno') : toyArt(before);
+    for (let i=0; i<(p.journey ? 1:3); i++) button(tray,'',`${ingredient} ${i+1}`,toyArt(ingredient),e => {
+      e.currentTarget.disabled = true; note(8-left); left--;
       if (left) return say(left === 2 ? 'One!' : 'Two!');
-      say(response); display.textContent = ['🍓🍓🍓','✨🍓✨','🍰','🐻💕'][p.journey];
+      say(response);
+      display.innerHTML = before === 'Bruno' ? pal('Bruno',true) : toyArt(result);
+      animate(display,'pop');
+      tray.innerHTML = `<span>${before === 'Bruno' ? toyArt('heart') : pet('proud',p.outfit)}</span>`;
       learn('strawberry','seen');
       p.journey = (p.journey+1)%steps.length;
       if (!p.journey) p.garden--;
@@ -465,8 +520,11 @@
   }
   function flashcards(list,back) {
     // Three short turns with a caregiver, choosing pictures based on earlier observations.
+    const shown = new Set();
     function turn(n) {
-      const target = memory.pick(list);
+      const poolOfTargets = list.filter(w=>!shown.has(w.name));
+      const target = memory.pick(poolOfTargets.length ? poolOfTargets : list);
+      shown.add(target.name);
       const size = Math.min(list.length,1 + memory.level(target.name));
       const options = [target];
       const pool = list.filter(w=>w.icon !== target.icon && w.name !== target.name);
@@ -478,19 +536,22 @@
       let assisted = false, solved = false;
       const cue = 'Find: ' + target.name;
       say(cue);
+      if (!canHear() || memory.level(target.name) === 1) {
+        $('#line').insertAdjacentHTML('beforeend',toyArt(target.name,target.icon));
+      }
       learn(target.name,'seen');
       for (const item of options) {
-        const choice = button($('#board'),'choice',item.name,item.icon,()=>{
+        const choice = button($('#board'),'choice',item.name,toyArt(item.name,item.icon),()=>{
           if (solved) return;
           if (target !== item) {
             if (!assisted) learn(target.name,'miss');
             assisted = true;
-            say(`${item.name}. ${cue}!`); sound('pop');
+            say(`${item.name}. ${cue}!`); sound(calls.has(item.name) ? item.name : 'pop');
             $('.answer').classList.add('hint');
             return;
           }
           solved = true; learn(target.name,assisted ? 'helped':'correct');
-          burst('🌟',choice); sound('bell'); choice.classList.add('hint');
+          burst('🌟',choice); sound(calls.has(item.name) ? item.name : 'bell'); choice.classList.add('hint');
           const es = profile().spanish && spanish[item.name];
           if (es) say(`${item.name} · ${es}`,es,true);
           else say(item.name + '! ' + item.line);

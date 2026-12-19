@@ -19,6 +19,7 @@ button svg{pointer-events:none;display:block;width:100%;height:100%}
 .round.search{left:calc(max(3vw,env(safe-area-inset-left)) + 17.4vh);top:5.8vh;padding:1.65vh}.search[aria-pressed=true]{background:#83e2bf}
 .toy.guide{background:#ffffef99;border-radius:50%;outline:1vh dashed #fffceb;box-shadow:0 0 3vh var(--yellow)}
 .bubble{left:50%;transform:translateX(-50%);display:flex;gap:2vh;max-width:72vw;border-radius:8vh;min-height:12.5vh;height:auto;padding:2vh 4.5vh 2vh 2.75vh;font-size:5.3vh;background:#fffbef;line-height:1.12;box-shadow:0 .8vh #e4b881,0 1.35vh 1.3vh #70431b22;white-space:normal;text-wrap:balance}
+#line>svg{display:inline-block;vertical-align:middle;width:8vh;height:8vh;margin-left:2vh}
 .bubble:active{scale:1}.bubble:active svg{scale:.88}.bubble>svg{flex:none;width:6.7vh;height:6.7vh}
 .room .bubble{max-width:min(60vw,calc(94vw - 61vh))}
 .bubble.long{font-size:4vh}.bubble.very-long{font-size:3.5vh}.bubble span{overflow-wrap:anywhere}
@@ -54,7 +55,15 @@ nav .round{position:relative;top:auto}nav .round.games{width:15vh;height:15vh;ba
 .dots{display:flex;gap:1.3vh;justify-content:center;position:absolute;bottom:2.5vh;width:100%}.dots>*{height:1.9vh;width:1.9vh;border-radius:99vh;background:#fff9}.dots b{background:var(--teal);width:4vh}
 #board{position:absolute;inset:22vh 0 0}#board.choices,#board.journey{display:flex;align-items:center;justify-content:center;gap:2vw;padding-inline:10vw}
 .choice{font:normal min(12vw,21vh)/1 sans-serif;flex:0 1 28vw;max-width:45vh;height:min(39vh,23vw);min-width:0}
-.choice.hint{background:#adeddc;border-color:var(--teal)}.journey div{font-size:17vh}
+.choice.hint{background:#adeddc;border-color:var(--teal)}
+.journey .trip-picture{position:absolute;left:14%;bottom:9vh;width:42vh;height:42vh}
+.journey .trip-picture svg{width:100%;height:100%}
+.journey .trip-tray{position:absolute;left:50%;width:45%;display:flex;align-items:center;justify-content:center;gap:1.5vh;min-height:23vh;background:#fff6d6df;border:1vh solid var(--cream);border-radius:5vh;box-shadow:var(--shadow);padding:1.7vh}
+.journey .trip-tray button{flex:1;max-width:27vh;aspect-ratio:1}
+.journey .trip-tray button[disabled]{opacity:.35}
+.journey .trip-tray span{width:22vh;height:22vh;display:flex;align-items:center;justify-content:center}
+.journey .trip-tray span>svg{width:100%;height:100%}
+@media(max-aspect-ratio:8/5){.journey .trip-picture{left:8%;width:37vh}}
 .end-pet{position:absolute;left:calc(50% - 27vh);width:54vh;height:54vh;top:21vh}.end-pet svg{width:100%;height:100%}
 .again,.home{top:auto;bottom:6vh;width:16vh;height:16vh;font-size:8vh}.again{right:calc(50% + 3vh)}.home{left:calc(50% + 3vh)}
 .rest{background:linear-gradient(#314e71ee,#776b93ed)}.rest p{position:absolute;bottom:3vh;text-align:center;color:#fff8da;width:100%;font-size:5.7vh}
@@ -68,7 +77,17 @@ nav .round{position:relative;top:auto}nav .round.games{width:15vh;height:15vh;ba
 .parents h2{font-size:5vh;margin:1vh 0 2vh}.parents p{margin:1.4vh 0 3vh;line-height:1.45}.parents .field{display:flex;align-items:center;justify-content:space-between;gap:3vh;padding:2.4vh 0;border-bottom:.3vh solid #dbe5d8}
 .parents input[type=checkbox]{width:6vh;height:6vh;accent-color:var(--teal)}.parents input[type=text]{width:39vw}
 .parents .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:3vh;margin:3vh 0}.stats div{background:#deeee2;border-radius:3vh;padding:2.5vh}.stats strong{display:block;font-size:6vh}
+.parents input[type=range]{width:35vw;accent-color:var(--teal);touch-action:none}
+.friends-met{display:flex;gap:2vh;flex-wrap:wrap;margin-bottom:2vh}.friends-met div{display:grid;justify-items:center}.friends-met svg{width:12vh;height:12vh}
 .parents .danger{color:#a74444;border-color:#ecb7ac}.parents small{font-size:3vh;color:#516e6f}.parents summary{cursor:pointer;padding-block:2vh}
 @media(max-aspect-ratio:8/5){.hero{height:32vw;width:32vw;left:34%}.room .bubble{font-size:4vh}.room .bubble.long{font-size:3.4vh}.room .bubble.very-long{font-size:3vh}.toy.spot1{right:66%}.toy.spot2{left:66%}.toy.spot0{left:3%}.toy.spot3{right:3%}.round.prev,.round.forward{width:10vh;height:10vh;padding:2vh}.parents header button{padding-inline:1.4vw}}
+.room .bedspread{position:absolute;left:0;top:34%;width:33%;height:22%;border-radius:4vh}.bedspread.reversed{left:auto;right:0}
+#board.decorator{inset:0}.decorator .preview,.decorator .preview svg{position:absolute;width:100%;height:100%}
+.decorator .decor-controls{position:absolute;bottom:4vh;display:flex;justify-content:center;gap:3vh;width:100%;z-index:1}
+.decor-controls button{background:var(--cream);border-radius:50%;border:.7vh solid white;box-shadow:var(--shadow);width:15vh;height:15vh;padding:1.7vh}
+.decor-controls .done{background:#43ac93;color:white;font-size:8vh}
+.decorator .fabric{position:absolute;inset:0 0 43%;width:100%}
+.decorator .fabric.quilt{inset:30% auto 38% 0;width:35%}.decorator.reversed .fabric.quilt{left:65%}
+.decorator .fabric.rug{inset:59% 20% 20%;width:60%}
 .quiet *,.quiet *:after,.quiet *:before{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*:after,*:before{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}

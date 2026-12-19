@@ -40,12 +40,26 @@ const state = () => js('document.querySelector("main").className');
 async function tap(selector, hold=50) {
   const point = await js(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)return null;const b=el.getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2};})()`);
   assert.ok(point,selector);
+  if (selector === '[aria-label="Decorate bedroom"]') {
+    // Verify the game is actually reachable through the system window stack.
+    const scale = await js('devicePixelRatio');
+    execFileSync('adb',['shell','input','tap',String(Math.round(point.x*scale)),String(Math.round(point.y*scale))]);
+    await until('!!document.querySelector(".decorator")');
+    return;
+  }
   await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
   await wait(hold);
   await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await wait(200);
 }
 const press = name=>tap(`[aria-label="${name}"]`);
+async function until(expression) {
+  for (let i=0;i<50;i++) {
+    if (await js(expression)) return;
+    await wait(100);
+  }
+  assert.fail(`Waiting for ${expression}`);
+}
 async function unlock() {
   await press('Grown-ups');
   const answer = await js('document.querySelector(".gate p").textContent.match(/\\d+/g).map(Number).reduce((a,b)=>a*b)');
@@ -62,21 +76,58 @@ try {
     assert.equal(await state(),'room');
     assert.equal(await js('memory.profile().room'),'kitchen');
     assert.equal(await js('memory.profile().bag[0]'),'book');
-    console.log('Break and profile persistence after cold restart OK');
+    assert.equal(await js('memory.profile().plots[1].crop'),'carrot');
+    assert.equal(await js('memory.profile().bedroom.quilt'),1);
+    assert.equal(await js('memory.profile().visitsPlayed.kitchen'),1);
+    console.log('Break, profile, bedroom, friend and crop persistence after cold restart OK');
   } else {
     assert.equal(await state(),'room');
     await screen('bedroom');
+    await press('Decorate bedroom'); await press('Change blanket'); await press('Change rug');
+    await press('move the bed'); await screen('decorated'); await press('Back');
+    assert.equal(await js('memory.profile().bedroom.flip'),true);
+    await press('Play games'); await press('My little garden');
+    await press('Carrot seeds'); await tap('.lg-beds button:nth-child(2)');
+    await press('Strawberry seeds');
+    for (let i=0;i<3;i++) await tap('.lg-beds button');
+    await screen('garden'); await tap('.lg-beds button');
+    assert.equal(await js('memory.profile().bag[0]'),'strawberry');
+    await press('Back to Mochi'); await press('My backpack'); await press('Bake together');
+    for (let i=1;i<=3;i++) await press('strawberry '+i);
+    for (const item of ['water','spoon','cake']) {
+      await until(`!!document.querySelector('[aria-label="${item} 1"]')`);
+      await press(item+' 1');
+    }
+    await until('!!document.querySelector("main.room")');
+    assert.equal(await js('memory.profile().garden'),0);
+    await press('World map'); await press('Bedroom');
     await press('Find a toy');
     const name = await js('document.getElementById("line").textContent.split("!")[0].slice(9)');
     await press(name);
     assert.equal(await js(`memory.profile().words[${JSON.stringify(name)}].correct`),1);
     await press('teddy bear'); await press('ball');
     assert.equal(await js('memory.profile().combinations.length'),1);
+    await screen('discovery');
+    await press('Play games'); await press('Next page'); await press('Discoveries');
+    await tap('.card'); await press('Play the discovery');
+    assert.equal(await js('document.querySelectorAll(".puppet-show .puppets svg").length'),2);
+    await press('Back'); await press('Back'); await press('Back');
     await tap('[data-item=book]',900);
     assert.equal(await js('memory.profile().bag[0]'),'book');
     await press('World map'); await screen('map'); await press('Kitchen');
     assert.equal(await js('memory.profile().room'),'kitchen');
     await press('My backpack'); await press('book');
+    await press('Play with Bruno'); await screen('breakfast');
+    await tap('.gift:not([aria-label="apple"])');
+    assert.equal(await js('document.querySelector(".invited").ariaLabel'),'apple');
+    for (const word of ['apple','milk','pancakes']) {
+      await until(`!!document.querySelector('.gifts:not(.sent) [aria-label="${word}"]')`);
+      await press(word);
+    }
+    await until('!!document.querySelector("main.finish")');
+    assert.equal(await js('memory.profile().words.apple.helped'),1);
+    assert.equal(await js('memory.profile().words.apple.correct'),0);
+    await press('Back to Mochi');
     await press('Play games'); await press('Games'); await press('Find the Object');
     assert.equal(await state(),'activity'); await screen('find');
     await press('Back'); await press('Back'); await press('Back');

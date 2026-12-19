@@ -23,7 +23,7 @@
   }),r/155);
 
   let serial = 0;
-  window.scenery = function scenery(id, night = false, weather = 'sun') {
+  window.scenery = function scenery(id, night = false, weather = 'sun', style = {}) {
     const prefix = `scene${++serial}-`;
     const paint = name => `url(#${prefix}${name})`;
     const ocean = id === 'ocean', space = id === 'space', dreams = id === 'dreams';
@@ -31,15 +31,18 @@
     const indoor = ['bedroom','kitchen','bathroom','lounge','playroom','hospital','bakery','music'].includes(id);
     const rainy = weather === 'rain', snowy = weather === 'snow';
     const walls = {kitchen:'#ffe3a9', bathroom:'#b6e7ee', lounge:'#fdd0b6', playroom:'#b7dff3', hospital:'#c2ebe2', bakery:'#ffd3c9', music:'#e3ceee'};
+    const quilt = [['#ff9c89','#e9565f'],['#88cdfa','#547dc9'],['#ffd971','#f5a338'],['#be9cea','#865abb']];
+    const rugs = [['#9eddd1','#51b8b0'],['#ffb8c3','#ec7193'],['#c2aff4','#897cda'],['#fbd07d','#e59949']];
+    if (id === 'bedroom') walls.bedroom = ['#afe3d3','#ffd6bb','#d4cdf5','#bae6ff'][style.wall];
     const gradient = (name,a,b) => `<linearGradient id="${prefix}${name}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
     const defs = gradient('sky',dark?'#354875':rainy?'#95bfd6':'#76d2ef',dark?'#9686b8':'#fff9d5') +
       gradient('wall',walls[id] || '#afe3d3',cream) + gradient('floor','#eeb783','#ffe6b5') +
       gradient('wood','#f8c484','#da8956') + gradient('honey','#ffc987','#ef9e66') +
-      gradient('paper',white,'#ffe8bb') + gradient('coral','#ff9c89','#e9565f') +
+      gradient('paper',white,'#ffe8bb') + gradient('coral',...(quilt[id === 'bedroom' ? style.quilt : 0] || quilt[0])) +
       gradient('green','#badd79','#6bb884') + gradient('grass','#80c887','#d9eb8d') +
       gradient('lagoon','#5ec8d9','#a4efdf') + gradient('deep','#82e5df','#237da6') +
       gradient('sand','#ffe6a7','#fac282') + gradient('space','#282f63','#8568ac') +
-      gradient('dream','#7464af','#f5adcd') + gradient('velvet','#9eddd1','#51b8b0') +
+      gradient('dream','#7464af','#f5adcd') + gradient('velvet',...(rugs[id === 'bedroom' ? style.rug : 0] || rugs[0])) +
       `<radialGradient id="${prefix}light"><stop stop-color="#fff7bc" stop-opacity=".95"/><stop offset="1" stop-color="#fff4ab" stop-opacity="0"/></radialGradient>`;
     const wood = paint('wood'), paper = paint('paper'), coral = paint('coral'), velvet = paint('velvet');
     const shadow = (x,y,w,h) => oval(x,y,w,h,'#985135',.09) + oval(x,y,w*.88,h*.68,'#985135',.12);
@@ -148,11 +151,12 @@
         plant(755,127,.83,white) + picture(841,84,.76) + books(894,127,.85);
     }
     function bedroom() {
-      return flags(434,-14,333,80) + windowArt(305,23) + bed() + shelf() + cabinet(727,209,259) +
+      return `<g${style.flip ? ' transform="translate(1000 0) scale(-1 1)"' : ''}>` +
+        flags(434,-14,333,80) + windowArt(305,23) + bed() + shelf() + cabinet(727,209,259) +
         rainbow(797,202,44) + (night ?
           box(925,166,12,36,4,wood) + box(904,198,54,7,3,wood) + path('M899 183L911 151H951L963 183Z',gold) :
           plant(931,205,.69,gold) + flower(916,161,.87,berry) + flower(945,172,.94,white)) +
-        rug(503,411);
+        rug(503,411) + '</g>';
     }
     function sofa() {
       return shadow(152,336,197,20) + box(-30,166,360,148,42,coral) + box(-32,249,372,80,27,'#cd5d58') +

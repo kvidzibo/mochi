@@ -12,10 +12,19 @@ start() {
   port=$(adb forward tcp:0 "localabstract:webview_devtools_remote_$pid")
 }
 start
-# Dismiss Android's first-run immersive prompt on a clean AVD.
+# The system immersive-mode prompt appears asynchronously, outside the WebView.
+# Only touch it if the window really exists on this isolated AVD.
 size=$(adb shell wm size | awk '/Physical size/{print $3}')
-adb shell input tap "$(( ${size#*x} * 71 / 100 ))" "$(( ${size%x*} * 46 / 100 ))"
-sleep .6
+for _ in {1..12}; do
+  windows=$(adb shell dumpsys window windows)
+  if grep -qi 'ImmersiveModeConfirmation' <<< "$windows"; then
+    sleep .7
+    adb shell input tap "$(( ${size#*x} * 71 / 100 ))" "$(( ${size%x*} * 46 / 100 ))"
+    sleep .6
+    break
+  fi
+  sleep .5
+done
 mkdir -p build/screens
 node tests/android.mjs "$port"
 adb forward --remove "tcp:$port"

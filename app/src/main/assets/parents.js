@@ -28,6 +28,12 @@
     input.value = value;
     input.onchange = () => { apply(+input.value); save(); };
   }
+  function volume(root,title,value,apply,preview) {
+    const input = el(field(root,title),'input');
+    input.type = 'range'; input.min = '0'; input.max = '100'; input.step = '5';
+    input.value = Math.round(value*100);
+    input.onchange = ()=>{apply(+input.value / 100); save(); preview();};
+  }
   function observations(root) {
     const p = profile();
     const words = Object.entries(p.words).sort((a,b)=>b[1].last-a[1].last);
@@ -41,7 +47,17 @@
     const topic = words.find(([,w])=>w.confidence<3)?.[0] || p.favorite || 'ball';
     el(root,'p',`Try “${topic}” away from the screen. Find an example, point, and wait for a word or gesture. Take turns.`);
     if (p.favorite) el(root,'p',`Most tapped: ${p.favorite}. Favorite stop: ${places.find(place=>place.id===visits[0]?.[0])?.name || 'Bedroom'}.`);
-    el(root,'small','These are play observations, not a developmental assessment. Repeated matches means a confidence count of three or more after hints and misses.');
+    if (p.friends.length) {
+      const row = el(root,'div',null,'friends-met');
+      for (const name of p.friends) {
+        const portrait = el(row,'div');
+        portrait.innerHTML = pal(name);
+        el(portrait,'small',name);
+      }
+      const finished = Object.keys(p.visitsPlayed || {}).length;
+      el(root,'p',`${p.friends.length} friends met · ${finished} visits played through`);
+    }
+    el(root,'small','These are play observations, not a developmental assessment. Repeated matches means a confidence count of three or more after hints and misses. Picture matching does not imply spoken-word recognition.');
     if (!words.length) return;
     el(root,'h2','Recent concepts & games');
     for (const [name,w] of words) {
@@ -63,8 +79,13 @@
     });
     select(root,'Play session',[0,3,5,10,15].map(n=>[n,n ? n+' minutes':'No reminder']),p.minutes,v=>p.minutes=v);
     select(root,'Learning stage', ['Automatic','1 · Explorer','2 · Discoverer','3 · Learner','4 · Thinker','5 · Adventurer'].map((n,i)=>[i,n]),p.stage,v=>p.stage=v);
-    check(root,'Narration',p.voice,v=>p.voice=v);
+    const choices = ['',...Object.keys(memory.focus)];
+    select(root,'Show first in Games',choices.map((s,i)=>[i,s||'Original order']),choices.indexOf(p.focus),i=>p.focus=choices[i]);
+    check(root,'Narration',p.voice,v=>{p.voice=v; sounds.stop();});
+    volume(root,'Voice volume',p.voiceVolume,v=>p.voiceVolume=v,()=>sounds.say('Hello, I’m Mochi!'));
     check(root,'Music and sound effects',p.effects,v=>p.effects=v);
+    check(root,'Gentle room sounds',p.ambience,v=>p.ambience=v);
+    volume(root,'Sounds volume',p.soundVolume,v=>p.soundVolume=v,()=>sounds.sound('bell'));
     check(root,'Animations',p.motion,v=>p.motion=v);
     check(root,'Spanish names on a second tap',p.spanish,v=>p.spanish=v);
     const voices = ['English','Spanish'].filter((n,i)=>window.MochiVoice?.available(i===1));

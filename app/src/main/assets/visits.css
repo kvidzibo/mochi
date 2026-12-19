@@ -1,0 +1,68 @@
+/* Visitors share the actual room with Mochi. Keep the lower tray away from the characters. */
+.room .visitor {
+  position:absolute; left:71%; bottom:57%; width:min(14vw,20vh); height:min(14vw,20vh);
+  z-index:1; filter:drop-shadow(0 .7vh .4vh #54240b40);
+}
+.room .visitor::after {
+  content:''; position:absolute; left:0; right:0; height:1.6vh; bottom:0;
+  background:#f9ce8e; border:.4vh solid #b37343; border-radius:3vh;
+}
+.room .visitor .peek {position:absolute; inset:0; overflow:hidden}
+.room .visitor svg {transform:translateY(12%); animation:visitor-hello .75s ease-out}
+@keyframes visitor-hello {from{transform:translateY(95%)}70%{transform:translateY(3%)}}
+.room .sprout-plot {left:14%; width:15vh; height:15vh; bottom:57%;position:absolute}
+.room .sprout-plot svg {filter:drop-shadow(0 .6vh .3vh #65381944)}
+.card .thumb.illustration {height:18vh;width:20vh;display:grid;place-items:center}
+.card .illustration svg {max-width:100%;max-height:18vh;filter:drop-shadow(0 .35vh .25vh #652a1221)}
+.card .thumb.duo {width:27vh;grid-template-columns:repeat(2,60%);justify-content:center}
+.card .thumb.duo svg:nth-child(2){width:80%;align-self:end;transform:translateX(-15%)}
+.card .thumb.duo svg:first-child {transform:translate(5%,3%)}
+.choice svg{width:81%;height:81%}
+#screen.visiting {background:linear-gradient(#fffae51c,#fffae554)}
+.visit .host,.visit .guest {
+  position:absolute; bottom:33%; width:min(34vw,42vh); height:min(34vw,42vh);
+  filter:drop-shadow(0 1vh .25vh #6634152b);
+}
+.visit .host{right:56%}.visit .guest{left:56%}
+.visit .request,.visit .prop {
+  position:absolute; left:50%; top:23%; transform:translate(-50%,-50%);
+  width:19vh;height:19vh;pointer-events:none;
+}
+.visit .request {
+  padding:2vh;border-radius:45% 45% 45% 40%;box-shadow:var(--shadow);background:var(--cream);
+  border:.7vh solid white;
+}
+.visit .request:after,.visit .request:before{content:'';position:absolute;right:-2.7vh;top:70%;height:3.4vh;width:3.4vh;background:#fffdf3;border-radius:50%}
+.visit .request:before{right:-5vh;top:93%;width:2vh;height:2vh}
+.visit .request svg, .visit .prop svg {width:100%;height:100%;overflow:visible;display:block}
+.visit .gifts {position:absolute;bottom:3.7vh;width:100%;display:flex;justify-content:center;gap:4vw}
+.visit .gift {
+  background:#fffcf0;border:.75vh solid white;border-radius:33%;padding:1.7vh;
+  width:22vh;height:22vh;box-shadow:0 1vh 0 #d89a5f,0 2vh 2vh #70401d36;touch-action:none;
+}
+.visit .gift:active{z-index:3}
+.visit .gift.invited {outline:.9vh dashed #368778;outline-offset:.4vh}
+.visit .sent {opacity:0;pointer-events:none;transition:opacity .25s}
+.visit .prop {width:21vh;height:21vh;top:53%;left:61%;filter:drop-shadow(0 1vh .5vh #64402338)}
+.visit .prop svg {animation:gift-hug .7s ease-out}
+.visit .prop.roll svg {animation:gift-roll 2.4s ease-in-out}
+.visit .prop.eat svg {animation:gift-eat 2.3s ease-in both}
+.visit .prop.fly svg {animation:gift-fly 2.4s ease-in-out}
+.visit .prop.wear {top:35%}
+.visit .prop.bounce svg,.visit .prop.sing svg {animation:gift-bounce .7s ease-in-out 3}
+.visit .prop.grow svg {animation:gift-grow 1.3s ease-out both;transform-origin:center bottom}
+.visit .prop.snap:after {content:'✧';position:absolute;font-size:14vh;right:-3vh;top:-7vh;color:#fff1bb;text-shadow:0 0 1vh #e69827}
+.visit .prop.read svg{animation:gift-read 1s ease-in-out 2}
+.visit .prop.share svg+svg {position:absolute;top:0;right:22vw;animation:gift-give 1s ease-in-out}
+.visit .prop.wash i {position:absolute;bottom:30%;left:0;width:5vh;height:5vh;background:#99eaefbd;border:.6vh solid white;border-radius:50%;animation:gift-bubbles 1.8s ease-out infinite}
+.visit .prop.wash i:nth-child(3){left:80%;animation-delay:.25s}.visit .prop.wash i:last-child{left:45%;animation-delay:.55s}
+.visit .prop.sing b{font-size:9vh;position:absolute;bottom:80%;color:#ad4f79;animation:gift-bubbles 1s ease-in-out 2}
+@keyframes gift-hug{from{transform:translate(-11vw,26vh) scale(.75)}75%{transform:rotate(-10deg) scale(1.12)}}
+@keyframes gift-bounce{50%{transform:translateY(-11vh) rotate(-12deg)}}
+@keyframes gift-roll{0%,100%{transform:translateX(-22vw) rotate(-290deg)}50%{transform:translateX(4vw) rotate(20deg)}}
+@keyframes gift-eat{0%{transform:translateX(-10vw)}45%{transform:translate(4vw,-9vh)}70%{transform:translate(4vw,-9vh) scale(.6)}100%{transform:translate(4vw,-9vh) scale(0)}}
+@keyframes gift-fly{0%{transform:translate(-26vw,10vh)}46%{transform:translate(-10vw,-28vh) rotate(-20deg)}}
+@keyframes gift-grow{from{transform:scale(.2)}to{transform:scale(1.3)}}
+@keyframes gift-read{50%{transform:rotate(12deg) scale(1.08)}}
+@keyframes gift-give{from{transform:translateX(22vw)}}
+@keyframes gift-bubbles{to{transform:translateY(-22vh);opacity:0}}

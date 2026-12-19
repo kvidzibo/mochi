@@ -1,0 +1,36 @@
+/* Coordinates are relative to a square, from a small room vignette to an album page. */
+.puppets {display:block;position:relative;width:100%;height:100%;pointer-events:none;isolation:isolate}
+.puppets i {display:block;position:absolute;width:70%;height:70%;bottom:8%;left:4%;transform-origin:50% 90%}
+.puppets i+i {width:49%;height:49%;bottom:5%;left:51%}
+.puppets svg {display:block;width:100%;height:100%;overflow:visible}
+.thumb:has(.puppets){width:19vh;height:19vh}
+.puppet-show{display:grid;place-items:center;padding-bottom:4vh}
+.puppet-show button{width:62vh;height:62vh;border-radius:36%;padding:4vh;background:#fff9db;border:1.5vh solid ivory;box-shadow:var(--shadow)}
+.room .puppet-moment {pointer-events:none;position:absolute;bottom:12%;left:50%;transform:translateX(-50%);width:29vh;height:29vh;z-index:3;filter:drop-shadow(0 .6vh .35vh #68321948);animation:little-arrival .4s ease-out}
+.room .puppet-moment .puppets{background:#fff9e9eb;border: .75vh solid #fffefa;border-radius:40%;padding:1vh}
+@keyframes little-arrival{from{transform:translate(-50%,14%) scale(.75);opacity:0}}
+.puppets:is(.duet,.dance,.sing,.watch,.beat,.tow) i{width:55%;height:55%;left:-3%;bottom:16%}
+.puppets:is(.duet,.dance,.sing,.watch,.beat,.tow) i+i{left:48%;bottom:14%}
+.puppets:is(.read,.patch,.nose,.eat,.tuck,.brush,.catch,.beat) i+i {left:33%;bottom:8%;width:48%;height:46%}
+.puppets:is(.nose,.patch,.beat) i+i{width:30%;height:30%;bottom:32%}
+.puppets:is(.sky,.wake,.glow,.rain,.shade,.splash,.weave,.top,.crown,.ride,.drop,.mix,.bounce,.buzz,.slide,.glide,.climb) i{left:13%}
+.puppets:is(.sky,.wake,.glow,.rain,.shade,.splash,.top,.crown,.ride,.drop,.mix,.bounce,.buzz,.slide,.glide,.climb) i+i{bottom:55%;left:31%;width:40%;height:40%}
+.puppets:is(.sky,.wake,.glow,.shade,.buzz) i+i{left:54%;bottom:54%}
+.puppets:is(.ride,.mix,.drop) i+i{bottom:41%;z-index:-1}
+.puppets:is(.peek,.hug) i+i{left:50%;bottom:30%;z-index:-1}
+.puppets:is(.dance,.duet,.sing,.beat,.tow,.watch) i {animation:little-dance .62s ease-in-out 4 alternate}
+.puppets:is(.dance,.duet,.sing,.beat,.tow,.watch) i+i{animation-delay:-.45s}
+.puppets:is(.ride,.weave,.trail) {animation:little-ride 1.3s ease-in-out 2 alternate}
+.puppets:is(.read,.nose,.patch,.tuck,.top,.crown,.drop) i+i{animation:little-put 1.25s ease-in-out}
+.puppets:is(.sky,.bounce,.splash,.catch,.rain,.slide) i+i{animation:little-jump 1.2s ease-in-out 2}
+.puppets:is(.brush,.eat,.mix,.flash) i+i{animation:little-nibble .58s ease-in-out 4}
+.puppets:is(.shade,.glow,.wake,.flash) i{animation:little-dance .85s ease-in-out 3 alternate}
+.puppets:is(.peek,.hug,.climb) i+i{animation:little-hide 1.25s ease-in-out 2 alternate}
+.puppets:is(.buzz,.orbit,.glide) i+i{animation:little-circle 2.55s ease-in-out}
+@keyframes little-ride{from{transform:translateX(-9%) rotate(-5deg)}to{transform:translateX(9%) rotate(3deg)}}
+@keyframes little-nibble{50%{transform:translate(-20%,-18%) scale(.78) rotate(-16deg)}}
+@keyframes little-put{from{transform:translate(40%,-68%) rotate(20deg)}75%{transform:scale(.9) rotate(-6deg)}}
+@keyframes little-hide{0%,20%{transform:translate(-66%,28%) scale(.5)}100%{transform:translate(0,-14%) rotate(15deg)}}
+@keyframes little-dance{from{transform:rotate(-7deg)}to{transform:translateY(-17%) rotate(10deg)}}
+@keyframes little-jump{50%{transform:translate(-26%,-41%) rotate(25deg)}}
+@keyframes little-circle{25%{transform:translate(-65%,-12%)}50%{transform:translate(-95%,20%) rotate(-24deg)}75%{transform:translate(-45%,43%)}}
