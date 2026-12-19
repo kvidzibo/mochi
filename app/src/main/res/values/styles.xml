@@ -1,0 +1,9 @@
+<resources>
+    <style name="Mochi" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#BCE4D5</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">#267967</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

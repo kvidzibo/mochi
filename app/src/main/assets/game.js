@@ -1,0 +1,505 @@
+(() => {
+  'use strict';
+  const $ = selector => document.querySelector(selector);
+  const screen = $('#screen'), scene = $('#scene');
+  const {profile, learn, save} = memory;
+  const {sound, note} = sounds;
+  const games = [...puzzles, ...creative];
+  const objects = places.flatMap(place => place.items);
+  const object = name => objects.find(item => item.name === name);
+  const room = () => places.find(place => place.id === profile().room);
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  let exits = [], previous, page = 0, selected, onBreak = false, elapsed = 0;
+  let spoken = '', secondLanguage = false, paused = false, since = Date.now();
+  let sessionScreen = true, backdrop;
+
+  // Scope all callbacks to the screen that created them, including delayed voice cues.
+  function cleanup(fn) { exits.push(fn); }
+  function after(fn, ms) {
+    const token = setTimeout(fn, ms);
+    cleanup(() => clearTimeout(token));
+    return token;
+  }
+  function show(kind, back, html = '') {
+    for (const exit of exits.splice(0)) exit();
+    sounds.stop();
+    previous = back;
+    sessionScreen = !['gate','parents','rest'].includes(kind);
+    document.body.classList.toggle('quiet', !profile().motion);
+    screen.className = kind;
+    screen.innerHTML = html;
+    spoken = '';
+    hunt = null;
+    drawScene();
+    return screen;
+  }
+  function drawScene() {
+    const {room, weather, season} = profile();
+    const signature = [room, weather, season].join(':');
+    if (signature === backdrop) return;
+    backdrop = signature;
+    scene.innerHTML = scenery(room, weather === 1, ['sun','sun','rain','snow'][weather]);
+    scene.dataset.season = season;
+  }
+  function button(parent, cls, label, html, tap) {
+    const el = document.createElement('button');
+    el.className = cls;
+    el.setAttribute('aria-label', label);
+    el.innerHTML = html;
+    el.onclick = tap;
+    parent.append(el);
+    return el;
+  }
+  function round(cls, label, symbol, tap) {
+    return button(screen,'round '+cls, label, art(symbol, symbol), tap);
+  }
+  function say(text, voice = text, spanish = false) {
+    const target = hunt?.target;
+    if (target) {
+      text = voice = `Find the ${target.name}!`;
+      if (hunt.helped || !profile().voice || memory.level(target.name) === 1) text += ' ' + target.icon;
+      spanish = false;
+    }
+    spoken = voice;
+    secondLanguage = spanish;
+    const label = $('#line');
+    if (label) {
+      label.textContent = text;
+      label.parentElement.classList.toggle('long', text.length > 38);
+      label.parentElement.classList.toggle('very-long', text.length > 68);
+    }
+    sounds.say(voice, spanish);
+  }
+  function header(home = false) {
+    if (home) round('left map','World map','map',worldMap);
+    else round('left','Back','back',() => previous());
+    button(screen, 'bubble', 'Hear again', art('sound') + '<span id="line" aria-live="polite"></span>',
+      () => sounds.say(spoken, secondLanguage));
+    round('right grown','Grown-ups','lock',() => gate());
+  }
+  function burst(symbol, target, number = 5) {
+    if (!profile().motion) return;
+    const rect = target.getBoundingClientRect();
+    for (let i = 0; i < number; i++) {
+      const spark = document.createElement('span');
+      spark.className = 'burst';
+      spark.style.left = rect.left + rect.width/2 + 'px';
+      spark.style.top = rect.top + rect.height*.4 + 'px';
+      spark.style.setProperty('--dx', (i - number/2 + .5)*7 + 'vh');
+      spark.style.setProperty('--dy', -(15 + Math.random()*15) + 'vh');
+      spark.textContent = i % 2 ? '✦' : symbol;
+      spark.onanimationend = () => spark.remove();
+      screen.append(spark);
+    }
+  }
+  function animate(el,cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+  const friend = () => friends.find(f => f.name === room().friend);
+  const weatherIcons = ['☀️','🌙','🌧️','❄️'];
+  const moods = ['happy','curious','silly','laugh','wave','love','proud'];
+  let moodTimer, hunt;
+  function seek() {
+    const search = $('.search');
+    const stop = !!hunt;
+    screen.querySelectorAll('.toy').forEach(el=>el.classList.remove('guide'));
+    search.setAttribute('aria-pressed',String(!stop));
+    if (stop) {
+      hunt = null;
+      return say('Let’s explore!');
+    }
+    const target = memory.pick(room().items.slice(page*4,page*4+4));
+    hunt = {target,helped:false};
+    selected = null;
+    learn(target.name,'seen');
+    react('curious','🔎','bell');
+    say('');
+  }
+  function answer(item,el) {
+    const {target,helped} = hunt;
+    if (item !== target) {
+      if (!helped) learn(target.name,'miss');
+      hunt.helped = true;
+      const goal = [...screen.querySelectorAll('[data-item]')].find(b=>b.dataset.item===target.name);
+      goal.classList.add('guide');
+      animate(el,'pop');
+      sound('pop');
+      const line = `That’s ${item.name}. Find the ${target.name}!`;
+      // Keep the request visible for the next tap, with a picture hint.
+      say(''); sounds.say(line);
+      return;
+    }
+    hunt = null;
+    el.classList.remove('guide');
+    $('.search').setAttribute('aria-pressed','false');
+    learn(target.name,helped ? 'helped':'correct');
+    react('proud',target.icon,'yay');
+    animate(el,'pop');
+    const line = `You found the ${target.name}!`;
+    say(line);
+  }
+  function react(mood, emoji, effect = 'pop') {
+    const hero = $('#mochi');
+    if (!hero) return;
+    clearTimeout(moodTimer);
+    hero.innerHTML = pet(mood, profile().outfit);
+    animate(hero, 'pop');
+    if (emoji) burst(emoji, hero);
+    sound(effect);
+    moodTimer = after(() => { hero.innerHTML = pet('happy', profile().outfit); }, 3400);
+  }
+  function kitty() {
+    const hero = button(screen, 'hero', 'Mochi', pet('happy', profile().outfit));
+    hero.id = 'mochi';
+    let rubs = 0, lastX = 0, pointer;
+    hero.onpointerdown = e => {
+      if (pointer != null) return;
+      hero.setPointerCapture(e.pointerId);
+      pointer = e.pointerId; rubs = 0; lastX = e.clientX;
+    };
+    hero.onpointermove = e => {
+      if (e.pointerId !== pointer) return;
+      rubs += Math.abs(e.clientX - lastX); lastX = e.clientX;
+      if (rubs > innerHeight*.32) {
+        pointer = null;
+        learn('gentle touch','seen'); react('love','💕','cat'); say('Purr, purr. Such gentle pats!');
+      }
+    };
+    hero.onpointercancel = () => { pointer = null; };
+    hero.onpointerup = e => {
+      if (pointer !== e.pointerId) return;
+      pointer = null;
+      const rect = hero.getBoundingClientRect();
+      const y = (e.clientY - rect.top) / rect.height, x = (e.clientX - rect.left) / rect.width;
+      const [part, line, mood, effect] = y < .22 ? ['ears','My ears hear you!','wave','bell'] :
+        y < .54 && x > .26 && x < .65 ? ['nose','My nose! Ah… ah… achoo!','sneeze','boing'] :
+        y < .62 ? ['cheeks','My soft cheeks!','love','cat'] :
+        x > .75 ? ['tail','My tail wiggles!','silly','boing'] :
+        y > .84 ? ['paws','High five! Touch my paws.','wave','pop'] : ['belly','My belly is ticklish!','laugh','cat'];
+      learn(part, 'seen'); react(mood,'💛',effect); say(line);
+    };
+    hero.onclick = e => { if (!e.detail) { say('Meow!'); react('happy','💕','cat'); } };
+  }
+  function pack(item) {
+    const p = profile();
+    p.bag = [item.name, ...p.bag.filter(n => n !== item.name)].slice(0, 8);
+    save();
+  }
+  function carry(item) {
+    pack(item);
+    sound('bell');
+    const bag = $('.backpack');
+    bag.classList.add('full');
+    burst(item.icon, bag, 3);
+    say('In my bag: ' + item.name + '!');
+  }
+  const fx = { eat:'😋', wear:'💛', play:'⭐', wash:'🫧', sleep:'🌙', grow:'🌱', heal:'💗',
+    sing:'🎵', fly:'✨', move:'💨', hug:'💕', splash:'💧' };
+  function use(item, el, other) {
+    if (hunt) return answer(item,el);
+    if (el && profile().motion) playWithToy(el,item);
+    const p = profile();
+    const name = item.name;
+    const prior = other || (selected && Date.now() - selected.time < 7000 ? selected.name : '');
+    const discovery = discoveries.find(d => d.place === p.room &&
+      ((d.a === name && d.b === prior) || (d.b === name && d.a === prior)));
+    selected = {name,time:Date.now()};
+    learn(name,'seen');
+    p.interests[name] = (p.interests[name] || 0) + 1;
+    if (p.interests[name] > (p.interests[p.favorite] || 0)) p.favorite = name;
+    if (el) animate(el, 'pop');
+    if (discovery) {
+      const key = discoveries.indexOf(discovery);
+      if (!p.combinations.includes(key)) p.combinations.push(key);
+      selected = null;
+      react(discovery.mood, item.icon, 'yay');
+      say(discovery.line);
+    } else {
+      if (['hat','scarf','bow','crown'].includes(name)) p.outfit = name;
+      if (name === 'moon' || name === 'sun') { p.weather = name === 'moon' ? 1 : 0; drawScene(); }
+      react(item.mood, fx[item.effect], ({wash:'water',splash:'water',hug:'cat',play:'boing',sing:'bell'})[item.effect]);
+      if (p.spanish && spanish[name] && prior === name) say(spanish[name], spanish[name], true);
+      else say(`${name[0].toUpperCase()+name.slice(1)}. ${item.line}`);
+    }
+    save();
+  }
+  // Each action moves the actual toy to a different part of Mochi's body.
+  function playWithToy(el, item) {
+    const face = $('#mochi').getBoundingClientRect(), from = el.getBoundingClientRect();
+    const [x,y,scale,angle] = ({
+      eat: [.46,.52,.46,20], wear: [.4,.08,.9,-8], play: [.19,.8,.82,360],
+      wash: [.66,.38,.68,20], sleep: [.2,.58,.7,-24], grow: [.68,.7,1.13,8],
+      heal: [.36,.71,.6,-10], sing: [.21,.42,.83,18], fly: [.68,.05,.74,-15],
+      move: [.85,.83,.85,360], hug: [.48,.74,.8,-12], splash: [.33,.33,.62,60]
+    })[item.effect];
+    const dx = face.x + face.width*x - (from.x + from.width/2);
+    const dy = face.y + face.height*y - (from.y + from.height/2);
+    const toy = document.createElement('div');
+    toy.className = 'toy ghost'; toy.innerHTML = el.innerHTML;
+    toy.style.cssText = `top:${from.y}px;left:${from.x}px;transform:none;transform-origin:center`;
+    screen.querySelector('.flying')?.remove(); toy.classList.add('flying');
+    screen.append(toy);
+    const end = `translate(${dx}px,${dy}px) scale(${scale}) rotate(${angle}deg)`;
+    const animation = toy.animate([
+      {transform:'none'},
+      {transform:`translate(${dx*.5}px,${dy*.5-face.height*.27}px) rotate(${angle*.5}deg)`,offset:.25},
+      {transform:end,offset:.5}, {transform:end,opacity:1,offset:.8},
+      {transform:end+' scale(.55)',opacity:0}
+    ],{duration:1250,easing:'ease-in-out'});
+    animation.onfinish = () => toy.remove();
+  }
+  // A short tap always works. Dragging to another toy, to Mochi or to the bag is optional.
+  function draggable(el, item) {
+    let pointer, drag, hold, startX, startY, packed;
+    el.onpointerdown = e => {
+      if (pointer != null) return;
+      pointer = e.pointerId; el.setPointerCapture(pointer);
+      startX = e.clientX; startY = e.clientY; packed = false;
+      hold = setTimeout(() => { carry(item); packed = true; }, 750);
+    };
+    el.onpointermove = e => {
+      if (pointer !== e.pointerId || packed) return;
+      if (!drag && Math.hypot(e.clientX-startX,e.clientY-startY) < 12) return;
+      clearTimeout(hold);
+      if (!drag) {
+        drag = el.cloneNode(true); drag.className = 'toy ghost';
+        screen.append(drag);
+      }
+      drag.style.left = `${e.clientX}px`; drag.style.top = `${e.clientY}px`;
+    };
+    const cancel = () => { clearTimeout(hold); drag?.remove(); drag = null; pointer = null; };
+    cleanup(cancel);
+    el.onpointercancel = cancel;
+    el.onpointerup = e => {
+      if (pointer !== e.pointerId) return;
+      const target = drag && document.elementFromPoint(e.clientX,e.clientY)?.closest('button');
+      cancel();
+      if (packed) return;
+      if (target?.classList.contains('backpack')) return carry(item);
+      use(item,el,target?.dataset.item);
+    };
+    el.onclick = e => { if (!e.detail) use(item,el); };
+  }
+  function playroom(message) {
+    if (onBreak) return rest();
+    const p = profile();
+    show('room', null);
+    selected = null;
+    header(true);
+    round('search','Find a toy','search',seek).setAttribute('aria-pressed','false');
+    round('weather','Change the weather',weatherIcons[p.weather], () => {
+      p.weather = (p.weather + 1) % 4; save(); drawScene();
+      $('.weather').textContent = weatherIcons[p.weather];
+      react(p.weather === 1 ? 'sleepy':'happy', weatherIcons[p.weather], p.weather === 2 ? 'water':'bell');
+      say(['Hello, warm sunshine!','Good night, moon.','Drip, drop. It’s raining!','Brrr! Snowflakes!'][p.weather]);
+    });
+    kitty();
+    room().items.slice(page*4, page*4+4).forEach((item,i) => {
+      const el = button(screen,'toy spot'+i, item.name, art(item.name,item.icon));
+      el.dataset.item = item.name;
+      draggable(el,item);
+    });
+    if (page === 2) {
+      const pal = friend();
+      button(screen,'toy spot2',pal.name,pal.icon, () => {
+        if (!p.friends.includes(pal.name)) p.friends.push(pal.name);
+        save(); react(pick(moods),'❤️','cat'); say(`${pal.name}! ${pal.line}`);
+      });
+      button(screen,'toy spot3','Play here','🎁',() => activity(games[roomGames[p.room]],playroom));
+    }
+    round('backpack' + (p.bag.length ? ' full':''),'My backpack','bag',backpack);
+    const dock = document.createElement('nav'); screen.append(dock);
+    for (const [label,icon,open] of [['Story time','book',() => shelf('stories')],['Play games','games',hub],['Sing together','music',() => shelf('songs')]]) {
+      button(dock,'round '+icon,label,art(icon),open);
+    }
+    round('toys','More toys','toys',() => {
+      page = (page+1)%3; sound('boing'); playroom(page === 2 ? `Hello, ${friend().name}!` : 'What can you find?');
+    });
+    say(message || (p.name ? `Hello, ${p.name}!` : 'Hi! I’m Mochi!'));
+  }
+  const roomGames = {bedroom:15,kitchen:22,bathroom:20,lounge:24,playroom:10,garden:31,farm:18,forest:1,
+    beach:32,ocean:13,mountains:9,market:0,hospital:25,bakery:26,park:34,station:19,zoo:1,dreams:33,space:11,music:29};
+  function travel(place) {
+    const p = profile();
+    p.room = place.id;
+    p.visits[p.room] = (p.visits[p.room] || 0)+1;
+    save(); page = 0;
+    sound('bell'); playroom(place.intro);
+  }
+  function worldMap() {
+    const p = profile();
+    const allowed = places.filter(place => !p.places.includes(place.id));
+    const pos = Math.max(0, allowed.indexOf(room()));
+    catalog('Where shall we go?',allowed,travel,playroom,Math.floor(pos/4),true);
+  }
+  function catalog(title,entries,open,back,section = 0,map = false) {
+    const size = map ? 4 : 6, total = Math.ceil(entries.length / size);
+    const draw = () => {
+      show(map ? 'atlas' : 'shelf',back, '<div class="cards"></div>');
+      header(); say(title);
+      const cards = $('.cards');
+      for (const entry of entries.slice(section*size, section*size+size)) {
+        const icon = map ? scenery(entry.id) : entry.icon;
+        const card = button(cards,'card',entry.name,`<span class="thumb">${icon}</span><span></span>`,() => {
+          sound('pop'); open(entry,draw);
+        });
+        card.lastChild.textContent = entry.name;
+        if (map && entry.id === profile().room) card.classList.add('here');
+      }
+      if (total > 1) {
+        const change = dir => { section = (section + total + dir) % total; sound('pop'); draw(); };
+        round('prev','Previous page','next',() => change(-1));
+        round('forward','Next page','next',() => change(1));
+        const dots = document.createElement('div'); dots.className = 'dots';
+        for (let i=0; i<total; i++) dots.append(document.createElement(i === section ? 'b':'i'));
+        screen.append(dots);
+      }
+    };
+    draw();
+  }
+  function hub() {
+    const entries = [
+      ['Games','🧩',()=>shelf('games')],['Word garden','🌻',wordGarden],['Animals','🐘',()=>flashcards(animals,hub)],
+      ['Play together','🤸',()=>shelf('together')],['Story time','📚',()=>shelf('stories')],['Songs','🎵',()=>shelf('songs')]
+    ];
+    if (profile().family.length) entries.unshift([family.game.name,family.game.icon,()=>activity(family.game,hub)]);
+    catalog('Let’s play!', entries.map(([name,icon,tap])=>({name,icon,tap})), entry=>entry.tap(),playroom);
+  }
+  function shelf(kind) {
+    const [title, entries] = {games:['Pick a game!',games],stories:['Story time',tales],songs:['Let’s sing!',songs],together:['Play with a grown-up',offscreen]}[kind];
+    catalog(title, entries, activity, kind === 'games' || kind === 'together' ? hub : playroom);
+  }
+  function activity(game,back) {
+    show('activity', back, '<div id="board"></div>');
+    header();
+    const root = $('#board');
+    let done = false;
+    game.play({root, say, sound, note, learn, level: memory.level, stage: memory.stage(), after, cleanup,
+      wear(outfit) { profile().outfit = outfit; save(); },
+      harvest() { profile().garden++; pack(object('strawberry') || berry); },
+      finish(text) {
+        if (done || !root.isConnected) return;
+        done = true;
+        show('finish',back,'<div class="end-pet">'+pet('proud',profile().outfit)+'</div>');
+        header(); say(text); sound('yay');
+        round('again','Play again','🔄',()=>activity(game,back));
+        round('home','Back to Mochi','🏡',()=>playroom());
+      }
+    });
+  }
+  const berry = {name:'strawberry',icon:'🍓',line:'A sweet red strawberry!',effect:'eat',mood:'happy'};
+  function backpack() {
+    const p = profile();
+    const entries = p.bag.map(n=>object(n) || berry);
+    if (p.garden) entries.unshift({name:'Bake together',icon:'🍰',bake:true});
+    if (!entries.length) {
+      show('finish',playroom,'<div class="end-pet">'+art('bag')+'</div>'); header();
+      say('Hold a toy to put it in your bag!');
+      round('home','Back to Mochi','🏡',()=>playroom());
+      return;
+    }
+    catalog('My backpack', entries, entry => {
+      if (entry.bake) return strawberryTrip();
+      playroom(); use(entry);
+    },playroom);
+  }
+  // A harvest lives across rooms: count berries, wash, bake, then share with a friend.
+  function strawberryTrip() {
+    const steps = [
+      ['garden','One, two, three! Pick the strawberries.','🍓','Three strawberries!'],
+      ['kitchen','Wash the strawberries.','🚿','All clean!'],
+      ['bakery','Mix the berries into the cake.','🥣','A strawberry cake!'],
+      ['lounge','Give a slice to Bruno.','🍰','Thank you for sharing!']
+    ];
+    const p = profile();
+    const [id,cue,icon,response] = steps[p.journey];
+    if (!p.places.includes(id)) p.room = id;
+    page = 0; save();
+    show('activity',playroom,'<div id="board" class="journey"></div>'); header(); say(cue);
+    let left = p.journey ? 1:3;
+    const board = $('#board');
+    const display = document.createElement('div'); display.textContent = ['🪴','🍓','🍓','🐻'][p.journey]; board.append(display);
+    for (let i=0; i<(p.journey ? 1:3); i++) button(board,'choice',cue,icon,e => {
+      e.currentTarget.remove(); note(8-left); left--;
+      if (left) return say(left === 2 ? 'One!' : 'Two!');
+      say(response); display.textContent = ['🍓🍓🍓','✨🍓✨','🍰','🐻💕'][p.journey];
+      learn('strawberry','seen');
+      p.journey = (p.journey+1)%steps.length;
+      if (!p.journey) p.garden--;
+      save(); after(()=>p.journey ? strawberryTrip() : playroom('That was delicious!'),2100);
+    });
+  }
+  function wordGarden() {
+    const groups = ['Around me', ...new Set(words.map(word=>word.group))];
+    const entries = groups.map((name,i)=>{
+      const list = i ? words.filter(w=>w.group===name) : objects;
+      return {name, icon:list[0].icon, list};
+    });
+    catalog('Which words shall we play with?',entries,({list},back)=>flashcards(list,back),hub);
+  }
+  function flashcards(list,back) {
+    // Three short turns with a caregiver, choosing pictures based on earlier observations.
+    function turn(n) {
+      const target = memory.pick(list);
+      const size = Math.min(list.length,1 + memory.level(target.name));
+      const options = [target];
+      const pool = list.filter(w=>w.icon !== target.icon && w.name !== target.name);
+      while (pool.length && options.length < size) {
+        const item = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+        options.splice(Math.floor(Math.random()*(options.length+1)),0,item);
+      }
+      show('activity',back,'<div id="board" class="choices"></div>'); header();
+      let assisted = false, solved = false;
+      const cue = 'Find: ' + target.name;
+      say(cue);
+      learn(target.name,'seen');
+      for (const item of options) {
+        const choice = button($('#board'),'choice',item.name,item.icon,()=>{
+          if (solved) return;
+          if (target !== item) {
+            if (!assisted) learn(target.name,'miss');
+            assisted = true;
+            say(`${item.name}. ${cue}!`); sound('pop');
+            $('.answer').classList.add('hint');
+            return;
+          }
+          solved = true; learn(target.name,assisted ? 'helped':'correct');
+          burst('🌟',choice); sound('bell'); choice.classList.add('hint');
+          const es = profile().spanish && spanish[item.name];
+          if (es) say(`${item.name} · ${es}`,es,true);
+          else say(item.name + '! ' + item.line);
+          // Let narration finish at the child's pace, without automatic advancement.
+          round('forward',n === 3 ? 'All done':'Another word','next',()=> n === 3 ? playroom('Lovely playing together!') : turn(n+1));
+        });
+        if (item === target) choice.classList.add('answer');
+      }
+    }
+    turn(1);
+  }
+  function rest() {
+    onBreak = true;
+    show('rest',null,`<div class="end-pet">${pet('sleepy',profile().outfit)}</div>`);
+    round('right grown','Grown-ups','lock',gate);
+    const message = document.createElement('p'); message.textContent = 'Time for a cuddle. Bye for now!';
+    screen.append(message); sounds.say(message.textContent);
+  }
+  function gate() {
+    parents.open({show,cleanup,close:()=>playroom(),resume() {
+      page = 0; elapsed = 0; since = Date.now(); onBreak = false; playroom();
+    }, onBreak});
+  }
+  function tick() {
+    const now = Date.now();
+    if (sessionScreen && !paused) elapsed += Math.max(0,now-since);
+    since = now;
+    if (profile().minutes && elapsed >= profile().minutes*60000 && sessionScreen) rest();
+  }
+  setInterval(tick,1000);
+  window.mochiBack = () => { if (!previous) return false; previous(); return true; };
+  window.mochiPause = () => {tick(); paused = true; sounds.pause(true);};
+  window.mochiResume = () => {since = Date.now(); paused = false; sounds.pause(false);};
+  document.addEventListener('visibilitychange',()=>document.hidden ? window.mochiPause() : window.mochiResume());
+  playroom();
+})();

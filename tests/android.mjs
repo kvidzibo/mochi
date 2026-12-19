@@ -1,0 +1,91 @@
+// Android WebView smoke test over its debug-only developer socket, Node 22+.
+import { strict as assert } from 'node:assert';
+import { setTimeout as wait } from 'node:timers/promises';
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const url = `http://127.0.0.1:${process.argv[2]}`;
+const pages = await (await fetch(url + '/json/list')).json();
+const page = pages.find(p=>p.url === 'https://mochi.invalid/index.html');
+assert.ok(page, 'local game page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+const pending = new Map(), errors = [];
+let id = 0;
+ws.onmessage = ({data}) => {
+  const msg = JSON.parse(data);
+  if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails);
+  if (msg.id) pending.get(msg.id)?.(msg);
+};
+await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+function call(method,params={}) {
+  return new Promise((resolve,reject)=>{
+    const key = ++id;
+    const timeout = setTimeout(()=>reject(Error('Timed out: '+method)),6000);
+    pending.set(key,msg=>{
+      pending.delete(key); clearTimeout(timeout);
+      if (msg.error) reject(Error(JSON.stringify(msg.error))); else resolve(msg.result);
+    });
+    ws.send(JSON.stringify({id:key,method,params}));
+  });
+}
+async function js(expression) {
+  const response = await call('Runtime.evaluate',{expression,returnByValue:true});
+  assert.ok(!response.exceptionDetails,JSON.stringify(response.exceptionDetails));
+  return response.result.value;
+}
+const screen = async name => {
+  await wait(450);
+  writeFileSync('build/screens/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:12000000}));
+};
+const state = () => js('document.querySelector("main").className');
+async function tap(selector, hold=50) {
+  const point = await js(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)return null;const b=el.getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2};})()`);
+  assert.ok(point,selector);
+  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  await wait(hold);
+  await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await wait(200);
+}
+const press = name=>tap(`[aria-label="${name}"]`);
+try {
+  await call('Runtime.enable');
+  assert.equal(await state(),'room');
+  console.log('English offline TTS available:', await js('MochiVoice.available(false)'));
+  if (process.argv[3] === 'restart') {
+    assert.equal(await js('memory.profile().room'),'kitchen');
+    assert.equal(await js('memory.profile().bag[0]'),'book');
+    console.log('Persistence after cold restart OK');
+  } else {
+    await screen('bedroom');
+    await press('Find a toy');
+    const name = await js('document.getElementById("line").textContent.split("!")[0].slice(9)');
+    await press(name);
+    assert.equal(await js(`memory.profile().words[${JSON.stringify(name)}].correct`),1);
+    await press('teddy bear'); await press('ball');
+    assert.equal(await js('memory.profile().combinations.length'),1);
+    await tap('[data-item=book]',900);
+    assert.equal(await js('memory.profile().bag[0]'),'book');
+    await press('World map'); await screen('map'); await press('Kitchen');
+    assert.equal(await js('memory.profile().room'),'kitchen');
+    await press('My backpack'); await press('book');
+    await press('Play games'); await press('Games'); await press('Find the Object');
+    assert.equal(await state(),'activity'); await screen('find');
+    await press('Back'); await press('Back'); await press('Back');
+    await press('Story time'); await tap('.card'); await screen('story');
+    await press('Grown-ups');
+    const answer = await js('document.querySelector(".gate p").textContent.match(/\\d+/g).map(Number).reduce((a,b)=>a*b)');
+    const n = await js(`Array.from(document.querySelectorAll('.gate div button')).findIndex(b=>+b.textContent===${answer})`);
+    await tap(`.gate div button:nth-child(${n+1})`);
+    assert.equal(await state(),'parents');
+    await tap('header button:nth-child(2)'); await screen('settings');
+    await tap('header button:last-child'); await press('More toys'); await press('More toys');
+    await press('Play here'); assert.equal(await state(),'activity');
+    await press('Back'); assert.equal(await state(),'room');
+    await js('memory.profile().minutes=.001');
+    await wait(1300);
+    assert.equal(await state(),'rest');
+    await press('Grown-ups'); await tap('.gate>button');
+    assert.equal(await state(),'rest');
+    console.log('Android taps, discovery, backpack, map, activity, story, gate, settings OK');
+  }
+  assert.deepEqual(errors,[]);
+} finally { ws.close(); }
