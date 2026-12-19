@@ -84,6 +84,7 @@
     const record = button(controls, '', () => session ? stopRecording() : startRecording(), 'fm-record');
     function previewAudio(src) {
       if (!profile.voice) return update('Turn on voice in settings to hear recordings.');
+      if (profile.voiceVolume === 0) return update('Increase voice volume in Settings to hear recordings.');
       sounds.recording(src);
     }
     const play = button(controls, '▶ Listen', () => previewAudio(audio));
@@ -283,12 +284,15 @@
       highlight(-1);
       target = deck.splice(Math.floor(Math.random() * deck.length), 1)[0];
       const current = target;
-      ctx.say('Who is it?');
-      ctx.after(() => { if (!heard && current === target) playCue(); }, 1150);
-      // A visual invitation also works with sound off or no offline narrator.
+      const p = memory.profile();
+      const audible = p.voice && p.voiceVolume > 0 && (people[target].audio || ctx.canHear());
+      helped = !audible;
+      replay.hidden = !audible;
+      ctx.say(audible ? 'Who is it?' : 'Tap the glowing picture!');
+      if (audible) ctx.after(() => { if (!heard && current === target) playCue(); }, 1150);
       ctx.after(() => {
         if (!busy && current === target) { helped = true; highlight(target); }
-      }, memory.profile().voice ? 6200 : 300);
+      }, audible ? 6200 : 300);
     }
     function tap(i) {
       if (busy) return;
@@ -305,7 +309,7 @@
         busy = true;
         highlight(i);
         ctx.sound('yay');
-        ctx.learn('My Family', helped ? 'helped' : 'correct');
+        ctx.learn('My Family', helped || !heard ? 'helped' : 'correct');
         ctx.after(() => {
           if (deck.length && people.length - deck.length < 3) round();
           else ctx.finish('Big hugs for your family!');
