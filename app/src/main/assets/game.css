@@ -58,7 +58,7 @@ nav .round{position:relative;top:auto}nav .round.games{width:15vh;height:15vh;ba
 .end-pet{position:absolute;left:calc(50% - 27vh);width:54vh;height:54vh;top:21vh}.end-pet svg{width:100%;height:100%}
 .again,.home{top:auto;bottom:6vh;width:16vh;height:16vh;font-size:8vh}.again{right:calc(50% + 3vh)}.home{left:calc(50% + 3vh)}
 .rest{background:linear-gradient(#314e71ee,#776b93ed)}.rest p{position:absolute;bottom:3vh;text-align:center;color:#fff8da;width:100%;font-size:5.7vh}
-.gate{display:grid;place-content:center;justify-items:center;gap:4vh;background:#fffcf0f7}.gate h1,.parents h1{font-size:6vh;margin:0}.gate p{margin:0}.gate div{display:flex;gap:2vw}.gate div button{font-size:6vh;min-width:17vh;min-height:15vh}
+.gate{display:grid;place-content:center;justify-items:center;gap:4vh;background:#fffcf0f7}.gate h1,.parents h1{font-size:6vh;margin:0}.gate p{margin:0}.gate div{display:grid;grid-template-columns:repeat(5,1fr);gap:2vh}.gate div button{font-size:6vh;min-width:17vh;min-height:15vh}
 .gate button,.parents button,.parents input,.parents select{border-radius:2.5vh;padding:1.8vh 3.3vh;background:#fff;border:.4vh solid #b4dacd}
 .gate>button,.parents .primary{background:var(--teal);color:white;border-color:var(--teal)}
 .parents{font-size:3.7vh;background:#faf7ed}.parents *{touch-action:pan-y}.parents,.parents section{touch-action:pan-y!important}.parents input{user-select:text;-webkit-user-select:text}

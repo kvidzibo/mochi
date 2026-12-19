@@ -83,21 +83,45 @@
     btn(root,'Delete this player',e=>{
       e.target.textContent = 'Confirm deletion, including family photos and recordings';
       e.target.onclick = () => {
-        state.profiles.splice(state.selected,1);
+        const oldProfiles = state.profiles, oldIndex = state.selected;
+        state.profiles = oldProfiles.filter((_,i)=>i!==oldIndex);
         if (!state.profiles.length) state.profiles.push(memory.child(''));
-        state.selected = 0; save(); refresh();
+        state.selected = 0;
+        if (!save()) {
+          state.profiles = oldProfiles; state.selected = oldIndex;
+          e.target.textContent = 'Not deleted. Check storage and tap to retry.';
+          return;
+        }
+        refresh();
       };
     },'danger');
   }
+  const gateKey = 'mochi.gate.1';
+  let retryAt = 0;
+  try { retryAt = Number(localStorage.getItem(gateKey)) || 0; } catch (_) {}
   function open({show,cleanup,close,resume,onBreak}) {
     function challenge() {
       const gate = show('gate',close);
-      const a = 4 + Math.floor(Math.random()*6), b = 3 + Math.floor(Math.random()*6);
-      const correct = Math.floor(Math.random()*4);
+      const a = 6 + Math.floor(Math.random()*7), b = 3 + Math.floor(Math.random()*6);
       el(gate,'h1','For grown-ups');
-      el(gate,'p',`What is ${a} × ${b}?`);
-      const choices = el(gate,'div');
-      for (let i=0;i<4;i++) btn(choices,a*b+i-correct,i === correct ? () => panel(0) : close);
+      const wait = retryAt - Date.now();
+      if (wait > 0 && wait <= 15000) {
+        el(gate,'p',`Try again in ${Math.ceil(wait/1000)} seconds.`);
+        const timer = setTimeout(challenge, wait);
+        cleanup(()=>clearTimeout(timer));
+      } else {
+        let input = '';
+        const prompt = el(gate,'p',`${a} × ${b} = __`);
+        const choices = el(gate,'div');
+        for (let i=0;i<10;i++) btn(choices,i,()=>{
+          input += i;
+          if (input.length === 1) { prompt.textContent = `${a} × ${b} = ${input}_`; return; }
+          if (+input === a*b) return panel(0);
+          retryAt = Date.now()+15000;
+          try { localStorage.setItem(gateKey, String(retryAt)); } catch (_) {}
+          close();
+        });
+      }
       btn(gate,'Go back',close);
     }
     function panel(tab) {

@@ -266,7 +266,10 @@
         return button;
       });
       ctx.after(() => {
-        if (!solved) buttons[options.indexOf(target)].classList.add('ml-hint');
+        if (!solved) {
+          helped = true;
+          buttons[options.indexOf(target)].classList.add('ml-hint');
+        }
       }, 6500);
     }
     show(0);

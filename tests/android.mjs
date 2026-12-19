@@ -46,15 +46,25 @@ async function tap(selector, hold=50) {
   await wait(200);
 }
 const press = name=>tap(`[aria-label="${name}"]`);
+async function unlock() {
+  await press('Grown-ups');
+  const answer = await js('document.querySelector(".gate p").textContent.match(/\\d+/g).map(Number).reduce((a,b)=>a*b)');
+  for (const digit of String(answer)) await tap(`.gate div button:nth-child(${Number(digit)+1})`);
+  assert.equal(await state(),'parents');
+}
 try {
   await call('Runtime.enable');
-  assert.equal(await state(),'room');
   console.log('English offline TTS available:', await js('MochiVoice.available(false)'));
   if (process.argv[3] === 'restart') {
+    assert.equal(await state(),'rest');
+    await unlock();
+    await tap('header button:last-child');
+    assert.equal(await state(),'room');
     assert.equal(await js('memory.profile().room'),'kitchen');
     assert.equal(await js('memory.profile().bag[0]'),'book');
-    console.log('Persistence after cold restart OK');
+    console.log('Break and profile persistence after cold restart OK');
   } else {
+    assert.equal(await state(),'room');
     await screen('bedroom');
     await press('Find a toy');
     const name = await js('document.getElementById("line").textContent.split("!")[0].slice(9)');
@@ -71,11 +81,14 @@ try {
     assert.equal(await state(),'activity'); await screen('find');
     await press('Back'); await press('Back'); await press('Back');
     await press('Story time'); await tap('.card'); await screen('story');
-    await press('Grown-ups');
-    const answer = await js('document.querySelector(".gate p").textContent.match(/\\d+/g).map(Number).reduce((a,b)=>a*b)');
-    const n = await js(`Array.from(document.querySelectorAll('.gate div button')).findIndex(b=>+b.textContent===${answer})`);
-    await tap(`.gate div button:nth-child(${n+1})`);
-    assert.equal(await state(),'parents');
+    await js('mochiPause()');
+    await wait(6800);
+    assert.equal(await js('!!document.querySelector(".ml-hint")'),false);
+    await js('mochiResume()');
+    await wait(6500);
+    await tap('.ml-hint');
+    assert.equal(await js('memory.profile().words["story listening"].helped'),1);
+    await unlock();
     await tap('header button:nth-child(2)'); await screen('settings');
     await tap('header button:last-child'); await press('More toys'); await press('More toys');
     await press('Play here'); assert.equal(await state(),'activity');

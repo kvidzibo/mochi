@@ -9,18 +9,42 @@
   const object = name => objects.find(item => item.name === name);
   const room = () => places.find(place => place.id === profile().room);
   const pick = list => list[Math.floor(Math.random() * list.length)];
+  const sessionKey = 'mochi.session.1';
   let exits = [], previous, page = 0, selected, onBreak = false, elapsed = 0;
+  try {
+    const saved = JSON.parse(localStorage.getItem(sessionKey));
+    onBreak = saved?.onBreak === true;
+    if (Number.isFinite(saved?.elapsed)) elapsed = saved.elapsed;
+  } catch (_) { /* No stored session. */ }
+  function checkpoint() {
+    try { localStorage.setItem(sessionKey, JSON.stringify({elapsed,onBreak})); }
+    catch (_) { /* Keep the reminder active in this session even if storage is full. */ }
+  }
   let spoken = '', secondLanguage = false, paused = false, since = Date.now();
   let sessionScreen = true, backdrop;
 
   // Scope all callbacks to the screen that created them, including delayed voice cues.
   function cleanup(fn) { exits.push(fn); }
+  const timers = new Set();
   function after(fn, ms) {
-    const token = setTimeout(fn, ms);
-    cleanup(() => clearTimeout(token));
-    return token;
+    let id, started, remaining = ms;
+    const job = {
+      start() {
+        started = performance.now();
+        id = setTimeout(() => { if (timers.delete(job)) fn(); }, remaining);
+      },
+      pause() {
+        clearTimeout(id);
+        remaining = Math.max(0, remaining - (performance.now() - started));
+      },
+      cancel() { clearTimeout(id); timers.delete(job); }
+    };
+    timers.add(job);
+    if (!paused) job.start();
+    return job.cancel;
   }
   function show(kind, back, html = '') {
+    timers.forEach(job => job.cancel());
     for (const exit of exits.splice(0)) exit();
     sounds.stop();
     previous = back;
@@ -143,7 +167,7 @@
   function react(mood, emoji, effect = 'pop') {
     const hero = $('#mochi');
     if (!hero) return;
-    clearTimeout(moodTimer);
+    moodTimer?.();
     hero.innerHTML = pet(mood, profile().outfit);
     animate(hero, 'pop');
     if (emoji) burst(emoji, hero);
@@ -257,19 +281,19 @@
       if (pointer != null) return;
       pointer = e.pointerId; el.setPointerCapture(pointer);
       startX = e.clientX; startY = e.clientY; packed = false;
-      hold = setTimeout(() => { carry(item); packed = true; }, 750);
+      hold = after(() => { carry(item); packed = true; }, 750);
     };
     el.onpointermove = e => {
       if (pointer !== e.pointerId || packed) return;
       if (!drag && Math.hypot(e.clientX-startX,e.clientY-startY) < 12) return;
-      clearTimeout(hold);
+      hold?.();
       if (!drag) {
         drag = el.cloneNode(true); drag.className = 'toy ghost';
         screen.append(drag);
       }
       drag.style.left = `${e.clientX}px`; drag.style.top = `${e.clientY}px`;
     };
-    const cancel = () => { clearTimeout(hold); drag?.remove(); drag = null; pointer = null; };
+    const cancel = () => { hold?.(); drag?.remove(); drag = null; pointer = null; };
     cleanup(cancel);
     el.onpointercancel = cancel;
     el.onpointerup = e => {
@@ -480,6 +504,7 @@
   }
   function rest() {
     onBreak = true;
+    checkpoint();
     show('rest',null,`<div class="end-pet">${pet('sleepy',profile().outfit)}</div>`);
     round('right grown','Grown-ups','lock',gate);
     const message = document.createElement('p'); message.textContent = 'Time for a cuddle. Bye for now!';
@@ -487,19 +512,35 @@
   }
   function gate() {
     parents.open({show,cleanup,close:()=>playroom(),resume() {
-      page = 0; elapsed = 0; since = Date.now(); onBreak = false; playroom();
+      page = 0; elapsed = 0; since = Date.now(); onBreak = false; checkpoint(); playroom();
     }, onBreak});
   }
   function tick() {
     const now = Date.now();
-    if (sessionScreen && !paused) elapsed += Math.max(0,now-since);
+    if (sessionScreen && !paused && profile().minutes) {
+      elapsed += Math.max(0,now-since);
+      checkpoint();
+    }
     since = now;
     if (profile().minutes && elapsed >= profile().minutes*60000 && sessionScreen) rest();
   }
   setInterval(tick,1000);
   window.mochiBack = () => { if (!previous) return false; previous(); return true; };
-  window.mochiPause = () => {tick(); paused = true; sounds.pause(true);};
-  window.mochiResume = () => {since = Date.now(); paused = false; sounds.pause(false);};
+  let pausedAnimations = [];
+  window.mochiPause = () => {
+    if (paused) return;
+    tick(); paused = true; sounds.pause(true);
+    timers.forEach(job=>job.pause());
+    pausedAnimations = document.getAnimations().filter(animation=>animation.playState==='running');
+    pausedAnimations.forEach(animation=>animation.pause());
+  };
+  window.mochiResume = () => {
+    if (!paused) return;
+    since = Date.now(); paused = false; sounds.pause(false);
+    timers.forEach(job=>job.start());
+    pausedAnimations.forEach(animation=>{ if (animation.playState==='paused') animation.play(); });
+    pausedAnimations = [];
+  };
   document.addEventListener('visibilitychange',()=>document.hidden ? window.mochiPause() : window.mochiResume());
   playroom();
 })();
