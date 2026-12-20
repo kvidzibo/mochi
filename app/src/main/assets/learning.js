@@ -8,6 +8,7 @@
     'Memory & puzzles':[12,13,14,15,16,17],
     'Everyday care':[20,21,22,23,24,25],
     'Art & music':[27,28,29,30,33,34],
+    'Feelings & kindness':[35,36,37,24,25,26],
     'Nature & discovery':[18,31,32,33,1,9]
   };
   function child(name) {
@@ -16,7 +17,7 @@
       words: {}, stage: 0, visits: {}, garden: 0, journey: 0, favorite: '',
       voice: true, effects: true, spanish: false, motion: true, minutes: 5,
       soundVolume: .65, voiceVolume: .9, ambience: false, focus: '',
-      places: [], friends: [], weather: 0, season: 0, family: []
+      places: [], friends: [], weather: 0, season: 0, family: [], pictures: [], practice: [], trips: {}
     };
   }
   const fresh = () => ({ selected: 0, profiles: [child('')] });

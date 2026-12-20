@@ -1,0 +1,89 @@
+.feel {
+  position:relative;
+  width:min(94vw,168vh);
+  height:72vh;
+  margin:0 auto;
+  container-type:inline-size;
+}
+.feel svg {display:block;width:100%;height:100%;pointer-events:none}
+.feel span {position:absolute;display:block;pointer-events:none}
+
+/* Gilded vanity mirror and the smaller reflections beside it. */
+.feel-mirrors {display:flex;align-items:center;justify-content:center;gap:3cqw}
+.feel-glass, .feel-small {
+  position:relative;
+  width:min(38cqw,54vh);
+  aspect-ratio:1;
+  border-radius:50%;
+  border:1.5vh solid #ffc25b;
+  background:linear-gradient(125deg,#a8e1ee 20%,#efffff 20% 26%,#c6f4f6 26% 29%,#fff9 29% 32%,#bdeef3 32%,#ebfffa);
+  box-shadow:0 0 0 .65vh #a9613a,inset 0 0 0 .65vh #bd7444,0 1.7vh #d39355,0 3vh 2vh #ab68302e;
+}
+.feel-glass:only-child {width:min(58cqw,56vh);animation:feel-in .55s ease-out}
+.feel-glass::after {
+  content:'';position:absolute;inset:96% 21% -9%;border-radius:100% 100% 3vh 3vh;
+  background:linear-gradient(#ffe99d,#ffbd56);border:.65vh solid #a9613a;
+}
+.feel-face {inset:1vh;overflow:hidden;border-radius:50%}
+.feel-face svg {height:128%;animation:feel-tilt .7s ease-in-out}
+.feel-star {width:24%;aspect-ratio:1;left:38%;top:-15%;z-index:1}
+.feel-small {
+  width:min(23cqw,36vh);flex-shrink:1;padding:1vh;
+  border:1vh solid white;box-shadow:var(--shadow);background:linear-gradient(#fffcf5,#ffe6ce);
+  animation:feel-in .45s ease-out;
+}
+.feel-glass {flex-shrink:0}
+.feel-small .feel-face {inset:0}
+.feel-small .feel-face svg {height:116%;animation:none}
+.feel-small.feel-hint {background:#b1f1d9;border-color:#3fafa1}
+
+/* A single landscape spans the whole play area, including the choice tray. */
+.feel-meadow {
+  overflow:hidden;border:1vh solid #fffdf3;border-radius:6vh;box-shadow:var(--shadow);
+  background:linear-gradient(#99dfee,#fff4cb 65%);
+}
+.feel-rain {background:linear-gradient(#a3c6e6,#e1f4ff 60%)}
+.feel-snowflake {background:linear-gradient(#a1b9e4,#f5eeff 65%)}
+.feel-hills {position:absolute;inset:0}
+.feel-tree {width:22%;height:49%;left:-4%;bottom:38%}
+.feel-cloud {width:16%;height:19%;right:6%;top:6%}
+.feel-weather {width:18%;height:29%;left:41%;top:3%}
+.feel-buddy, .feel-mochi, .feel-rest {
+  position:absolute;width:31%;height:56%;bottom:28%;
+  filter:drop-shadow(0 .8vh .25vh #7250272e);
+  transition:left .8s ease-in-out,scale .13s;
+}
+.feel-buddy {left:12%}
+.feel-mochi {left:57%}
+.feel-offers, .feel-bed {
+  position:absolute;inset:auto 0 3%;display:flex;gap:5cqw;justify-content:center;
+}
+.feel-offers button {
+  border:1vh solid white;background:linear-gradient(#fffef3,#ffedce);border-radius:50%;
+  width:min(26cqw,22vh);aspect-ratio:1;padding:1.1vh;box-shadow:var(--shadow);
+  animation:feel-in .45s ease-out;
+}
+.feel-together .feel-buddy {left:22%}
+.feel-together .feel-mochi {left:47%}
+.feel-together .feel-weather {visibility:hidden}
+.feel-heart {top:5%;left:44%;width:12%;height:21%;animation:feel-in .9s ease-out}
+.feel-gift {bottom:10%;left:40%;width:20%;height:33%;animation:feel-in .75s ease-out}
+
+.feel-garden .feel-weather {left:22%;width:13%;height:24%}
+.feel-rest {left:5%;bottom:14%;height:60%}
+.feel-bed {inset:26% 3% 9% 36%;gap:1%;align-items:flex-end}
+.feel-flower {position:relative;width:33%;height:90%}
+.feel-flower:nth-child(2) {height:110%}
+.feel-flower .feel-stem {position:absolute;bottom:0;height:60%}
+.feel-flower span {
+  inset:0 0 30%;transform:scale(.63) rotate(-16deg);transition:transform 1.6s ease-in-out;
+  filter:drop-shadow(0 .8vh .25vh #79573122);
+}
+.feel-flower:disabled span {transform:scale(1) rotate(15deg)}
+.feel-flower:enabled span::after {
+  content:'';position:absolute;inset:-3% -7%;border-radius:50%;border:.8vh dashed #fffefa;
+}
+.feel-wings {top:3%;left:35%;height:24%;width:15%;animation:feel-float 3.8s ease-in-out}
+@keyframes feel-in {from {opacity:.3;transform:scale(.75)}}
+@keyframes feel-tilt {35% {transform:rotate(-7deg)} 70% {transform:rotate(4deg)}}
+@keyframes feel-float {from {transform:translate(35cqw,15vh) rotate(24deg)} 55% {transform:translate(17cqw,0) rotate(-10deg)}}

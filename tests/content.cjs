@@ -5,8 +5,8 @@ const path = require('node:path');
 let saved;
 global.localStorage = {getItem: () => saved, setItem: (_, v) => { saved = v; }};
 global.window = global;
-for (const script of ['world','words','scenery','pet','puzzles','creative','tales','learning',
-  'home-art','wild-art','town-art','dream-art','art','pals','visits','garden','decorate','discoveries']) {
+for (const script of ['world','words','scenery','pet','puzzles','studio','creative','tales','learning',
+  'home-art','wild-art','town-art','dream-art','art','pals','visits','garden','decorate','discoveries','safari-art','explore','feelings','trips']) {
   require(path.resolve(__dirname, '../app/src/main/assets', script+'.js'));
 }
 
@@ -53,7 +53,7 @@ test('all 200 toys, visitor requests and picture-book pairs have original illust
 });
 
 test('each focus prioritizes six different existing activities', () => {
-  const all = [...puzzles,...creative];
+  const all = [...puzzles,...creative,...feelingGames];
   for (const row of Object.values(memory.focus)) {
     assert.equal(new Set(row).size,6);
     assert.ok(row.every(i=>all[i]));
@@ -71,9 +71,38 @@ test('activities have distinct names and entry points', () => {
   assert.deepEqual([games.length,tales.length,songs.length,offscreen.length],[35,30,20,15]);
   const all = [...games,...tales,...songs,...offscreen];
   assert.equal(new Set(all.map(a=>a.name)).size,100);
-  all.push(...visits,gardenGame,decorateGame);
-  assert.equal(new Set(all.map(a=>a.name)).size,122);
+  all.push(...visits,gardenGame,decorateGame,...feelingGames,galleryGame);
+  assert.equal(new Set(all.map(a=>a.name)).size,126);
+  assert.equal(games[27],studioGame);
   for (const game of all) assert.equal(typeof game.play,'function');
+});
+
+test('every animal has an illustrated habitat and each child has a private word list', () => {
+  const cards = explore.habitats.flatMap(group=>group.animals);
+  assert.equal(cards.length,50);
+  assert.deepEqual(new Set(cards),new Set(animals));
+  for (const item of cards) {
+    assert.match(explore.image(item),/^<svg/);
+    assert.doesNotMatch(explore.image(item),/undefined|NaN|<text/);
+  }
+  assert.equal(explore.vocabulary.size,502);
+  memory.profile().practice.push('snail','apple');
+  assert.deepEqual(explore.practiceWords().map(x=>x.name),['snail','apple']);
+  assert.deepEqual(memory.child('Other').practice,[]);
+});
+
+test('trips lead to a co-play activity and respect hidden places', () => {
+  const activities = [...puzzles,...creative,...visits,...tales,...offscreen,gardenGame];
+  const p = memory.child('');
+  const routes = littleTrips.routes(activities,p);
+  assert.equal(routes.length,6);
+  for (const route of routes) {
+    assert.equal(route.stops.length,3);
+    assert.ok(offscreen.includes(route.stops[2].game));
+    assert.ok(route.icon && route.stops.every(step=>toyArt(step.prop)));
+  }
+  p.places = ['garden','farm','kitchen','music'];
+  assert.deepEqual(littleTrips.routes(activities,p).map(route=>route.id),['faces','sleep']);
 });
 
 test('a run of taps cannot count as repeated recognition; profiles stay separate', () => {

@@ -4,7 +4,7 @@
   const screen = $('#screen'), scene = $('#scene');
   const {profile, learn, save} = memory;
   const {sound, note} = sounds;
-  const games = [...puzzles, ...creative];
+  const games = [...puzzles, ...creative, ...feelingGames];
   const calls = new Set(['cow','hen','chick','pig','sheep','goat','dog','duck','owl','bird','frog','lion','monkey']);
   const objects = places.flatMap(place => place.items);
   const object = name => objects.find(item => item.name === name);
@@ -363,12 +363,17 @@
     if (p.room === 'bedroom') {
       const bed = button(screen,'bedspread','Decorate bedroom','',()=>activity(decorateGame, playroom));
       if (p.bedroom?.flip) bed.classList.add('reversed');
+      if (p.pictures.length) {
+        const frame = button(screen,'wall-painting','My pictures','<img alt="">',()=>activity(galleryGame,playroom));
+        frame.firstChild.src = p.pictures[0];
+      }
     }
     round('backpack' + (p.bag.length ? ' full':''),'My backpack','bag',backpack);
     const dock = document.createElement('nav'); screen.append(dock);
     for (const [label,icon,open] of [['Story time','book',() => shelf('stories')],['Play games','games',hub],['Sing together','music',() => shelf('songs')]]) {
       button(dock,'round '+icon,label,art(icon),open);
     }
+    button(dock,'round trips','Little trips',toyArt('train'),trips);
     round('toys','More toys','toys',() => {
       page = (page+1)%3; sound('boing'); playroom(page === 2 ? `Hello, ${friend().name}!` : 'What can you find?');
     });
@@ -376,11 +381,14 @@
   }
   const roomGames = {bedroom:15,kitchen:22,bathroom:20,lounge:24,playroom:10,garden:31,farm:18,forest:1,
     beach:32,ocean:13,mountains:9,market:0,hospital:25,bakery:26,park:34,station:19,zoo:1,dreams:33,space:11,music:29};
-  function travel(place) {
+  function enter(id) {
     const p = profile();
-    p.room = place.id;
+    p.room = id;
     p.visits[p.room] = (p.visits[p.room] || 0)+1;
     save(); page = 0;
+  }
+  function travel(place) {
+    enter(place.id);
     sound('bell'); playroom(place.intro);
   }
   function worldMap() {
@@ -392,19 +400,24 @@
   function catalog(title,entries,open,back,section = 0,map = false) {
     const size = map ? 4 : 6, total = Math.ceil(entries.length / size);
     const draw = () => {
-      show(map ? 'atlas' : 'shelf',back, '<div class="cards"></div>');
+      show(map ? 'atlas' : 'shelf',back, '<div class="catalog-page"></div>');
       header(); say(title);
-      const cards = $('.cards');
-      for (const entry of entries.slice(section*size, section*size+size)) {
-        const icon = map ? scenery(entry.id,false,'sun',profile().bedroom) : toyArt(entry.name,entry.icon);
-        const illustrated = !map && icon.startsWith('<svg');
-        const thumb = entry.buddy ? pal(entry.buddy)+icon : icon;
-        const classes = 'thumb' + (illustrated ? ' illustration':'') + (entry.buddy ? ' duo':'');
-        const card = button(cards,'card',entry.name,`<span class="${classes}">${thumb}</span><span></span>`,() => {
-          sound('pop'); open(entry,draw);
-        });
-        card.lastChild.textContent = entry.name;
-        if (map && entry.id === profile().room) card.classList.add('here');
+      const cards = $('.catalog-page');
+      const items = entries.slice(section*size, section*size+size);
+      if (map) cleanup(islandMap(cards,items,profile().room,open));
+      else {
+        cards.classList.add('cards');
+        for (const entry of items) {
+          const icon = entry.icon.startsWith('<svg') ? entry.icon : toyArt(entry.name,entry.icon);
+          const illustrated = icon.startsWith('<svg');
+          const thumb = entry.buddy ? pal(entry.buddy)+icon : icon;
+          const classes = 'thumb' + (illustrated ? ' illustration':'') + (entry.buddy ? ' duo':'');
+          const card = button(cards,'card',entry.name,`<span class="${classes}">${thumb}</span><span></span>`,() => {
+            sound('pop'); open(entry,draw);
+          });
+          card.lastChild.textContent = entry.name;
+          if (entry.badge) card.insertAdjacentHTML('afterbegin','<span class="card-badge" aria-hidden="true">'+entry.badge+'</span>');
+        }
       }
       if (total > 1) {
         const change = dir => { section = (section + total + dir) % total; sound('pop'); draw(); };
@@ -417,13 +430,19 @@
     };
     draw();
   }
+  function trips() {
+    littleTrips.open({activities:[...games,...visits,...tales,...offscreen,gardenGame],
+      show,header,say,button,activity,home:playroom,catalog,travel:enter});
+  }
   function hub() {
     const entries = [
       ['Games',art('games'),()=>shelf('games')],['Visit friends',pal('Pip'),visitorShelf],
-      ['Word garden',toyArt('sunflower','🌻'),wordGarden],['Animals',toyArt('elephant','🐘'),()=>flashcards(animals,hub)],
+      ['Word garden',toyArt('sunflower','🌻'),wordGarden],['Animals',animalArt('elephant'),()=>explore.showAnimals({catalog,flashcards,activity,back:hub})],
       ['Play together',toyArt('kite','🪁'),()=>shelf('together')],['My bedroom',toyArt('bed','🛏️'),()=>activity(decorateGame,hub)],
       ['Discoveries',toyArt('camera'),()=>catalog('Our little discoveries',discoveryBook.cards(profile()),activity,hub)],
-      ['Story time',art('book'),()=>shelf('stories')],['Songs',art('music'),()=>shelf('songs')]
+      ['Feelings',feelingGames[0].icon,()=>catalog('Let’s explore feelings!',feelingGames,activity,hub)],
+      [studioGame.name,studioGame.icon,()=>activity(studioGame,hub)],
+      [galleryGame.name,galleryGame.icon,()=>activity(galleryGame,hub)]
     ];
     if (!profile().places.includes('garden')) entries.splice(2,0,[gardenGame.name,toyArt('plant pot','🪴'),()=>activity(gardenGame,hub)]);
     if (profile().family.length) entries.unshift([family.game.name,family.game.icon,()=>activity(family.game,hub)]);
@@ -432,10 +451,8 @@
   function visitorShelf() {
     const allowed = visits.filter(v=>!profile().places.includes(v.place));
     catalog('Who shall we play with?',allowed,(episode,back)=>{
-      const p = profile();
-      p.room = episode.place;
-      p.visits[p.room] = (p.visits[p.room] || 0)+1;
-      page = 0; save(); activity(episode,back);
+      enter(episode.place);
+      activity(episode,back);
     },hub);
   }
   function shelf(kind) {
@@ -445,7 +462,7 @@
     const sorted = order ? [...order.map(i=>games[i]), ...entries.filter((_,i)=>!order.includes(i))] : entries;
     catalog(title, sorted, activity, kind === 'games' || kind === 'together' ? hub : playroom);
   }
-  function activity(game,back) {
+  function activity(game,back,onFinish) {
     show('activity', back, '<div id="board"></div>');
     header();
     const root = $('#board');
@@ -457,6 +474,7 @@
       finish(text) {
         if (done || !root.isConnected) return;
         done = true;
+        if (onFinish) return onFinish(text);
         show('finish',back,'<div class="end-pet">'+pet('proud',profile().outfit)+'</div>');
         header(); say(text); sound('yay');
         round('again','Play again','🔄',()=>activity(game,back));
@@ -516,32 +534,37 @@
       const list = i ? words.filter(w=>w.group===name) : objects;
       return {name, icon:list[0].icon, list};
     });
-    catalog('Which words shall we play with?',entries,({list},back)=>flashcards(list,back),hub);
+    const personal = explore.practiceWords();
+    if (personal.length) entries.unshift({name:'My words',icon:explore.image(personal[0]),list:personal});
+    catalog('Which words shall we play with?',entries,({list},back)=>flashcards(list,back,list===personal ? objects : []),hub);
   }
-  function flashcards(list,back) {
+  function flashcards(list,back,extras=[]) {
     // Three short turns with a caregiver, choosing pictures based on earlier observations.
     const shown = new Set();
     function turn(n) {
       const poolOfTargets = list.filter(w=>!shown.has(w.name));
       const target = memory.pick(poolOfTargets.length ? poolOfTargets : list);
       shown.add(target.name);
-      const size = Math.min(list.length,1 + memory.level(target.name));
+      const size = 1 + memory.level(target.name);
       const options = [target];
-      const pool = list.filter(w=>w.icon !== target.icon && w.name !== target.name);
-      while (pool.length && options.length < size) {
-        const item = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
-        options.splice(Math.floor(Math.random()*(options.length+1)),0,item);
+      for (const source of [list,extras]) {
+        const pool = source.slice();
+        while (pool.length && options.length < size) {
+          const item = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+          if (options.some(o=>o.name === item.name || o.icon === item.icon)) continue;
+          options.splice(Math.floor(Math.random()*(options.length+1)),0,item);
+        }
       }
       show('activity',back,'<div id="board" class="choices"></div>'); header();
       let assisted = false, solved = false;
       const cue = 'Find: ' + target.name;
       say(cue);
       if (!canHear() || memory.level(target.name) === 1) {
-        $('#line').insertAdjacentHTML('beforeend',toyArt(target.name,target.icon));
+        $('#line').insertAdjacentHTML('beforeend',explore.image(target));
       }
       learn(target.name,'seen');
       for (const item of options) {
-        const choice = button($('#board'),'choice',item.name,toyArt(item.name,item.icon),()=>{
+        const choice = button($('#board'),'choice',item.name,explore.image(item),()=>{
           if (solved) return;
           if (target !== item) {
             if (!assisted) learn(target.name,'miss');

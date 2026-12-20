@@ -149,9 +149,6 @@
 .cr-friend:disabled span { animation: cr-bloom .4s ease-out; }
 .cr-plate { width: 50vh; margin: 0; }
 /* Art and science */
-.cr-scene canvas { width: 100%; height: 100%; touch-action: none; background: #fffefa; }
-.cr-palette { gap: 2vh; }
-.cr-palette button { width: 13vh; height: 14vh; font-size: 8vh; }
 .cr-paint { display: block; width: 10vh; height: 10vh; border-radius: 51% 48% 45% 55%; box-shadow: inset 0 -1vh #0001, inset 0 .7vh #fff3; }
 .cr-recipe { gap: 2vh; font-size: 6vh; }
 .cr-jar {

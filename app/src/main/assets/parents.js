@@ -91,6 +91,7 @@
     const voices = ['English','Spanish'].filter((n,i)=>window.MochiVoice?.available(i===1));
     el(root,'p',voices.length ? `Offline speech: ${voices.join(', ')}. Use Android’s text-to-speech settings to add voices.` : 'No offline voice detected. Install an English voice in Android’s text-to-speech settings and reopen Mochi for spoken directions.');
     select(root,'Seasonal colors',['Spring','Summer','Autumn','Winter'].map((s,i)=>[i,s]),p.season,v=>p.season=v);
+    workshop.artPanel(root);
     const areas = el(root,'details');
     el(areas,'summary','Places on the map');
     for (const place of places.slice(1)) check(areas,place.name,!p.places.includes(place.id),enable=>{
@@ -147,12 +148,13 @@
     }
     function panel(tab) {
       const main = show('parents',resume), head = el(main,'header');
-      ['Overview','Settings','Family'].forEach((text,i)=>btn(head,text,()=>panel(i),i===tab?'active':''));
+      ['Overview','Settings','Family','Words'].forEach((text,i)=>btn(head,text,()=>panel(i),i===tab?'active':''));
       btn(head,onBreak ? 'New session':'Done',resume,'primary');
       const root = el(main,'section');
       if (tab === 0) observations(root);
       if (tab === 1) settings(root,()=>panel(1));
       if (tab === 2) family.edit(root,cleanup);
+      if (tab === 3) workshop.wordsPanel(root);
     }
     challenge();
   }

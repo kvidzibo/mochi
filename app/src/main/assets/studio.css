@@ -1,0 +1,45 @@
+/* Magic Paint studio + My pictures gallery (studio.js) */
+.st-board{display:flex;align-items:center;justify-content:center;padding:1.5vh 2vw 3vh;box-sizing:border-box}
+.st-pad{display:flex;align-items:stretch;gap:1.6vw;width:100%;height:100%}
+.st-colors,.st-tools{display:grid;align-content:center;justify-items:center;gap:1.2vh}
+.st-colors{grid-template-columns:repeat(2,auto)}
+.st-tools{grid-template-columns:repeat(2,auto)}
+.st-paper{position:relative;flex:1;min-width:0;border-radius:3.5vh;background:#fff;border:1.2vh solid #fffaf0;
+  box-shadow:0 0 0 .5vh #e9d7b8,0 1.2vh 0 #6c482522,0 2vh 3vh #67391222;overflow:hidden;
+  background-image:radial-gradient(#f4ede0 1px,transparent 1.4px);background-size:2.4vh 2.4vh}
+.st-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.st-life{position:absolute;inset:0;pointer-events:none}
+.st-life>div{position:absolute;transform:translate(-50%,-50%)}
+.st-life canvas{display:block;width:100%;height:auto}
+.st-life-flower canvas{transform-origin:50% 92%;animation:st-grow .9s cubic-bezier(.3,1.5,.5,1) both,st-sway 4s ease-in-out var(--d) infinite alternate}
+.st-life-star canvas{animation:st-pop .5s ease-out both,st-twinkle 2.6s ease-in-out var(--d) infinite alternate}
+.st-life-fish canvas{animation:st-pop .5s ease-out both,st-swim 5s ease-in-out var(--d) infinite alternate}
+.st-life-fish.st-flip canvas{animation-direction:normal,alternate-reverse}
+@keyframes st-grow{from{transform:scale(.05,0)}to{transform:none}}
+@keyframes st-sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes st-pop{from{transform:scale(0)}}
+@keyframes st-twinkle{from{transform:scale(.9) rotate(-8deg);filter:brightness(1)}to{transform:scale(1.08) rotate(8deg);filter:brightness(1.18)}}
+@keyframes st-swim{from{transform:translate(-18%,4%) rotate(4deg)}50%{transform:translate(0,-4%) rotate(-3deg)}to{transform:translate(18%,3%) rotate(3deg)}}
+.st-swatch,.st-tool{width:min(9.5vh,6.5vw);height:min(9.5vh,6.5vw);border-radius:50%;border:.7vh solid #fffef6;padding:0;
+  box-shadow:0 .6vh 0 #6c482533,0 1vh 1.5vh #67391221;transition:transform .15s;cursor:pointer}
+.st-swatch{background:radial-gradient(circle at 35% 30%,#fff7,transparent 45%),var(--c)}
+.st-rainbow{background:radial-gradient(circle at 35% 30%,#fff8,transparent 45%),conic-gradient(#e8665f,#f7cd4f,#6cbf7d,#4fa7c9,#9b74c9,#e58bb5,#e8665f)}
+.st-tool{background:var(--cream,#fffbeb);font-size:min(5vh,3.4vw);line-height:1}
+.st-small{font-size:min(4.2vh,2.9vw)}
+.st-done{background:#8fd6b8;grid-column:span 2;width:min(12vh,8vw);height:min(12vh,8vw)}
+.st-done:disabled{opacity:.45}
+.st-done.st-full{background:#f6d48a}
+.st-swatch[aria-pressed=true],.st-tool[aria-pressed=true]{transform:scale(1.14);border-color:#fff;box-shadow:0 0 0 .6vh var(--teal,#2e957f),0 1vh 1.5vh #67391233}
+.st-swatch:active,.st-tool:active{transform:scale(.92)}
+.st-gallery{display:grid;grid-template-columns:repeat(3,min(27vw,40vh));grid-auto-rows:min(18vw,27vh);gap:3vh 3vw;align-content:center;justify-content:center;width:100%;height:100%}
+.st-gallery.st-empty{grid-template-columns:min(34vw,52vh);grid-auto-rows:min(24vw,36vh)}
+.st-frame{position:relative;padding:1.3vh;border-radius:1.4vh;border:1.1vh solid #c58d5b;background:#fffdf6;cursor:pointer;
+  box-shadow:inset 0 0 0 .4vh #e2b07f,0 .8vh 0 #6c482533,0 1.5vh 2vh #67391222;transform:rotate(var(--tilt,0));transition:transform .2s}
+.st-frame img{display:block;width:100%;height:100%;object-fit:contain;border-radius:.6vh}
+.st-frame:active{transform:scale(.95) rotate(var(--tilt,0))}
+.st-chosen{border-color:#f0b84a;box-shadow:inset 0 0 0 .4vh #ffd97f,0 0 0 .6vh #fff6,0 0 3vh #ffd56b,0 1.5vh 2vh #67391222}
+.st-badge{position:absolute;top:-2.6vh;right:-2.6vh;width:7vh;height:7vh;border-radius:50%;background:#fffbeb;border:.5vh solid #fff;display:grid;place-items:center;font-size:3.8vh;box-shadow:0 .5vh 1vh #0002}
+.st-new{border-style:dashed;border-color:#e2b07f;background:#fff8e6;display:grid;place-items:center;font-size:9vh}
+.st-new span{animation:st-twinkle 2.4s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.st-board *{animation:none!important;transition:none!important}}
+body.quiet .st-board *{animation:none!important}

@@ -47,10 +47,6 @@ nav .round{position:relative;top:auto}nav .round.games{width:15vh;height:15vh;ba
 .card,.choice{border:1vh solid #fffef6;border-radius:5vh;background:linear-gradient(#fffdf2,#fff3d8);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;font-size:clamp(3.25vh,2vw,4.4vh);overflow:hidden;line-height:1.1;min-height:0;position:relative}
 .card:nth-child(3n+2){background:linear-gradient(#fff6ec,#ffdfd6)}.card:nth-child(3n+3){background:linear-gradient(#f6f3ff,#e6e0ff)}
 .card>.thumb{font:normal 14vh/1.15 sans-serif;pointer-events:none}.card span:last-child{padding:0 1.2vh;text-wrap:balance}
-.atlas .cards{grid-template-columns:repeat(2,1fr);gap:4vh;inset-inline:17vw}
-.atlas .card{justify-content:flex-end;padding-bottom:1.4vh;background:var(--cream)}
-.atlas .thumb{width:100%;overflow:hidden;flex:1}.atlas .thumb svg{height:118%;width:100%}
-.atlas .card.here:after{content:'🐱';position:absolute;bottom:24%;font-size:10vh}
 .round.prev,.round.forward{top:50%;min-width:0;height:12vh;width:12vh;padding:2.9vh}.prev{left:1.6vw}.prev svg{transform:scaleX(-1)}.forward{right:1.6vw}
 .dots{display:flex;gap:1.3vh;justify-content:center;position:absolute;bottom:2.5vh;width:100%}.dots>*{height:1.9vh;width:1.9vh;border-radius:99vh;background:#fff9}.dots b{background:var(--teal);width:4vh}
 #board{position:absolute;inset:22vh 0 0}#board.choices,#board.journey{display:flex;align-items:center;justify-content:center;gap:2vw;padding-inline:10vw}

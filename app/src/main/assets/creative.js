@@ -219,61 +219,7 @@
   const colors = ['#ed615c', '#ffcc39', '#478ed7', '#45ad82', '#9967c9'];
   const names = ['Red', 'Yellow', 'Blue', 'Green', 'Purple'];
   const swatch = i => `<span class="cr-paint" style="background:${colors[i]}"></span>`;
-  const paint = game('Magic Paint', '🎨', g => {
-    const { ctx, scene, control } = g;
-    scene.innerHTML = '<canvas aria-label="Drawing paper"></canvas>';
-    const canvas = scene.firstElementChild;
-    const brush = canvas.getContext('2d');
-    // Normalised paper coordinates keep the drawing intact on screen resize.
-    const aspect = scene.clientHeight ? scene.clientWidth / scene.clientHeight : 2.5;
-    canvas.width = Math.round(800 * aspect);
-    canvas.height = 800;
-    brush.lineWidth = 26;
-    brush.lineCap = 'round';
-    const rainbow = colors.length;
-    let color = rainbow, hue = 0, pointer = null, previous;
-    g.row.classList.add('cr-palette');
-    const palette = [...names, 'Rainbow'].map((name, i) => control(name, i === rainbow ? '🌈' : swatch(i), () => {
-      color = i;
-      ctx.note(i * 2);
-      palette.forEach((el, j) => el.setAttribute('aria-pressed', i === j));
-    }));
-    palette[color].setAttribute('aria-pressed', true);
-    control('New paper', '🗑️', () => {
-      brush.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.sound('pop');
-      check.disabled = true;
-    });
-    const check = done(g, 'You made a beautiful picture!');
-    check.disabled = true;
-    function draw(e) {
-      if (e.pointerId !== pointer) return;
-      const box = canvas.getBoundingClientRect();
-      const x = (e.clientX - box.left) * canvas.width / box.width;
-      const y = (e.clientY - box.top) * canvas.height / box.height;
-      if (color === rainbow) {
-        const distance = previous ? Math.hypot(x - previous[0], y - previous[1]) : 65;
-        hue = (hue + distance * .45) % 360;
-        brush.strokeStyle = `hsl(${hue}, 75%, 58%)`;
-      } else brush.strokeStyle = colors[color];
-      brush.beginPath();
-      brush.moveTo(...(previous || [x - 0.1, y]));
-      brush.lineTo(x, y);
-      brush.stroke();
-      previous = [x, y];
-    }
-    canvas.onpointerdown = e => {
-      if (pointer !== null) return;
-      canvas.setPointerCapture(e.pointerId);
-      pointer = e.pointerId;
-      previous = null;
-      draw(e);
-      check.disabled = false;
-    };
-    canvas.onpointermove = draw;
-    canvas.onlostpointercapture = e => { if (e.pointerId === pointer) pointer = null; };
-    g.cue('Draw with your finger. Tap the check when done.');
-  });
+
 
   const lab = game('Color Laboratory', '🧪', g => {
     const { ctx, scene } = g;
@@ -456,5 +402,5 @@
     }, 'What a joyful dance!');
   });
 
-  window.creative = [bath, dress, chef, tidy, feelings, doctor, share, paint, lab, orchestra, rhythm, garden, float, shadow, dance];
+  window.creative = [bath, dress, chef, tidy, feelings, doctor, share, studioGame, lab, orchestra, rhythm, garden, float, shadow, dance];
 })();

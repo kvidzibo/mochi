@@ -1,0 +1,24 @@
+/* Illustrated island map (island.js). Everything is namespaced with island-. */
+.island-map{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#a5e6dc,#6fcfe0 45%,#58bfdc)}
+.island-sea{position:absolute;inset:0;width:100%;height:100%;display:block}
+.island-wave{fill:none;stroke:#ffffffb8;stroke-width:.55;stroke-linecap:round}
+.island-foam{fill:none;stroke:#fffffff0;stroke-width:.9;stroke-linecap:round;stroke-dasharray:7 3.5}
+.island-trail{fill:none;stroke:#f6dfa4;stroke-width:3.4;stroke-linecap:round}
+.island-steps{fill:none;stroke:#d9b56c;stroke-width:.7;stroke-linecap:round;stroke-dasharray:.2 2.6}
+.island-spot{position:absolute;height:32%;z-index:1;border-radius:5vh}
+.island-spot svg{overflow:visible}
+.island-spot:focus-visible{outline-offset:-.4vh}
+.island-plate{fill:#fffbeb;stroke:#6b4636;stroke-width:.45}
+.island-here .island-plate{fill:#ffd96b}
+.island-name{font:700 4.1px Quicksand,sans-serif;fill:#28565a;text-anchor:middle}
+.island-glow{stroke:#ffc93d;stroke-width:.6;stroke-dasharray:1.6 1.6;stroke-linecap:round}
+.island-mochi,.island-bob,.island-glow{transform-box:fill-box;transform-origin:50% 100%}
+.island-mochi{animation:island-hop 1.8s ease-in-out infinite}
+.island-bob{animation:island-rock 4.5s ease-in-out infinite alternate}
+.island-drift{animation:island-fade 5s ease-in-out infinite alternate}
+.island-foam{animation:island-fade 6s ease-in-out infinite alternate}
+@keyframes island-hop{0%,60%,100%{translate:0 0}30%{translate:0 -1.2px}}
+@keyframes island-rock{from{rotate:-3deg}to{rotate:3deg}}
+@keyframes island-fade{from{opacity:1}to{opacity:.45}}
+.quiet .island-map *{animation:none}
+@media(prefers-reduced-motion:reduce){.island-map *{animation:none}}

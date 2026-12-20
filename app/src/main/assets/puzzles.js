@@ -152,8 +152,9 @@
     };
     say();
     const silent = !ctx.canHear() && (!memory.profile().effects || !memory.profile().soundVolume);
-    button(board, 'pz-bubble pz-listen', silent ? illustration(goal) : art('music'), 'Listen again', say);
-    choose(board, choices(calls, goal, count), goal, illustration, {label: objectLabel, concept: goal[0], line: `The ${goal[0]}!`});
+    const portrait = entry => animalArt(entry[0]);
+    button(board, 'pz-bubble pz-listen', silent ? portrait(goal) : art('music'), 'Listen again', say);
+    choose(board, choices(calls, goal, count), goal, portrait, {label: objectLabel, concept: goal[0], line: `The ${goal[0]}!`});
   });
 
   const otherFeatures = ['ears','eyes','mouth','cheeks'];
