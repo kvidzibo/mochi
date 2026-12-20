@@ -98,11 +98,18 @@ try {
     assert.equal(await state(),'room');
     await screen('bedroom');
     await press('Play games'); await press('Next page'); await press('Magic Paint');
+    await press('Red');
+    assert.equal(await js('document.querySelector("#line").textContent'),'Red');
+    assert.equal(await js('new Set([...document.querySelectorAll(".st-swatch")].map(b=>b.ariaLabel)).size'),10);
     await press('flower'); await tap('.st-canvas');
     await screen('paint'); await press('Done');
     assert.ok(await js('memory.profile().pictures[0].startsWith("data:image/jpeg")'));
     await press('Back to Mochi'); await press('My pictures');
     await press('Picture on bedroom wall'); await press('Back');
+    await press('Play games'); await press('Next page'); await press('Feelings'); await press('Feelings Mirror');
+    await tap('.feel-glass'); await tap('.feel-glass'); await screen('mirror'); await tap('.feel-match');
+    assert.equal(await js('memory.profile().words.happy.helped'),1);
+    assert.equal(await js('memory.profile().words.happy.correct'),0);
     await unlock(); await tap('header button:nth-child(4)');
     await js(`const field=document.querySelector('.practice-search');field.value='apple';field.oninput()`);
     await press('Add apple'); await tap('header button:last-child');

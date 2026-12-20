@@ -40,7 +40,7 @@
       const friend = ctx.stage >= 4 ? ['Bruno','Pip','Mimi','Ruby'][index] : null;
       const prompt = `Copy my ${face.word} face. Tap me!`;
       const match = `Who looks ${face.word} like me?`;
-      let matching = false, helped = false, done = false;
+      let matching = false, hinted = false, missed = false, done = false;
       ctx.learn(face.word, 'seen');
       ctx.say(prompt);
       const main = button(board, 'feel-glass', `Mochi looks ${face.word}`,
@@ -49,9 +49,12 @@
           // A fresh portrait replays the little head tilt on every tap.
           portrait.innerHTML = pet(face.mood);
           ctx.note([7,10,4,5][index]);
-          ctx.say(matching ? `${face.cue} ${match}` : match);
-          if (matching) return;
+          if (matching) {
+            hinted = true;
+            return ctx.say(`${face.cue} ${match}`);
+          }
           matching = true;
+          ctx.say(match);
           const options = turns.filter(f => f !== face);
           while (options.length >= count) options.splice(Math.floor(Math.random() * options.length), 1);
           options.splice(Math.floor(Math.random() * count), 0, face);
@@ -60,8 +63,8 @@
             const choice = button(board, 'feel-small', option.word, `<span class="feel-face">${picture}</span>`, () => {
               if (done) return;
               if (option !== face) {
-                if (!helped) ctx.learn(face.word, 'miss');
-                helped = true;
+                if (!missed) ctx.learn(face.word, 'miss');
+                missed = true;
                 board.querySelector('.feel-match').classList.add('feel-hint');
                 ctx.say(`${face.cue} Find my ${face.word} face.`);
                 return;
@@ -69,7 +72,7 @@
               done = true;
               choice.classList.add('feel-hint');
               choice.insertAdjacentHTML('beforeend', `<span class="feel-star">${heart}</span>`);
-              ctx.learn(face.word, helped ? 'helped' : 'correct');
+              ctx.learn(face.word, hinted || missed ? 'helped' : 'correct');
               ctx.note(9);
               ctx.say(`Two ${face.word} faces!`);
               ctx.after(() => turn(index + 1), 1900);

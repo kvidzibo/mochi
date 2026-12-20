@@ -3,6 +3,7 @@
 (() => {
   const MAX_PICTURES = 6, MAX_CHARS = 36000, MAX_STAMPS = 60;
   const colors = ['#e8665f', '#f59b4c', '#f7cd4f', '#6cbf7d', '#4fa7c9', '#5b7fd1', '#9b74c9', '#e58bb5', '#7a5a45'];
+  const colorNames = ['Red', 'Orange', 'Yellow', 'Green', 'Turquoise', 'Blue', 'Purple', 'Pink', 'Brown', 'Rainbow'];
   const stampKinds = [['flower', '🌷'], ['star', '⭐'], ['fish', '🐟']];
 
   const pictures = () => {
@@ -90,9 +91,9 @@
     const actions = [], live = new Map();
     const full = () => pictures().length >= MAX_PICTURES;
 
-    const swatches = [...colors, 'rainbow'].map((c, i) => button(left, i === colors.length ? 'Rainbow' : 'Color',
+    const swatches = colorNames.map((name, i) => button(left, name,
       '', 'st-swatch' + (i === colors.length ? ' st-rainbow' : ''), () => {
-        color = i; ctx.note(i + 3, .25);
+        color = i; ctx.note(i + 3, .25); ctx.say(name);
         mark();
       }));
     colors.forEach((c, i) => swatches[i].style.setProperty('--c', c));

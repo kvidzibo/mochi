@@ -61,15 +61,13 @@
       if (step.game.place) travel(step.game.place);
       else if (step.game === gardenGame) travel('garden');
       activity(step.game,choose,text=>{
-        if (index+1 === route.stops.length) {
-          delete progress[route.id];
-          memory.save();
-          postcard(route,text);
-        } else {
-          progress[route.id] = index+1;
-          memory.save();
-          crossing(route,text);
-        }
+        const finished = index+1 === route.stops.length;
+        if (finished) delete progress[route.id];
+        else progress[route.id] = index+1;
+        // Keep playing in memory even when this checkpoint cannot survive a restart.
+        if (!memory.save()) text = 'Trip not saved. Ask a grown-up for space.';
+        if (finished) postcard(route,text);
+        else crossing(route,text);
       });
     }
     function crossing(route,text) {
