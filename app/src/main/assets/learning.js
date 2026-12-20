@@ -35,6 +35,10 @@
     } catch (_) { return false; }
   }
   function learn(concept, result, now = Date.now()) {
+    // A built-in demonstration (early stages or no narration) is not evidence
+    // of difficulty. Count it as helped without moving confidence either way.
+    const guided = result === 'guided';
+    if (guided) result = 'helped';
     if (!concept || !['seen', 'correct', 'helped', 'miss'].includes(result)) return;
     const words = profile().words;
     const k = String(concept).toLowerCase();
@@ -52,7 +56,7 @@
       record[result]++;
       record.lastResult = result;
       record.lastTry = now;
-      record.confidence = Math.max(0, Math.min(12, record.confidence + (result === 'correct' ? 1 : -1)));
+      if (!guided) record.confidence = Math.max(0, Math.min(12, record.confidence + (result === 'correct' ? 1 : -1)));
     }
     record.last = now;
     save();

@@ -26,7 +26,7 @@ A landscape Android phone game for playing together. Version 0.4 starts in Mochi
 
 The Android host serves only packaged files to a local WebView origin. Settings and progress live in local WebView storage. The game does not ask for a microphone until a grown-up presses Record for a family greeting. Pictures use the Android document picker and are stored as small cropped copies; recordings are up to four seconds. Delete them in Family, delete a profile in Settings, or clear app data to erase everything. There is no sync or recovery service.
 
-The adaptive stage and per-concept level are simple heuristics. Only independent matches build confidence. Dense taps are debounced, and hints/misses reduce confidence. These counts describe play, not developmental milestones. The level can also be set manually.
+The adaptive stage and per-concept level are simple heuristics. Only independent matches build confidence. Dense taps are debounced. Misses and requested help can reduce confidence. Automatic picture guides in the story reader and direction game count as helped without lowering confidence. These counts describe play, not developmental milestones. The level can also be set manually.
 
 ## Development
 

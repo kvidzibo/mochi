@@ -83,7 +83,9 @@ try {
     assert.deepEqual(await js('memory.profile().practice'),['apple']);
     assert.equal(await js('memory.profile().trips.morning'),1);
     assert.deepEqual(await js('memory.profile().melody'),[[0,0],[1,2],[2,1]]);
-    await press('Story time'); await press('Our stories'); await tap('.card');
+    await press('Story time'); await press('Our stories');
+    assert.equal(await js('document.querySelectorAll(".thumb.strip > svg").length'),3);
+    await tap('.card');
     await press('Turn the page'); await press('Turn the page');
     assert.match(await js('document.querySelector("#line").textContent'),/hedgehog hugs the nut/);
     await press('Back'); await press('Back'); await press('Back');
@@ -113,8 +115,22 @@ try {
     await press('Sing together'); await press('My little band'); await press('Red C');
     await press('Drums'); await press('Shaker'); await press('Animal choir'); await press('Duck');
     await screen('band'); await press('Play my song'); await until('!!document.querySelector(".cn-now")');
-    await press('Stop my song'); await press('Start again'); await press('Undo');
+    // Exercise the managed playback timer even on devices without a voice installed.
+    await js('mochiPause()');
+    const played = await js('document.querySelectorAll(".cn-now").length');
+    await wait(2200);
+    assert.ok(played > 0);
+    assert.equal(await js('document.querySelectorAll(".cn-now").length'),played);
+    await js('mochiResume()');
+    await until('!document.querySelector(".cn-now")');
+    await press('Start again'); await press('Undo');
     assert.deepEqual(await js('memory.profile().melody'),[[0,0],[1,2],[2,1]]);
+    await js(`for(let i=0; i<13; i++) document.querySelector('.cn-key').click()`);
+    const fullTune = await js('memory.profile().melody');
+    assert.equal(fullTune.length,16);
+    await press('Sheep'); await press('Undo');
+    assert.deepEqual(await js('memory.profile().melody'),fullTune);
+    await js(`for(let i=0; i<13; i++) document.querySelector('[aria-label="Undo"]').click()`);
     await press('Back'); await press('Pocket Rain'); await tap('.ml-lit'); await screen('rhyme');
     await press('Back'); await press('Back');
     await press('Story time'); await press('Make a story'); await screen('make-story');

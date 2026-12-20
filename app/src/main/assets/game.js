@@ -411,7 +411,8 @@
           const icon = entry.icon.startsWith('<svg') ? entry.icon : toyArt(entry.name,entry.icon);
           const illustrated = icon.startsWith('<svg');
           const thumb = entry.buddy ? pal(entry.buddy)+icon : icon;
-          const classes = 'thumb' + (illustrated ? ' illustration':'') + (entry.buddy ? ' duo':'');
+          const classes = 'thumb' + (illustrated ? ' illustration':'') +
+            (entry.buddy ? ' duo':'') + (entry.strip ? ' strip':'');
           const card = button(cards,'card',entry.name,`<span class="${classes}">${thumb}</span><span></span>`,() => {
             sound('pop'); open(entry,draw);
           });

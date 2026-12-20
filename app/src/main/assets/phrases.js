@@ -191,7 +191,7 @@
           return;
         }
         busy = true;
-        ctx.learn(goal,helped ? 'helped' : 'correct');
+        ctx.learn(goal,scaffold && !missed ? 'guided' : helped ? 'helped' : 'correct');
         ctx.sound('bell');
         piece.className = 'ph-piece ph-'+loc;
         ctx.say(`The ${name} is ${destination(loc)}!`);

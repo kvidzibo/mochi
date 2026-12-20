@@ -245,8 +245,8 @@
       marks[index].classList.add('ml-current');
       ctx.learn(concept, 'seen');
       ctx.say(line);
-      let solved = false;
-      let helped = !ctx.canHear();
+      let solved = false, missed = false;
+      let guided = !ctx.canHear();
       const options = Math.random() < .5 ? [other, target] : [target, other];
       const buttons = options.map((item, n) => {
         const button = document.createElement('button');
@@ -257,7 +257,7 @@
         button.onclick = () => {
           if (solved) return;
           if (item !== target) {
-            helped = true;
+            missed = true;
             ctx.sound('pop');
             button.disabled = true;
             buttons[1 - n].classList.add('ml-hint');
@@ -265,7 +265,7 @@
             return;
           }
           solved = true;
-          ctx.learn(concept, helped ? 'helped' : 'correct');
+          ctx.learn(concept, missed ? 'helped' : guided ? 'guided' : 'correct');
           ctx.sound(['💧', '💦', '🫧'].includes(item) ? 'water' : item === kitten ? 'cat' : 'bell');
           marks[index].className = 'ml-filled';
           buttons[1 - n].disabled = true;
@@ -280,10 +280,10 @@
       });
       const hint = ()=>{
         if (solved) return;
-        helped = true;
+        guided = true;
         buttons[options.indexOf(target)].classList.add('ml-hint');
       };
-      if (helped) hint();
+      if (guided) hint();
       else ctx.after(hint,6500);
     }
     show(0);

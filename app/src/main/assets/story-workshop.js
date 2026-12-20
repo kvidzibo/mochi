@@ -142,8 +142,8 @@
       const theme = themes.find(t=>t.id===id);
       if (!theme || !visible(theme,p)) return [];
       const words = theme.pages.map((_,i)=>page(theme,choices,i).word);
-      return [{name:`${theme.buddy} · ${words.join(' · ')}`, icon:picture(words[0]),
-        buddy:theme.buddy, badge:picture(words[2]), play:ctx=>tell(ctx,theme,choices)}];
+      return [{name:`${theme.buddy} · ${words.join(' · ')}`, icon:words.map(picture).join(''),
+        strip:true, play:ctx=>tell(ctx,theme,choices)}];
     });
   }
   window.storyWorkshop = {themes,page,creators,library};

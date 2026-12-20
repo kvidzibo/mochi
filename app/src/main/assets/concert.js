@@ -51,7 +51,8 @@
   function play(ctx) {
     const profile = memory.profile();
     let tune = (Array.isArray(profile.melody) ? profile.melody : []).filter(valid).slice(-LIMIT).map(e => [e[0], e[1]]);
-    let lastCleared = null, current = tune.length ? tune[tune.length - 1][0] : 0, run = 0;
+    const history = [];
+    let current = tune.length ? tune[tune.length - 1][0] : 0, run = 0;
 
     ctx.root.innerHTML = `<div class="cn-wrap">
       <div class="cn-picks"></div>
@@ -103,31 +104,33 @@
       profile.melody = tune.map(e => e.slice());
       if (!memory.save()) { profile.melody = before; ctx.say('I can’t keep this song right now, but we can still play!'); }
     }
-    function add(e) {
-      tune.push(e);
-      if (tune.length > LIMIT) tune.shift();
-      lastCleared = null; draw(); keep();
+    function edit(next) {
+      // Keep complete prior sequences: adding a note can also evict the oldest note.
+      history.push(tune);
+      if (history.length > LIMIT) history.shift();
+      tune = next;
+      draw(); keep();
     }
+    function add(e) { edit([...tune,e].slice(-LIMIT)); }
     function undo() {
       stop();
-      if (lastCleared) { tune = lastCleared; lastCleared = null; ctx.sound('boing'); }
-      else if (tune.pop()) ctx.sound('pop');
+      tune = history.pop() || tune.slice(0,-1);
+      ctx.sound('pop');
       draw(); keep();
     }
     function clear() {
       stop();
       if (!tune.length) return;
-      lastCleared = tune; tune = [];
-      ctx.sound('water'); draw(); keep();
+      ctx.sound('water'); edit([]);
     }
 
     function draw() {
       tape.innerHTML = tune.map(([i, k]) => `<span class="cn-dot cn-d${i}" style="--c:${hue[k]}"></span>`).join('') +
         Array.from({length: Math.max(0, 4 - tune.length)}, () => '<span class="cn-dot cn-empty"></span>').join('');
       playBtn.disabled = !tune.length;
-      undoBtn.disabled = !tune.length && !lastCleared;
+      undoBtn.disabled = !tune.length && !history.length;
       clearBtn.disabled = !tune.length;
-      undoBtn.classList.toggle('cn-glow', !!lastCleared);
+      undoBtn.classList.toggle('cn-glow', !tune.length && history.length > 0);
     }
 
     // `run` is odd while a song plays; any change makes pending beats stale.

@@ -131,6 +131,20 @@ test('trips lead to a co-play activity and respect hidden places', () => {
   assert.deepEqual(littleTrips.routes(activities,p).map(route=>route.id),['faces','sleep']);
 });
 
+test('automatic demonstrations neither raise nor lower confidence', () => {
+  const {learn,profile} = memory;
+  learn('under','correct',100);
+  learn('under','guided',1700);
+  const word = profile().words.under;
+  assert.equal(word.helped,1);
+  assert.equal(word.correct,1);
+  assert.equal(word.confidence,1);
+  learn('under','miss',3100);
+  learn('under','helped',3300);
+  assert.equal(word.helped,2);
+  assert.equal(word.confidence,0);
+});
+
 test('a run of taps cannot count as repeated recognition; profiles stay separate', () => {
   const {state,learn,level,profile,stage} = memory;
   for (let i=0;i<20;i++) learn('apple','correct',i*30);
