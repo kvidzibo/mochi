@@ -154,8 +154,7 @@
       const route = rounds[i];
       const name = ['ball','duck','star'][i];
       let step = 0, busy = false, missed = false;
-      const scaffold = ctx.stage <= 2 || !ctx.canHear();
-      let helped = scaffold;
+      let assistance = ctx.stage <= 2 || !ctx.canHear() ? 'guided' : '';
       const prompt = () => `Put the ${name} ${destination(route[step])}${!step && route.length>1 ? ', then '+destination(route[1]) : ''}.`;
       scene.innerHTML = `<div class="ph-furniture"><div class="ph-basket">${svg(basket)}${svg(rim)}</div><div class="ph-bench">${svg(bench)}</div></div>`;
       const floor = scene.firstChild;
@@ -167,17 +166,17 @@
         tray.replaceChildren();
         route.forEach((loc,j) => {
           if (j) tray.insertAdjacentHTML('beforeend',picture('arrow',art('next')));
-          const image = j < step ? svg(tick) : helped ? model(loc,name) : token(name);
+          const image = j < step ? svg(tick) : assistance ? model(loc,name) : token(name);
           button(tray,'ph-guide '+(j===step ? 'ph-current' : j<step ? 'ph-past' : ''), 'Show me',card(image,loc),() => {
             if (busy) return;
-            helped = true;
+            assistance ||= 'helped';
             ctx.say(prompt());
             guide();
           });
         });
         targets.forEach((el,k) => {
           el.hidden = locations[k] === route[step-1];
-          el.classList.toggle('ph-glow',!busy && helped && locations[k]===route[step] && (missed || ctx.stage===1));
+          el.classList.toggle('ph-glow',!busy && !!assistance && locations[k]===route[step] && (missed || ctx.stage===1));
         });
       }
       const targets = locations.map(loc => button(floor,'ph-target ph-'+loc,destination(loc),'',() => {
@@ -185,17 +184,21 @@
         const goal = route[step];
         if (goal !== loc) {
           if (!missed) ctx.learn(goal,'miss');
-          missed = helped = true;
+          missed = true;
+          assistance = 'helped';
           ctx.say(`Look! ${destination(goal)}.`);
           guide();
           return;
         }
         busy = true;
-        ctx.learn(goal,scaffold && !missed ? 'guided' : helped ? 'helped' : 'correct');
+        ctx.learn(goal,assistance || 'correct');
         ctx.sound('bell');
         piece.className = 'ph-piece ph-'+loc;
         ctx.say(`The ${name} is ${destination(loc)}!`);
         step++;
+        // A revealed picture strip stays visible. Its next cue is automatic,
+        // not a request for help with the next position.
+        if (assistance) assistance = 'guided';
         guide();
         ctx.after(() => {
           if (step === route.length) {
