@@ -5,8 +5,9 @@ const path = require('node:path');
 let saved;
 global.localStorage = {getItem: () => saved, setItem: (_, v) => { saved = v; }};
 global.window = global;
-for (const script of ['world','words','scenery','pet','puzzles','studio','creative','tales','learning',
-  'home-art','wild-art','town-art','dream-art','art','pals','visits','garden','decorate','discoveries','safari-art','explore','feelings','trips']) {
+for (const script of ['world','words','scenery','pet','puzzles','studio','creative','learning',
+  'home-art','wild-art','town-art','dream-art','art','pals','visits','garden','decorate','discoveries','safari-art','explore','feelings','trips',
+  'concert','phrases','story-workshop','story-art','tales']) {
   require(path.resolve(__dirname, '../app/src/main/assets', script+'.js'));
 }
 
@@ -53,7 +54,7 @@ test('all 200 toys, visitor requests and picture-book pairs have original illust
 });
 
 test('each focus prioritizes six different existing activities', () => {
-  const all = [...puzzles,...creative,...feelingGames];
+  const all = [...puzzles,...creative,...feelingGames,...phraseGames,concertGame];
   for (const row of Object.values(memory.focus)) {
     assert.equal(new Set(row).size,6);
     assert.ok(row.every(i=>all[i]));
@@ -71,10 +72,35 @@ test('activities have distinct names and entry points', () => {
   assert.deepEqual([games.length,tales.length,songs.length,offscreen.length],[35,30,20,15]);
   const all = [...games,...tales,...songs,...offscreen];
   assert.equal(new Set(all.map(a=>a.name)).size,100);
-  all.push(...visits,gardenGame,decorateGame,...feelingGames,galleryGame);
-  assert.equal(new Set(all.map(a=>a.name)).size,126);
+  all.push(...visits,gardenGame,decorateGame,...feelingGames,galleryGame,...phraseGames,concertGame);
+  assert.equal(new Set(all.map(a=>a.name)).size,130);
+  for (const item of [...tales,...songs]) assert.match(item.icon,/^<svg/,item.name);
   assert.equal(games[27],studioGame);
   for (const game of all) assert.equal(typeof game.play,'function');
+});
+
+test('the six story themes have 48 complete illustrated paths and respect hidden places', () => {
+  const p = memory.child('Storyteller');
+  const titles = new Set();
+  for (const theme of storyWorkshop.themes) {
+    for (let n=0;n<8;n++) {
+      const choices = [n&1,(n>>1)&1,(n>>2)&1];
+      for (let i=0;i<3;i++) {
+        const {prompt,line,word} = storyWorkshop.page(theme,choices,i);
+        assert.ok(prompt && line && word);
+        assert.doesNotMatch(prompt+line,/undefined|[{}]/);
+        assert.match(explore.image(explore.vocabulary.get(word)),/^<svg/);
+      }
+      p.storyHistory = [{id:theme.id,choices}];
+      titles.add(storyWorkshop.library(p)[0].name);
+    }
+  }
+  assert.equal(titles.size,48);
+  assert.equal(storyWorkshop.creators(p).length,6);
+  p.places = ['forest'];
+  p.storyHistory = [{id:'forest',choices:[0,1,0]}];
+  assert.equal(storyWorkshop.library(p).length,0);
+  assert.equal(storyWorkshop.creators(p).length,5);
 });
 
 test('every animal has an illustrated habitat and each child has a private word list', () => {

@@ -82,6 +82,11 @@ try {
     assert.equal(await js('memory.profile().pictures.length'),1);
     assert.deepEqual(await js('memory.profile().practice'),['apple']);
     assert.equal(await js('memory.profile().trips.morning'),1);
+    assert.deepEqual(await js('memory.profile().melody'),[[0,0],[1,2],[2,1]]);
+    await press('Story time'); await press('Our stories'); await tap('.card');
+    await press('Turn the page'); await press('Turn the page');
+    assert.match(await js('document.querySelector("#line").textContent'),/hedgehog hugs the nut/);
+    await press('Back'); await press('Back'); await press('Back');
     await press('Little trips'); await press('Good morning');
     assert.ok(await js('!!document.querySelector(".gifts")'));
     await press('Back'); await press('Back');
@@ -97,6 +102,26 @@ try {
   } else {
     assert.equal(await state(),'room');
     await screen('bedroom');
+    await press('Play games'); await press('Word garden'); await press('First phrases');
+    await press('Picture Phrases'); await press('Pip'); await press('hugs'); await press('Teddy');
+    assert.equal(await js('document.querySelector("#line").textContent'),'Pip hugs Teddy.');
+    await screen('phrase'); await press('Back'); await press('Little Requests');
+    await tap('.ph-turn'); await screen('requests'); await tap('.ph-turn'); await press('Next');
+    await press('Back'); await press('In, On & Under'); await screen('directions');
+    await tap('.ph-target.ph-glow');
+    for (let i=0; i<4; i++) await press('Back');
+    await press('Sing together'); await press('My little band'); await press('Red C');
+    await press('Drums'); await press('Shaker'); await press('Animal choir'); await press('Duck');
+    await screen('band'); await press('Play my song'); await until('!!document.querySelector(".cn-now")');
+    await press('Stop my song'); await press('Start again'); await press('Undo');
+    assert.deepEqual(await js('memory.profile().melody'),[[0,0],[1,2],[2,1]]);
+    await press('Back'); await press('Pocket Rain'); await tap('.ml-lit'); await screen('rhyme');
+    await press('Back'); await press('Back');
+    await press('Story time'); await press('Make a story'); await screen('make-story');
+    await press('A little lost thing'); await screen('story-choice'); await press('hedgehog');
+    await press('Turn the page'); await press('nut'); await press('Turn the page'); await press('mushroom');
+    await screen('our-story'); await press('The end'); await press('Back to Mochi');
+    assert.deepEqual(await js('memory.profile().storyHistory'),[{id:'forest',choices:[1,0,1]}]);
     await press('Play games'); await press('Next page'); await press('Magic Paint');
     await press('Red');
     assert.equal(await js('document.querySelector("#line").textContent'),'Red');
@@ -125,6 +150,9 @@ try {
     await press('scarf'); await press('All done'); await screen('next-stop');
     assert.equal(await js('memory.profile().trips.morning'),1);
     await press('Back to Mochi');
+    // Wait for the room and its saved picture to render before switching to a system-level tap.
+    await until('document.querySelector(".wall-painting img")?.naturalWidth > 0');
+    await screen('bedroom-art');
     await press('Decorate bedroom'); await press('Change blanket'); await press('Change rug');
     await press('move the bed'); await screen('decorated'); await press('Back');
     assert.equal(await js('memory.profile().bedroom.flip'),true);
@@ -173,14 +201,19 @@ try {
     await press('Play games'); await press('Games'); await press('Find the Object');
     assert.equal(await state(),'activity'); await screen('find');
     await press('Back'); await press('Back'); await press('Back');
-    await press('Story time'); await tap('.card'); await screen('story');
-    await js('mochiPause()');
-    await wait(6800);
-    assert.equal(await js('!!document.querySelector(".ml-hint")'),false);
-    await js('mochiResume()');
-    await wait(6500);
+    await press('Story time'); await press('Lost Baby Duck'); await screen('story');
+    if (await js('MochiVoice.available(false)')) {
+      await js('mochiPause()');
+      await wait(6800);
+      assert.equal(await js('!!document.querySelector(".ml-hint")'),false);
+      await js('mochiResume()');
+      await wait(6500);
+    }
     await tap('.ml-hint');
     assert.equal(await js('memory.profile().words["story listening"].helped'),1);
+    await press('Back'); await js('memory.profile().voiceVolume=0'); await press('Lost Baby Duck');
+    assert.equal(await js('document.querySelector(".ml-hint").ariaLabel'),'frog');
+    await js('memory.profile().voiceVolume=.9');
     await unlock();
     await tap('header button:nth-child(2)'); await screen('settings');
     await tap('header button:last-child'); await press('More toys'); await press('More toys');

@@ -1,0 +1,25 @@
+/* A picture trail and a pair of oversized choices on a framed story stage. */
+#board.storybook {inset:23% max(4vw,env(safe-area-inset-right)) 5%;isolation:isolate;border:1.4vh solid #fffcf2;border-radius:5vh;box-shadow:0 1vh #c08865,0 2vh 2vh #56361933;overflow:hidden}
+.activity:has(.storybook) .bubble {width:max-content;max-width:min(72vw,calc(94vw - 30vh));font-size:4.2vh}
+.activity:has(.storybook) .bubble.very-long {font-size:3.55vh}
+.sb-land,.sb-land:after,.sb-land>svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sb-land:after {content:'';background:linear-gradient(#fff3e62b,#fff9e950)}
+.sb-path {position:absolute;left:50%;transform:translateX(-50%);top:2vh;padding:1vh 3vh;display:flex;gap:3vh;background:var(--cream);border-radius:10vh;align-items:center;box-shadow:var(--shadow)}
+.sb-path button,.sb-path i {width:10vh;height:10vh;display:grid;place-items:center;border-radius:50%;padding:.8vh}
+.sb-path i:after {content:'';width:3vh;height:3vh;background:#cfc6ad;border-radius:100%}
+.sb-path .sb-here{background:#ffe294;box-shadow:0 0 0 .55vh #edaa5d}
+.sb-friend {position:absolute;bottom:7%;left:4%;width:min(32%,46vh);height:46vh;filter:drop-shadow(0 1.5vh .6vh #492a223d)}
+.sb-friend svg {width:100%;height:100%}
+.sb-stage {position:absolute;inset:26% 3% 7% 37%;display:flex;align-items:center;justify-content:space-evenly;gap:2vh}
+.sb-option,.sb-arrow,.sb-end {flex:none;width:min(33vh,23vw);aspect-ratio:1;border-radius:50%;background:linear-gradient(#fffdf3,#ffecbc);border:1vh solid #fffefa;padding:3vh;box-shadow:0 1vh #d99966,0 2vh 2.7vh #72382042}
+.sb-option:nth-child(2) {background:linear-gradient(#fbfffd,#ceefe4);box-shadow:0 1vh #5aa899,0 2vh 2.7vh #72382042}
+.sb-arrow,.sb-end {width:16vh;padding:2.6vh;border-width:.75vh;background:#aff0cc;box-shadow:0 1vh #509888,0 2vh 2vh #613d3738}
+.sb-end {background:#ffdfdc;box-shadow:0 1vh #d48b7a,0 2vh 2vh #613d3738}
+.sb-actor {width:min(40vh,24vw);aspect-ratio:1;filter:drop-shadow(0 1vh 1vh #5538173b);transform-origin:center bottom}
+.sb-ending {position:relative;width:min(43vh,27vw)}
+.sb-ending>svg {position:absolute;left:17%;top:-4%;width:76%;height:76%}
+.sb-ending>svg:nth-child(2){top:42%;left:0;width:59%;height:59%}
+.sb-ending>svg:nth-child(3){top:60%;left:56%;width:42%;height:42%}
+.sb-moving {animation:sb-hop 1.15s ease-out}
+@keyframes sb-hop {0%{transform:scale(.65) rotate(-18deg)}35%{transform:translateY(-6vh) rotate(12deg)}64%{transform:scale(1.08,.88)}80%{transform:translateY(-2vh) rotate(-5deg)}}
+.sb-warning {position:absolute;bottom:1vh;background:#fff6cc;padding:1vh 2vh;font-size:3.5vh;border-radius:2vh;left:50%;transform:translateX(-50%);white-space:nowrap}

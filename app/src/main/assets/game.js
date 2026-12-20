@@ -4,7 +4,7 @@
   const screen = $('#screen'), scene = $('#scene');
   const {profile, learn, save} = memory;
   const {sound, note} = sounds;
-  const games = [...puzzles, ...creative, ...feelingGames];
+  const games = [...puzzles, ...creative, ...feelingGames, ...phraseGames, concertGame];
   const calls = new Set(['cow','hen','chick','pig','sheep','goat','dog','duck','owl','bird','frog','lion','monkey']);
   const objects = places.flatMap(place => place.items);
   const object = name => objects.find(item => item.name === name);
@@ -456,7 +456,17 @@
     },hub);
   }
   function shelf(kind) {
-    const [title, entries] = {games:['Pick a game!',games],stories:['Story time',tales],songs:['Let’s sing!',songs],together:['Play with a grown-up',offscreen]}[kind];
+    if (kind === 'stories') {
+      const entries = [{name:'Make a story',icon:toyArt('wand'),books:storyWorkshop.creators(profile())}];
+      const recent = storyWorkshop.library(profile());
+      if (recent.length) entries.push({name:'Our stories',icon:toyArt('book'),books:recent});
+      catalog('Story time',[...entries,...tales],(entry,back)=>{
+        if (entry.books) catalog(entry.name,entry.books,activity,()=>shelf('stories'));
+        else activity(entry,back);
+      },playroom);
+      return;
+    }
+    const [title, entries] = {games:['Pick a game!',games],songs:['Let’s sing!',[concertGame,...songs]],together:['Play with a grown-up',offscreen]}[kind];
     const preferred = kind === 'games' && profile().focus;
     const order = preferred && memory.focus[preferred];
     const sorted = order ? [...order.map(i=>games[i]), ...entries.filter((_,i)=>!order.includes(i))] : entries;
@@ -536,7 +546,11 @@
     });
     const personal = explore.practiceWords();
     if (personal.length) entries.unshift({name:'My words',icon:explore.image(personal[0]),list:personal});
-    catalog('Which words shall we play with?',entries,({list},back)=>flashcards(list,back,list===personal ? objects : []),hub);
+    entries.unshift({name:'First phrases',icon:phraseGames[0].icon});
+    catalog('Which words shall we play with?',entries,({list},back)=>{
+      if (list) flashcards(list,back,list===personal ? objects : []);
+      else catalog('Let’s talk together!',phraseGames,activity,back);
+    },hub);
   }
   function flashcards(list,back,extras=[]) {
     // Three short turns with a caregiver, choosing pictures based on earlier observations.

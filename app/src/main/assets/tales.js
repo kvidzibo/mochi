@@ -195,7 +195,13 @@
     </svg>`,
     pillow: '<svg viewBox="0 0 100 100"><path fill="#c0b6ef" stroke="#8472b6" stroke-width="3" d="M10 25Q0 13 22 20Q50 15 78 20Q100 13 90 25Q100 50 90 75Q100 87 78 80Q50 85 22 80Q0 87 10 75Q0 50 10 25Z"/></svg>'
   };
-  const picture = symbol => symbol === kitten ? window.pet('happy') : art[symbol] || symbol;
+  const labels = {redSock:'red sock',blueSock:'blue sock',redPair:'two red socks',pot:'pot',pillow:'pillow','🍌🍌':'two bananas'};
+  const label = symbol => labels[symbol] || storyLabel(symbol);
+  function picture(symbol) {
+    if (symbol === kitten) return window.pet('happy');
+    if (symbol === '🍌🍌') return storyPicture('🍌').repeat(2);
+    return art[symbol] || storyPicture(symbol) || symbol;
+  }
 
   function dots(count) {
     return `<div class="ml-dots" aria-hidden="true">${'<i></i>'.repeat(count)}</div>`;
@@ -226,20 +232,27 @@
       scene.innerHTML = `<div class="ml-prop${pair ? ' ml-pair' : ''}">${picture(prop)}</div>`;
       if (!target) {
         scene.classList.add('ml-ending');
-        ctx.after(() => ctx.finish(line), 1200);
+        // Leave the closing illustration and narration together for as long as needed.
+        ctx.say(line);
+        const close = document.createElement('button');
+        close.className = 'ml-close';
+        close.setAttribute('aria-label','Close the book');
+        close.textContent = '✓';
+        close.onclick = ()=>ctx.finish('The end!');
+        scene.append(close);
         return;
       }
       marks[index].classList.add('ml-current');
       ctx.learn(concept, 'seen');
       ctx.say(line);
       let solved = false;
-      let helped = false;
+      let helped = !ctx.canHear();
       const options = Math.random() < .5 ? [other, target] : [target, other];
       const buttons = options.map((item, n) => {
         const button = document.createElement('button');
         button.className = `ml-choice ml-side${n}`;
         button.innerHTML = `<span${item === '🍌🍌' ? ' class="ml-pair"' : ''}>${picture(item)}</span>`;
-        button.setAttribute('aria-label', item === kitten ? 'Mochi' : item);
+        button.setAttribute('aria-label', label(item));
         scene.append(button);
         button.onclick = () => {
           if (solved) return;
@@ -265,19 +278,20 @@
         };
         return button;
       });
-      ctx.after(() => {
-        if (!solved) {
-          helped = true;
-          buttons[options.indexOf(target)].classList.add('ml-hint');
-        }
-      }, 6500);
+      const hint = ()=>{
+        if (solved) return;
+        helped = true;
+        buttons[options.indexOf(target)].classList.add('ml-hint');
+      };
+      if (helped) hint();
+      else ctx.after(hint,6500);
     }
     show(0);
   }
 
   const covers = '🐥 🧦 🌻 📮 🐭 👒 🐘 🦓 🍌 🦉 👢 🐚 🍁 🐧 📦 🚌 🍞 🪁 ⭐ 🐳 🚂 ☎️ 🎀 🌈 🚀 🐜 🥕 🐻 ⛄ 💤'.split(' ');
   window.tales = books.map(([name, setting, hero, ...pages], i) => ({
-    name, icon: covers[i], play: ctx => readBook(ctx, setting, hero, pages)
+    name, icon: picture(covers[i]), play: ctx => readBook(ctx, setting, hero, pages)
   }));
 
   // Four sung phrases per tune. Each digit is a scale step; a dash holds it.
@@ -331,7 +345,7 @@
     root.innerHTML = `<div class="ml-board ml-band">
       <div class="ml-staff" aria-hidden="true">♫　　　♪　　　♬</div>
       <div class="ml-singer">${picture(kitten)}</div>
-      <div class="ml-keys">${symbols.split(' ').map(s => `<button>${s}</button>`).join('')}</div></div>`;
+      <div class="ml-keys">${symbols.split(' ').map(s => `<button aria-label="${label(s)}">${picture(s)}</button>`).join('')}</div></div>`;
     const keys = root.querySelectorAll('.ml-keys button');
     const singer = root.querySelector('.ml-singer');
     let next = 0;
@@ -376,7 +390,7 @@
   }
 
   window.songs = tunes.map(([name, icon, symbols, music, ...lines]) => ({
-    name, icon, play: ctx => sing(ctx, symbols, music, lines)
+    name, icon:picture(icon), play: ctx => sing(ctx, symbols, music, lines)
   }));
 
   const together = [
@@ -401,14 +415,14 @@
     const { root } = ctx;
     root.innerHTML = `<div class="ml-board ml-together">${dots(lines.length)}
       <div class="ml-buddy">${picture(kitten)}</div>
-      <div class="ml-action"></div><div class="ml-buddy ml-pal">🐻</div>
+      <div class="ml-action"></div><div class="ml-buddy ml-pal">${pal('Bruno')}</div>
       <button class="ml-done" aria-label="Done together">✓</button></div>`;
     const action = root.querySelector('.ml-action');
     const done = root.querySelector('.ml-done');
     const marks = root.querySelectorAll('.ml-dots i');
     let index = 0;
     function cue() {
-      action.textContent = symbols[index];
+      action.innerHTML = picture(symbols[index]);
       marks[index].className = 'ml-current';
       ctx.say(lines[index]);
     }
@@ -424,6 +438,6 @@
 
   window.offscreen = together.map(([name, icons, ...lines]) => {
     const symbols = icons.split(' ');
-    return { name, icon: symbols[0], play: ctx => act(ctx, symbols, lines) };
+    return { name, icon: picture(symbols[0]), play: ctx => act(ctx, symbols, lines) };
   });
 })();

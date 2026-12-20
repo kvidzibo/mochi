@@ -97,7 +97,8 @@
   font-size: 16vh;
   animation: ml-arrive .45s ease-out;
 }
-.ml-ending .ml-prop { width: 41%; height: 38vh; font-size: 30vh; left: 54%; bottom: 17%; }
+.ml-ending .ml-prop { width: 36%; height: 35vh; font-size: 30vh; left: 50%; bottom: 20%; }
+.ml-ending .ml-close {position:absolute;right:3vh;bottom:3vh;border-radius:50%;width:15vh;height:15vh;font-size:8vh;background:#a8ebcb;border:1vh solid white;box-shadow:0 1vh #35957c}
 .ml-prop.ml-pair { font-size: 8vh; }
 .ml-ending .ml-pair { font-size: 15vh; }
 .ml-pair svg { width: 48%; }
@@ -164,6 +165,8 @@
   box-shadow: 0 1.4vh #b65c58;
   transition: transform .22s;
 }
+.ml-keys button svg {padding:2.4vh}
+.ml-action svg {width:74%;height:74%}
 .ml-keys button:nth-child(2) { background: #ffdf89; box-shadow: 0 1.4vh #db963f; }
 .ml-keys button:nth-child(3) { background: #96dfcb; box-shadow: 0 1.4vh #409986; }
 .ml-keys button:nth-child(4) { background: #9cdcf1; box-shadow: 0 1.4vh #568fc6; }
