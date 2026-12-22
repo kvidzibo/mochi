@@ -6,10 +6,13 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.*;
 
 import java.io.IOException;
@@ -27,6 +30,7 @@ public final class MainActivity extends Activity {
     private Runnable pending;
     private ValueCallback<Uri[]> photo;
     private PermissionRequest microphone;
+    private final Runnable restoreFullscreen = this::hideSystemBars;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -98,6 +102,7 @@ public final class MainActivity extends Activity {
         });
         game.addJavascriptInterface(new Narrator(), "MochiVoice");
         setContentView(game);
+        watchSystemBars();
         tts = new TextToSpeech(this, status -> {
             if (tts == null) return;
             if (status == TextToSpeech.SUCCESS) {
@@ -176,16 +181,50 @@ public final class MainActivity extends Activity {
         if (tts != null) tts.stop();
     }
 
+    private void watchSystemBars() {
+        View decor = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            decor.setOnApplyWindowInsetsListener((view, insets) -> {
+                boolean visible = insets.isVisible(WindowInsets.Type.statusBars()) ||
+                    insets.isVisible(WindowInsets.Type.navigationBars());
+                restoreAfterReveal(visible && !insets.isVisible(WindowInsets.Type.ime()));
+                return view.onApplyWindowInsets(insets);
+            });
+        } else {
+            int bars = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+            decor.setOnSystemUiVisibilityChangeListener(flags -> restoreAfterReveal((flags & bars) != bars));
+        }
+    }
+
+    // Bars can stay visible without a focus change. Allow time to use them before restoring play.
+    private void restoreAfterReveal(boolean visible) {
+        game.removeCallbacks(restoreFullscreen);
+        if (visible && active && hasWindowFocus()) game.postDelayed(restoreFullscreen, 2500);
+    }
+
+    private void hideSystemBars() {
+        if (!active || !hasWindowFocus()) return;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            controller.hide(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        }
+    }
+
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN |
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        if (focused) hideSystemBars();
     }
 
     @Override protected void onPause() {
         active = false;
+        game.removeCallbacks(restoreFullscreen);
         silence();
         game.evaluateJavascript("window.mochiPause?.()", null);
         game.onPause();
@@ -194,6 +233,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         active = true;
+        hideSystemBars();
         game.onResume();
         game.evaluateJavascript("window.mochiResume?.()", null);
     }

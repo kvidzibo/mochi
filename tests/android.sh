@@ -25,6 +25,22 @@ for _ in {1..12}; do
   fi
   sleep .5
 done
+# A swipe must still reveal both system bars, then return to fullscreen without a tap.
+wait_for_bars() {
+  local display
+  for _ in {1..25}; do
+    display=$(adb shell dumpsys window displays)
+    if grep -q "type=statusBars .*visible=$1" <<< "$display" &&
+       grep -q "type=navigationBars .*visible=$1" <<< "$display"; then return 0; fi
+    sleep .2
+  done
+  echo "Expected status and navigation bars visible=$1" >&2
+  return 1
+}
+wait_for_bars false
+adb shell input swipe 500 0 500 200 180
+wait_for_bars true
+wait_for_bars false
 mkdir -p build/screens
 node tests/android.mjs "$port"
 adb forward --remove "tcp:$port"
