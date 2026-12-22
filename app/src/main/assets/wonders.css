@@ -1,0 +1,16 @@
+#board.wonder{inset:0;overflow:hidden;isolation:isolate;background:linear-gradient(transparent,#fffcde55 48%,#ffe4bc88)}
+.w-stage{position:absolute;inset:0;pointer-events:none}
+.w-stage>*{position:absolute;filter:drop-shadow(0 .8vh .6vh #572a2038)}
+.w-stage button{pointer-events:auto}
+.w-stage svg,.w-tray svg{width:100%;height:100%;display:block}
+.w-tray{position:absolute;bottom:2.5vh;left:50%;transform:translateX(-50%);display:flex;gap:3vh}
+.w-tray button,.w-door{width:17vh;height:17vh;padding:1.5vh;background:#fff8e7;border:.9vh solid white;border-radius:50%;box-shadow:var(--shadow);font-size:9vh;line-height:1}
+.w-tray button[aria-pressed=true]{border-color:#39a990;background:#dbfff1}
+.w-door{position:absolute;right:6%;top:39%;background:#ffe58e;border-color:#fff8cd;animation:w-glow 2s ease-in-out infinite alternate}
+.w-car{position:absolute;bottom:8%;height:75%;width:77%;padding:4%;background:#ffeaac;border:1vh solid #a75833;border-radius:28%}
+.w-soap{border-radius:50%;background:radial-gradient(circle at 32% 22%,#fff 0 7%,#ffffff55 9%,#b8f0ff66 60%,#ffd3f788);border:.7vh solid white;padding:4vh;animation:w-glow 1.4s ease-in-out infinite alternate}
+.w-puppet{position:absolute;inset:35% 30% 25% 18%;background:#fcf0ce;border-radius:16%}
+.w-passenger{position:absolute;height:87%;width:87%;bottom:41%;left:8%}
+.w-piece{position:absolute;width:38%;height:38%}.w-piece0{left:-12%;top:-12%}.w-piece1{left:42%;top:17%;width:22%}.w-piece2{left:28%;top:34%}
+.w-satellite{position:absolute;top:27%;left:97%;width:44%;height:44%;transform-origin:-107% 50%}
+@keyframes w-glow{to{translate:0 -2vh;box-shadow:0 0 4vh #fff8af}}

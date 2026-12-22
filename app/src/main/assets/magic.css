@@ -1,0 +1,16 @@
+nav .magic{background:linear-gradient(#fffcfb,#e0d3ff);border-color:#fff9fd;padding:1.2vh}
+.room .sidekick,.room .sky-play{position:absolute;z-index:1;width:15vh;height:15vh;left:calc(32% - 7.5vh);top:32%;filter:drop-shadow(0 .6vh .35vh #65261840)}
+.room .sidekick span{position:absolute;width:8vh;right:-2vh;bottom:0}
+.room .sky-play{left:3%;top:21%;height:13vh;width:13vh}
+.room .sky-1{filter:drop-shadow(0 0 2vh #ffd360);transition:translate .7s}
+.room .sky-1.flutter{translate:11vh -2vh}
+#board.furnish{inset:0;display:flex;align-items:flex-end;justify-content:center;gap:4vh;padding-bottom:4vh}
+.furnish button{width:17vh;height:17vh;padding:1vh;background:var(--cream);border:.8vh solid white;border-radius:50%;box-shadow:var(--shadow)}
+.furnish button:last-child{background:#a3e3bf}
+.furnishing{position:absolute;pointer-events:none;left:3%;width:18vh;bottom:55%;z-index:0}
+.furnishing svg{display:block;width:100%}
+.f-1{left:21%;width:27vh;bottom:38%}.f-2{left:auto;right:2%;bottom:57%}
+.room .sprout-plot,.room .wall-painting{z-index:1}
+.activity:has(.furnish){background:transparent}
+.activity:has(.wonder){background:#fff7ea47}
+@media(max-aspect-ratio:8/5){nav{gap:1.3vh}.room .sidekick{left:calc(30% - 6vh);width:12vh}.f-1{width:19vh}}

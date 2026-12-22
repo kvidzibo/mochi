@@ -1,0 +1,103 @@
+/* Scarf shop, living pictures, orchestra and photo album (keepsakes.js) */
+.ks{display:flex;justify-content:center;align-items:center;gap:2.4vh;box-sizing:border-box;
+  padding:0 max(3vw,env(safe-area-inset-right)) max(3vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left))}
+.ks [hidden]{display:none!important}
+.ks button{touch-action:manipulation}
+.ks-side{display:grid;grid-template-columns:repeat(2,16vh);gap:2.2vh;flex:none;align-content:center}
+.ks-side button,.ks-row button{width:16vh;height:16vh;padding:2.2vh;border:.7vh solid #fffef6;border-radius:4vh;background:#fffbeb;
+  box-shadow:0 .7vh 0 #6c482533,0 1vh 1.4vh #67391221}
+.ks-row{display:flex;justify-content:center;gap:2vh}
+.ks-row button{width:14vh;height:14vh}
+.ks button[aria-pressed=true]:not(.ks-seat){box-shadow:0 0 0 .8vh #2e957f,0 1vh 1.4vh #67391233}
+.ks button.ks-done{background:#d4f4e6}
+.ks-side .ks-color,.ks-row .ks-color{border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff9 0 12%,transparent 13%),var(--c)}
+.ks-side .ks-print{padding:.8vh}
+.ks-side .ks-thumb{padding:1vh}
+.ks-thumb img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.ks-stage{position:relative;flex:1;min-width:0;max-width:135vh;height:100%}
+
+.ks-shop .ks-stage{display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.ks-model{width:56vh;height:56vh;max-width:100%}
+
+.ks-alive .ks-stage,.ks-band .ks-stage{height:72vh;overflow:hidden;border:1vh solid #fffdf5;border-radius:5vh;box-shadow:0 1vh 0 #bf92604d,0 2vh 4vh #75533720}
+.ks-alive .ks-stage{background:linear-gradient(#8c78cf,#d9a7de 68%,#c9835d 69%,#eab27f)}
+.ks-alive .ks-stage[data-move=fly]{background:linear-gradient(#69bdf0,#d8f4ff)}
+.ks-alive .ks-stage[data-move=swim]{background:linear-gradient(#7fe0e4,#2f8fc0 82%,#f3d391 83%)}
+.ks-alive .ks-stage[data-move=hop]{background:linear-gradient(#a5e1f5,#e6f7e4 62%,#86cf88 63%,#b7e08a)}
+.ks-props i{position:absolute;width:9vh;height:9vh;border-radius:50%;background:#fff5;left:8%;top:12%}
+.ks-props i:nth-child(2){left:30%;top:6%;scale:.6}.ks-props i:nth-child(3){left:58%;top:16%;scale:.8}
+.ks-props i:nth-child(4){left:80%;top:8%}.ks-props i:nth-child(5){left:88%;top:44%;scale:.5}
+[data-move=fly] .ks-props i{width:20vh;height:7vh;border-radius:9vh;background:#fffc}
+[data-move=swim] .ks-props i{background:none;border:.7vh solid #fffb}
+[data-move=hop] .ks-props i{top:80%;width:4vh;height:4vh;background:#fff3a8;box-shadow:0 0 0 1.4vh #ff9db0}
+.ks-fan{position:absolute;left:1vh;bottom:0;width:23vh;height:23vh;pointer-events:none}
+.ks-live{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);min-width:16vh;min-height:16vh;transition:left 2.4s ease-in-out,top 2.4s ease-in-out}
+.ks-body{position:relative;display:grid;place-items:center;transform-origin:50% 100%}
+.ks-slices{display:flex;filter:drop-shadow(0 .5vh .3vh #4a30304d)}
+.ks-slices canvas{display:block;flex:1;min-width:0;height:100%;margin-right:-1px}
+.ks-eyes{position:absolute;left:50%;top:32%;width:15vh;height:11vh;margin-left:-7.5vh}
+.ks-eyes i{position:absolute;left:0;width:7vh;height:7vh;border-radius:50%;border:.5vh solid #5b3a35;background:radial-gradient(circle at 58% 55%,#fff 0 .5vh,#35242b .6vh 1.9vh,#fff 2vh)}
+.ks-eyes i+i{left:auto;right:0}
+.ks-eyes b{position:absolute;left:50%;bottom:0;width:5vh;height:2.6vh;margin-left:-2.5vh;border:.7vh solid #5b3a35;border-top:0;border-radius:0 0 3vh 3vh;background:#ff938c}
+.ks-feet{position:absolute;top:97%;left:50%;width:18vh;margin-left:-9vh;display:flex;justify-content:space-around;z-index:-1}
+.ks-feet i{width:5.5vh;height:6vh;border:.5vh solid #5b3a35;border-top:0;border-radius:1vh 1vh 3vh 3vh;background:#ffc24b;transform-origin:top}
+.ks-live.ks-tickle{animation:ks-tickle .6s ease-out}
+[data-move=dance] .ks-body{animation:ks-dance .9s ease-in-out infinite alternate}
+[data-move=fly] .ks-body{animation:ks-fly 2.2s ease-in-out infinite alternate}
+[data-move=hop] .ks-body{animation:ks-bounce .8s ease-in-out infinite}
+[data-move=swim] canvas,[data-move=fly] canvas{animation:ks-wave .7s ease-in-out calc(var(--n)*-.12s) infinite alternate}
+[data-move=dance] .ks-feet i,[data-move=swim] .ks-feet i{animation:ks-kick .45s ease-in-out infinite alternate}
+.ks-feet i+i{animation-delay:-.45s!important}
+
+.ks-band .ks-stage{max-width:none;background:radial-gradient(ellipse at 50% 100%,#ffe9a8 0 32%,transparent 33%),linear-gradient(90deg,#d95f63 0 5%,transparent 5.3% 94.7%,#d95f63 95%),linear-gradient(#5e5a9e,#b58fc9 68%,#c9835d 69%,#e6ad79)}
+.ks-tape{position:absolute;inset:2.4vh 10% auto;display:flex;flex-wrap:wrap;justify-content:center;gap:1vh}
+.ks-tape i{width:4.6vh;height:4.6vh;border-radius:50%;border:.5vh solid #fff;background:var(--c)}
+.ks-tape .ks-now{scale:1.35;box-shadow:0 0 0 .8vh #ffe27a}
+.ks-seats{position:absolute;inset:auto 4% 2vh;display:flex;align-items:flex-end;justify-content:space-between;gap:1vh}
+.ks-seat{position:relative;flex:1 1 0;min-width:0;max-width:30vh;border-radius:4vh}
+.ks-seat:nth-child(2),.ks-seat:nth-child(4){margin-bottom:9vh}
+.ks-seat[aria-pressed=false]{opacity:.72}
+.ks-player{display:block;aspect-ratio:1}
+.ks-instrument{position:absolute;right:0;bottom:-1vh;width:50%;height:auto;font-size:7vh;line-height:1}
+.ks-seat.ks-now{background:radial-gradient(circle,#fff6b8cc 35%,transparent 70%)}
+.ks-seat.ks-now .ks-player{animation:ks-beat .34s ease-out}
+
+.ks-camera .ks-side{grid-template-columns:16vh}
+.ks-camera .ks-stage{display:flex;flex-direction:column;gap:2.2vh}
+.ks-set{flex:1;min-height:0}
+.ks-photo{position:relative;width:100%;height:100%;overflow:hidden;container-type:size;border:1vh solid #fffdf5;border-radius:4vh;background:#fffdf5;box-shadow:0 1vh 0 #bf92604d,0 2vh 4vh #75533720}
+.ks-scenery{position:absolute;inset:0}
+.ks-scenery svg{display:block;width:100%;height:100%}
+.ks-actor{position:absolute;transform:translate(-50%,-100%);transform-origin:50% 0;width:48cqh;height:48cqh;font:normal 24cqh/1 sans-serif;display:grid;place-items:center}
+.ks button.ks-actor{touch-action:none}
+.ks-actor svg{width:100%;height:100%}
+.ks-actor.ks-mochi{width:60cqh;height:60cqh}.ks-actor.ks-toy{width:30cqh;height:30cqh}
+.ks-actor.ks-hop{animation:ks-hop .6s ease-out}
+.ks-tray{gap:1.1vh}
+.ks-tray button{flex:1 1 0;min-width:0;max-width:15vh;padding:1.1vh;border-radius:3vh;font:normal 8vh/1 sans-serif}
+.ks-tray button svg{width:100%;height:100%}
+.ks-tray .ks-more{background:#ffe08a}
+.ks-emoji{font:normal 9vh/1 sans-serif}
+.ks-side .ks-shutter{border-radius:50%;background:#ffe08a}
+.ks-print-out{position:absolute;z-index:200;left:50%;top:42%;width:78vh;height:46vh;margin:-23vh 0 0 -39vh;padding:2vh 2vh 7vh;background:#fff;border-radius:2vh;box-shadow:0 0 0 200vmax #fff8,0 2vh 4vh #0004;pointer-events:none;animation:ks-print 1.5s ease-in both}
+
+.ks-album{flex-direction:column}
+.ks-shelf{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:3vh}
+.ks-card{position:relative;flex:1 1 0;min-width:0;max-width:62vh;height:46vh;padding:1.6vh 1.6vh 6vh;background:#fff;border-radius:2.5vh;box-shadow:0 1vh 2vh #67391233;rotate:-1.5deg}
+.ks-card:nth-child(2){rotate:1.5deg}
+.ks-open{display:block;width:100%;height:100%}
+.ks-open .ks-photo{border-width:0;border-radius:1.5vh;box-shadow:none;pointer-events:none}
+.ks-bin{position:absolute;right:1vh;bottom:-4vh;width:14vh;height:14vh;padding:2.8vh;border-radius:50%;background:#ffe1d8;border:.6vh solid #fff;box-shadow:0 .6vh 1vh #67391233;z-index:101}
+.ks-empty{width:34vh;height:34vh;padding:6vh;border-radius:5vh;background:#fffbeb;border:1vh dashed #ffc24b}
+.ks-row .ks-undo{background:#ffe08a}
+
+@media(prefers-reduced-motion:reduce){.ks-print-out{animation:none!important}}
+@keyframes ks-tickle{30%{scale:1.2 .8;rotate:-10deg}65%{scale:.9 1.15;rotate:9deg}}
+@keyframes ks-dance{from{transform:rotate(-11deg)}50%{transform:translateY(-4vh)}to{transform:rotate(11deg)}}
+@keyframes ks-fly{from{transform:translateY(3vh) rotate(-7deg)}to{transform:translateY(-4vh) rotate(7deg)}}
+@keyframes ks-bounce{0%,100%{transform:scale(1.1,.85)}50%{transform:translateY(-14vh) scale(.95,1.08)}}
+@keyframes ks-wave{from{transform:translateY(-1.7vh)}to{transform:translateY(1.7vh)}}
+@keyframes ks-kick{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+@keyframes ks-beat{40%{transform:translateY(-3.5vh) rotate(-4deg)}}
+@keyframes ks-hop{35%{translate:0 -14%;rotate:-6deg}70%{translate:0 0;scale:1.07 .92}}
+@keyframes ks-print{0%{opacity:0;scale:1.25}12%,70%{opacity:1;scale:1;rotate:-3deg}100%{opacity:0;scale:.15;translate:60vw 0;rotate:12deg}}

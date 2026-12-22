@@ -1,7 +1,9 @@
 (() => {
   let serial = 0;
 
-  window.pet = function pet(mood = 'happy', outfit = '') {
+  window.pet = function pet(mood = 'happy', outfit = '', wearer = window.memory?.profile()) {
+    const scarf = window.scarfArt?.(wearer) || '';
+    if (scarf && outfit === 'scarf') outfit = '';
     const id = `mochi${++serial}`;
     const paint = name => `url(#${id}-${name})`;
     const is = (...moods) => moods.includes(mood);
@@ -35,7 +37,8 @@
       const gaze = is('curious') ? (right ? 5 : -5) : 0;
       return `<g class="mochi-blink">
         <ellipse cx="129" cy="168" rx="${wide ? 35 : 30}" ry="${wide ? 39 : 34}" fill="#fffdf5" stroke-width="4"/>
-        <g transform="translate(${gaze} ${is('hungry') ? 5 : is('curious') ? -4 : 0})" stroke="none">
+        <clipPath id="${id}-eye${right}"><ellipse cx="129" cy="168" rx="${wide ? 33 : 28}" ry="${wide ? 37 : 32}"/></clipPath>
+        <g clip-path="${paint(`eye${right}`)}"><g class="mochi-gaze${right ? ' mirrored' : ''}"><g transform="translate(${gaze} ${is('hungry') ? 5 : is('curious') ? -4 : 0})" stroke="none">
           <ellipse cx="132" cy="168" rx="27" ry="32" fill="${paint('iris')}"/>
           <ellipse cx="132" cy="164" rx="23" ry="26" fill="#36252b"/>
           <path d="M116 189 Q130 201 145 189" fill="none" stroke="#ffbd6b" stroke-width="3"/>
@@ -45,7 +48,7 @@
             <circle cx="144" cy="174" r="5" fill="white"/>
             <circle cx="117" cy="179" r="2.7" fill="#ffdeb2"/>
           </g>
-        </g>
+        </g></g></g>
         ${is('sad') ? '<path d="M108 191 Q92 212 108 213 Q123 210 108 191Z" fill="#99dfef" stroke="#5692ae" stroke-width="2"/>' : ''}
       </g>`;
     }
@@ -156,7 +159,7 @@
           <circle cx="200" cy="305" r="5" fill="#985729"/><path d="M200 306 V318"/>
           <path d="M188 295 q2 -6 9 -7" fill="none" stroke="#fffacd"/>
         </g>
-        <g class="mochi-head"><g transform="rotate(${tilt} 200 151)">
+        ${scarf}<g class="mochi-head"><g transform="rotate(${tilt} 200 151)">
           <g clip-path="${paint('face')}" stroke="none">
             <path d="${face}" fill="${paint('fur')}"/>
             <ellipse cx="200" cy="157" rx="168" ry="101" fill="${cream}"/>

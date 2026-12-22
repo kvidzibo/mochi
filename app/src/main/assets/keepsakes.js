@@ -1,0 +1,502 @@
+// Things a child makes and keeps: a patterned scarf, living paintings, a friends' orchestra and a photo album.
+// Saved per player as small recipes: scarf {color,pattern,accent,worn} and scrapbook [{place,weather,outfit,scarf,items}].
+(() => {
+  'use strict';
+  const PHOTOS = 12, FRIENDS = 6;
+  const colors = ['#ef6f6c','#ffc24b','#58c3a5','#5ba9e6','#a78be0','#f79ac0'];
+  const names = ['Red','Yellow','Green','Blue','Purple','Pink'];
+  const ink = '#34515b';
+  const svg = body => `<svg aria-hidden="true" viewBox="0 0 100 100" stroke="${ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  const icon = {
+    done: svg('<path d="M16 52L40 76L86 24" fill="none" stroke="#2e957f" stroke-width="13"/>'),
+    play: svg('<path d="M28 15L84 50L28 85Z" fill="#69d5b6"/>'),
+    stop: svg('<rect x="22" y="22" width="56" height="56" rx="10" fill="#f87372"/>'),
+    paint: svg('<path d="M50 12C22 12 7 32 8 53C9 77 29 89 47 87C59 85 45 72 57 66C70 60 92 70 92 46C92 25 74 12 50 12Z" fill="#fff3d6"/><g stroke-width="3"><circle cx="30" cy="38" r="8" fill="#f87372"/><circle cx="53" cy="28" r="8" fill="#ffc24b"/><circle cx="74" cy="41" r="8" fill="#5ba9e6"/><circle cx="26" cy="61" r="8" fill="#58c3a5"/></g>'),
+    dice: svg('<rect x="15" y="15" width="70" height="70" rx="17" fill="#fff"/><g stroke="none"><circle cx="34" cy="34" r="8" fill="#ef6f6c"/><circle cx="66" cy="34" r="8" fill="#ffc24b"/><circle cx="50" cy="50" r="8" fill="#58c3a5"/><circle cx="34" cy="66" r="8" fill="#5ba9e6"/><circle cx="66" cy="66" r="8" fill="#a78be0"/></g>'),
+    face: svg('<circle cx="50" cy="50" r="40" fill="#ffd968"/><g fill="#fff"><circle cx="35" cy="42" r="12"/><circle cx="65" cy="42" r="12"/></g><g fill="#34515b" stroke="none"><circle cx="38" cy="44" r="5"/><circle cx="68" cy="44" r="5"/></g><path d="M32 66Q50 82 68 66" fill="none"/>'),
+    slow: svg('<path d="M18 63Q22 25 52 26Q79 27 80 63Z" fill="#69c98c"/><path d="M80 55Q96 38 97 56Q96 66 80 65M27 65V79M66 65V79M35 46H65M50 29V62" fill="none"/>'),
+    fast: svg('<path d="M46 47Q29 13 41 11Q53 11 58 42Q53 11 66 12Q76 15 70 46Q88 51 86 66Q84 79 66 79H24Q12 69 25 57Q34 49 46 47Z" fill="#fff"/><circle cx="71" cy="59" r="3" fill="#34515b"/>'),
+    album: svg('<rect x="15" y="11" width="70" height="78" rx="9" fill="#f79ac0"/><rect x="30" y="25" width="43" height="43" rx="4" fill="#fff"/><path d="M34 63L46 44L54 54L61 46L69 63Z" fill="#69c98c" stroke-width="3"/><path d="M8 31H21M8 50H21M8 69H21" fill="none"/>'),
+    shutter: svg('<path d="M10 31H28L36 18H64L72 31H90V81H10Z" fill="#f87372"/><circle cx="50" cy="55" r="20" fill="#fff"/><circle cx="50" cy="55" r="11" fill="#5ba9e6"/>'),
+    clear: svg('<rect x="13" y="31" width="74" height="46" rx="14" fill="#ffd968"/><path d="M13 58H87V65Q87 77 74 77H26Q13 77 13 65Z" fill="#58c3a5"/><g stroke="none" fill="#dba534"><circle cx="35" cy="44" r="4"/><circle cx="62" cy="47" r="5"/></g>'),
+    bin: svg('<path d="M23 32H77L71 88H29Z" fill="#fff3d6"/><path d="M14 27H86M38 27V15H62V27M42 45V73M58 45V73" fill="none"/>'),
+    undo: svg('<path d="M44 16L12 44L44 72V56Q74 54 88 76Q88 32 44 30Z" fill="#ffc24b"/>'),
+    edit: svg('<path d="M20 65L66 17L84 35L37 81L14 87Z" fill="#ffc24b"/><path d="M56 27L74 45M20 65L37 81" fill="none"/>'),
+    more: svg('<path d="M36 20L67 50L36 80" fill="none" stroke-width="12"/>'),
+    none: svg('<path d="M20 33Q50 48 80 33L85 52Q50 70 15 52ZM62 57L78 54L82 86H62Z" fill="#dfe7e4"/><path d="M14 86L86 14" stroke="#ef6f6c" stroke-width="9"/>')
+  };
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const inside = (n, size) => Number.isInteger(n) && n >= 0 && n < size;
+  const still = () => !memory.profile().motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function add(parent, cls, html = '', tag = 'div') {
+    const el = document.createElement(tag);
+    el.className = cls; el.innerHTML = html;
+    parent.append(el);
+    return el;
+  }
+  function button(parent, cls, label, html, tap) {
+    const el = add(parent, cls, html, 'button');
+    el.type = 'button'; el.setAttribute('aria-label', label); el.onclick = tap;
+    return el;
+  }
+  function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function layout(ctx, kind) {
+    ctx.root.className = 'ks ' + kind;
+    ctx.root.replaceChildren();
+    return ['ks-side','ks-stage','ks-side'].map(cls => add(ctx.root, cls));
+  }
+  // Apply a change to the player, undoing it when the device cannot store it.
+  function keep(ctx, key, value) {
+    const p = memory.profile(), before = p[key];
+    p[key] = value;
+    if (memory.save()) return true;
+    p[key] = before;
+    ctx.say('I can’t keep it right now, but we can still play!');
+    return false;
+  }
+
+  // ---- Scarf ----
+  const patterns = [
+    ['Stripes', c => `<path d="M-10 10L10 -10M0 40L40 0M30 50L50 30" stroke="${c}" stroke-width="13"/>`],
+    ['Dots', c => `<g fill="${c}"><circle cx="10" cy="10" r="7"/><circle cx="30" cy="30" r="7"/></g>`],
+    ['Hearts', c => `<path d="M20 34C-7 15 12 0 20 13C28 0 47 15 20 34Z" fill="${c}"/>`],
+    ['Stars', c => `<path d="M20 3L25 14L37 15L28 23L31 35L20 29L9 35L12 23L3 15L15 14Z" fill="${c}"/>`],
+    ['Zigzags', c => `<path d="M-5 15L10 5L30 25L45 10M-5 35L10 25L30 45L45 30" stroke="${c}" stroke-width="7" fill="none"/>`],
+    ['Checks', c => `<path d="M0 0H20V20H0ZM20 20H40V40H20Z" fill="${c}"/>`]
+  ];
+  let serial = 0;
+  const fabric = (id, s) => `<pattern id="${id}" width="40" height="40" patternUnits="userSpaceOnUse" stroke="none">
+    <rect width="40" height="40" fill="${colors[s.color]}"/>${patterns[s.pattern][1](colors[s.accent])}</pattern>`;
+  const validScarf = s => !!s && inside(s.color, 6) && inside(s.accent, 6) && inside(s.pattern, 6);
+  // Drawn in Mochi's own 400x400 space. It belongs directly before <g class="mochi-head">, so the chin overlaps it.
+  window.scarfArt = profile => {
+    const s = profile?.scarf;
+    if (!validScarf(s) || !s.worn) return '';
+    const id = `ks-scarf${++serial}`, fill = `url(#${id})`;
+    return `<svg class="ks-scarf" aria-hidden="true" x="0" y="0" width="400" height="400" viewBox="0 0 400 400" stroke="#744333" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <defs>${fabric(id, s)}</defs>
+      <path d="M241 270Q292 284 297 351L249 361Q256 307 220 283Z" fill="${fill}"/>
+      <path d="M253 361l2 12M266 359l2 12M280 356l3 12M293 353l3 11" stroke="${colors[s.accent]}" stroke-width="6"/>
+      <path d="M116 236Q200 260 284 236Q309 277 269 293Q200 319 131 293Q91 277 116 236Z" fill="${fill}"/>
+      <path d="M128 285Q200 309 272 285" stroke="#fff" stroke-opacity=".45" fill="none"/>
+      <rect x="222" y="268" width="40" height="42" rx="15" transform="rotate(-14 242 289)" fill="${fill}"/></svg>`;
+  };
+
+
+  function scarfShop(ctx) {
+    const p = memory.profile(), [left, stage, right] = layout(ctx, 'ks-shop');
+    let s = validScarf(p.scarf) ? {...p.scarf} : {color:3, pattern:3, accent:1, worn:false};
+    const model = button(stage, 'ks-model', 'Mochi', '', () => { ctx.sound('purr'); draw('love'); });
+    const row = add(stage, 'ks-row');
+    const change = (part, line) => {
+      s = {...s, worn:true, ...part};
+      if (s.accent === s.color) s.accent = (s.color + 1) % 6;
+      ctx.sound('pop'); ctx.say(line); draw(pick(['love','laugh','proud']));
+      keep(ctx, 'scarf', s);
+    };
+    const cloth = colors.map((c, i) => {
+      const b = button(left, 'ks-color', `${names[i]} scarf`, '', () => change({color:i}, `${names[i]}!`));
+      b.style.setProperty('--c', c);
+      return b;
+    });
+    const prints = patterns.map(([name], i) => button(right, 'ks-print', name, '', () => change({pattern:i}, `${name}!`)));
+    const trim = button(row, 'ks-color', 'Change pattern color', '', () => {
+      let accent = (s.accent + 1) % 6;
+      if (accent === s.color) accent = (accent + 1) % 6;
+      change({accent}, `${names[accent]} ${patterns[s.pattern][0].toLowerCase()}!`);
+    });
+    button(row, '', 'Surprise scarf', icon.dice, () => {
+      const color = Math.floor(Math.random() * 6);
+      change({color, pattern:Math.floor(Math.random() * 6), accent:(color + 1 + Math.floor(Math.random() * 5)) % 6}, 'Ta-da! A surprise scarf!');
+    });
+    button(row, '', 'Take scarf off', icon.none, () => {
+      s = {...s, worn:false}; draw('happy'); ctx.sound('boing'); ctx.say('Scarf off!'); keep(ctx, 'scarf', s);
+    });
+    button(row, 'ks-done', 'Done', icon.done, () => ctx.finish(s.worn ? 'I love the scarf you made!' : 'Come make a scarf again soon!'));
+    function draw(mood) {
+      model.innerHTML = pet(mood, p.outfit === 'scarf' ? '' : p.outfit, {scarf:s});
+      cloth.forEach((b, i) => b.setAttribute('aria-pressed', i === s.color));
+      trim.style.setProperty('--c', colors[s.accent]);
+      prints.forEach((b, i) => {
+        const id = `ks-print${++serial}`;
+        b.innerHTML = `<svg aria-hidden="true" viewBox="0 0 80 80"><defs>${fabric(id, {...s, pattern:i})}</defs><rect width="80" height="80" rx="14" fill="url(#${id})"/></svg>`;
+        b.setAttribute('aria-pressed', i === s.pattern);
+      });
+    }
+    draw('happy');
+    ctx.say('Let’s make a scarf for me!');
+  }
+
+  // ---- Paintings that move ----
+  const moves = [['Dance','music note','Dance, dance, dance!','bell'],['Fly','kite','Up, up and away!','bird'],
+    ['Swim','fish','Splish, splash, swim!','water'],['Hop','frog','Hop, hop, hop!','boing']];
+  const SLICES = 12;
+  const image = src => new Promise((done, fail) => {
+    const img = new Image();
+    img.onload = () => done(img); img.onerror = fail; img.src = src;
+  });
+  const sample = name => 'data:image/svg+xml,' + encodeURIComponent(toyArt(name).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"'));
+  // Cut the painting out of its white paper: only paper connected to the edge disappears.
+  function cutOut(img) {
+    const w = 300, h = Math.max(1, Math.min(300, Math.round(w * img.height / img.width)));
+    const paper = Object.assign(document.createElement('canvas'), {width:w, height:h});
+    const g = paper.getContext('2d', {willReadFrequently:true});
+    g.drawImage(img, 0, 0, w, h);
+    const data = g.getImageData(0, 0, w, h), px = data.data, seen = new Uint8Array(w * h), todo = [];
+    const visit = (x, y) => {
+      const i = y * w + x;
+      if (x < 0 || y < 0 || x >= w || y >= h || seen[i]) return;
+      if (px[i*4+3] > 20 && Math.min(px[i*4], px[i*4+1], px[i*4+2]) < 232) return;
+      seen[i] = 1; todo.push(i);
+    };
+    for (let x = 0; x < w; x++) { visit(x, 0); visit(x, h - 1); }
+    for (let y = 0; y < h; y++) { visit(0, y); visit(w - 1, y); }
+    while (todo.length) {
+      const i = todo.pop(), x = i % w, y = (i - x) / w;
+      visit(x + 1, y); visit(x - 1, y); visit(x, y + 1); visit(x, y - 1);
+    }
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    seen.forEach((gone, i) => {
+      if (gone) { px[i*4+3] = 0; return; }
+      const x = i % w, y = (i - x) / w;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    });
+    if (x1 - x0 < 4 || y1 - y0 < 4) return {paper, x:0, y:0, w, h};  // Nearly blank: let the whole page play.
+    g.putImageData(data, 0, 0);
+    return {paper, x:x0, y:y0, w:x1 - x0 + 1, h:y1 - y0 + 1};
+  }
+  function alive(ctx) {
+    const [left, stage, right] = layout(ctx, 'ks-alive');
+    const own = (memory.profile().pictures || []).filter(src => typeof src === 'string' && src.startsWith('data:image/')).slice(0, 6);
+    const sources = own.length ? own : ['butterfly','fish','rocket'].map(sample);
+    let move = 0, face = true, loading = 0;
+    add(stage, 'ks-props', '<i></i><i></i><i></i><i></i><i></i>');
+    const fan = add(stage, 'ks-fan', pet('happy', memory.profile().outfit, memory.profile()));
+    const live = button(stage, 'ks-live', 'Tickle the painting', '', () => {
+      replay(live, 'ks-tickle'); ctx.sound(pick(['boing','pop','bell'])); ctx.say(pick(['Hee hee!','That tickles!','Wheee!']));
+    });
+    const body = add(live, 'ks-body'), slices = add(body, 'ks-slices');
+    const eyes = add(body, 'ks-eyes', '<i></i><i></i><b></b>'), feet = add(body, 'ks-feet', '<i></i><i></i>');
+    function go(x, y) { live.style.left = `${x}%`; live.style.top = `${y}%`; }
+    function wander() {
+      if (!still()) go(25 + Math.random() * 50, move === 1 ? 28 + Math.random() * 25 : move === 2 ? 32 + Math.random() * 35 : 60);
+      ctx.after(wander, 3600);
+    }
+    stage.onclick = e => {
+      if (e.target.closest('button')) return;
+      const box = stage.getBoundingClientRect();
+      go(Math.max(18, Math.min(82, (e.clientX - box.x) / box.width * 100)), Math.max(28, Math.min(68, (e.clientY - box.y) / box.height * 100)));
+      ctx.sound('pop');
+    };
+    async function choose(i) {
+      const turn = ++loading;
+      thumbs.forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+      try {
+        const cut = cutOut(await image(sources[i]));
+        if (turn !== loading || !live.isConnected) return;
+        const scale = Math.min(52 / cut.w, 32 / cut.h);
+        slices.style.width = `${cut.w * scale}vh`; slices.style.height = `${cut.h * scale}vh`;
+        slices.replaceChildren(...Array.from({length:SLICES}, (_, n) => {
+          const strip = Object.assign(document.createElement('canvas'), {width:Math.ceil(cut.w / SLICES) + 1, height:cut.h});
+          strip.getContext('2d').drawImage(cut.paper, cut.x + n * cut.w / SLICES, cut.y, strip.width, cut.h, 0, 0, strip.width, cut.h);
+          strip.style.setProperty('--n', n);
+          return strip;
+        }));
+        replay(live, 'ks-tickle');
+      } catch (_) { if (turn === loading && live.isConnected) ctx.say('This picture is resting. Try another!'); }
+    }
+    const thumbs = sources.map((src, i) => {
+      const b = button(left, 'ks-thumb', own.length ? `My picture ${i + 1}` : ['Butterfly','Fish','Rocket'][i], '<img alt="">', () => {
+        ctx.sound('yay'); ctx.say('It’s alive!'); choose(i);
+      });
+      b.firstChild.src = src;
+      return b;
+    });
+    if (own.length < 6) button(left, '', 'Paint a picture', icon.paint, () => {
+      loading++; ctx.root.className = ''; ctx.root.replaceChildren(); studioGame.play(ctx);
+    });
+    const steps = moves.map(([name, toy, line, effect], i) => button(right, '', name, toyArt(toy, '🎵'), () => { setMove(i); ctx.sound(effect); ctx.say(line); }));
+    const faceButton = button(right, '', 'Face and feet', icon.face, () => { face = !face; ctx.sound('pop'); setMove(move); });
+    button(right, 'ks-done', 'Done', icon.done, () => ctx.finish('Your picture came to life!'));
+    function setMove(i) {
+      move = i;
+      stage.dataset.move = moves[i][0].toLowerCase();
+      steps.forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+      faceButton.setAttribute('aria-pressed', face);
+      eyes.hidden = feet.hidden = !face;
+      fan.innerHTML = pet(['dance','surprised','happy','laugh'][i], memory.profile().outfit, memory.profile());
+      go(50, [60,36,48,60][i]);
+    }
+    ctx.cleanup(() => { loading++; });
+    setMove(0); choose(0); ctx.after(wander, 3600);
+    ctx.say(own.length ? 'Look! Your picture is alive!' : 'Pick a picture and make it move!');
+  }
+
+  // ---- Orchestra ----
+  const scale = [0,2,4,5,7,9];
+  const drums = ['drum','bell','shaker','water','bassDrum','yay'], choir = ['cat','duck','dog','cow','sheep','chick'];
+  const twinkle = [0,0,3,3,4,4,3,2,2,1,1,0].map(k => [0,k]);
+  const players = [
+    ['Pip','piano', (ctx, [i,k]) => i ? ctx.sound([drums, choir][i-1][k]) : ctx.note(7 + scale[k], .45)],
+    ['Bruno','drum', (ctx, _, beat) => ctx.sound(beat % 2 ? 'shaker' : 'bassDrum')],
+    ['Dodo','flute', (ctx, [,k], beat) => beat % 2 && ctx.note(14 + scale[k], .3)],
+    ['Luna','violin', (ctx, [,k], beat) => beat % 2 === 0 && ctx.note(scale[k], .9)]
+  ];
+  function orchestra(ctx) {
+    const [left, stage, right] = layout(ctx, 'ks-band');
+    left.remove();
+    const p = memory.profile();
+    const saved = (Array.isArray(p.melody) ? p.melody : []).filter(e => Array.isArray(e) && inside(e[0], 3) && inside(e[1], 6)).slice(-16);
+    const tune = saved.length ? saved : twinkle;
+    const awake = players.map(() => true);
+    let run = 0, playing = false, slow = false;
+    const tape = add(stage, 'ks-tape', tune.map(([,k]) => `<i style="--c:${colors[k]}"></i>`).join(''));
+    const seats = add(stage, 'ks-seats');
+    const chairs = players.map(([name], i) => button(seats, 'ks-seat', name, '', () => {
+      awake[i] = !awake[i];
+      seat(i); ctx.sound(awake[i] ? 'bell' : 'purr');
+      if (!playing) ctx.say(awake[i] ? `${name} will play!` : `Shh. ${name} is napping.`);
+    }));
+    const mochi = button(seats, 'ks-seat ks-leader', 'Start the orchestra', '', toggle);
+    chairs[1].after(mochi);
+    const playButton = button(right, 'ks-main', 'Play', icon.play, toggle);
+    const pace = button(right, '', 'Slow', icon.fast, () => {
+      slow = !slow; pace.innerHTML = slow ? icon.slow : icon.fast;
+      pace.setAttribute('aria-label', slow ? 'Fast' : 'Slow');
+      ctx.sound('pop'); if (!playing) ctx.say(slow ? 'Slow like a turtle!' : 'Fast like a bunny!');
+    });
+    button(right, '', 'Make my own song', toyArt('music note'), () => {
+      halt(); ctx.root.className = ''; ctx.root.replaceChildren(); concertGame.play(ctx);
+    });
+    button(right, 'ks-done', 'Done', icon.done, () => { halt(); ctx.finish('Bravo! What a big orchestra!'); });
+    function seat(i) {
+      const [name, instrument] = players[i];
+      chairs[i].innerHTML = `<span class="ks-player">${pal(name, playing && awake[i], awake[i] ? 'happy' : 'sleepy')}</span><span class="ks-instrument">${awake[i] ? toyArt(instrument) : '💤'}</span>`;
+      chairs[i].setAttribute('aria-pressed', awake[i]);
+    }
+    function refresh() {
+      players.forEach((_, i) => seat(i));
+      mochi.innerHTML = `<span class="ks-player">${pet(playing ? 'dance' : 'happy', p.outfit, p)}</span>`;
+      for (const b of [mochi, playButton]) b.setAttribute('aria-label', playing ? 'Stop the orchestra' : 'Start the orchestra');
+      playButton.innerHTML = playing ? icon.stop : icon.play;
+      stage.classList.toggle('ks-playing', playing);
+    }
+    function clearBeat() { stage.querySelectorAll('.ks-now').forEach(el => el.classList.remove('ks-now')); }
+    function halt() { run++; playing = false; clearBeat(); }
+    function toggle() {
+      if (playing) { halt(); refresh(); return; }
+      if (!awake.includes(true)) { ctx.say('Everyone is asleep! Tap a friend.'); return; }
+      const id = ++run;
+      playing = true; refresh(); sounds.stop();
+      ctx.after(() => beat(id, 0), 250);
+    }
+    function beat(id, n) {
+      if (id !== run) return;
+      clearBeat();
+      if (n === tune.length * 2) {
+        halt(); refresh(); ctx.sound('yay'); ctx.say('Hooray for the orchestra!');
+        return;
+      }
+      const at = n % tune.length;
+      tape.children[at].classList.add('ks-now');
+      players.forEach(([, , perform], i) => {
+        if (awake[i] && perform(ctx, tune[at], n) !== false) chairs[i].classList.add('ks-now');
+      });
+      ctx.after(() => beat(id, n + 1), slow ? 620 : 380);
+    }
+    ctx.cleanup(halt);
+    refresh();
+    ctx.say(saved.length ? 'My friends can play your song!' : 'Tap play to hear the orchestra!');
+  }
+
+  // ---- Camera and scrapbook ----
+  const moods = ['happy','laugh','love','wave','silly','surprised','sleepy','proud','dance'];
+  const weather = ['sun','sun','rain','snow'];
+  const slots = [[17,94],[83,94],[33,74],[67,74],[12,68],[88,68],[50,64]];
+  const toyOf = name => window.places.flatMap(place => place.items).find(item => item.name === name);
+  const palNames = () => [...new Set(window.places.map(place => place.friend))];
+  const percent = n => Number.isFinite(n) && n >= 0 && n <= 100;
+  // Recipes are [kind, name, x, y] items on a known place. Anything unfamiliar is left out.
+  function clean(shot) {
+    if (!shot || !window.places.some(place => place.id === shot.place) || !Array.isArray(shot.items)) return null;
+    const items = shot.items.filter(e => Array.isArray(e) && percent(e[2]) && percent(e[3]) &&
+      (e[0] === 'mochi' ? moods.includes(e[1]) : e[0] === 'pal' ? palNames().includes(e[1]) : e[0] === 'toy' && toyOf(e[1])));
+    return {place:shot.place, weather:inside(shot.weather, 4) ? shot.weather : 0, outfit:typeof shot.outfit === 'string' ? shot.outfit : '',
+      scarf:validScarf(shot.scarf) ? {...shot.scarf} : null, items:items.slice(0, FRIENDS + 1).map(e => e.slice(0, 4))};
+  }
+  const actorArt = ([kind, name], shot, joy) => kind === 'mochi' ? pet(name, shot.outfit, shot) : kind === 'pal' ? pal(name, joy) : toyArt(name, toyOf(name).icon);
+  function setPlace(el, item) { el.style.left = `${item[2]}%`; el.style.top = `${item[3]}%`; el.style.zIndex = Math.round(item[3]); }
+  function photo(parent, shot, tap) {
+    const view = add(parent, 'ks-photo', `<div class="ks-scenery">${scenery(shot.place, shot.weather === 1, weather[shot.weather])}</div>`);
+    const actors = shot.items.map(item => {
+      const cls = `ks-actor ks-${item[0]}`, art = actorArt(item, shot);
+      const el = tap ? button(view, cls, item[0] === 'mochi' ? 'Mochi' : item[1], art, () => tap(item, el)) : add(view, cls, art);
+      setPlace(el, item);
+      return el;
+    });
+    return {view, actors};
+  }
+  function camera(ctx) {
+    const p = memory.profile();
+    const allowed = window.places.filter(place => !(p.places || []).includes(place.id));
+    if (!allowed.length) allowed.push(window.places[0]);
+    const home = allowed.find(place => place.id === p.room) || allowed[0];
+    const fresh = () => ({place:home.id, weather:inside(p.weather, 4) ? p.weather : 0, outfit:p.outfit || '', scarf:validScarf(p.scarf) ? {...p.scarf} : null,
+      items:[['mochi','happy',50,94],['pal',home.friend,17,94]]});
+    const shots = () => Array.isArray(p.scrapbook) ? p.scrapbook : [];
+    let shot = fresh(), page = 0, show = 0;
+
+    function react(item, el) {
+      if (item[0] === 'mochi') {
+        item[1] = moods[(moods.indexOf(item[1]) + 1) % moods.length];
+        el.innerHTML = actorArt(item, shot); ctx.sound('cat');
+      } else {
+        if (item[0] === 'pal') el.innerHTML = actorArt(item, shot, true);
+        ctx.sound(item[0] === 'pal' ? 'hug' : 'boing'); ctx.say(`${item[1][0].toUpperCase()}${item[1].slice(1)}!`);
+      }
+      replay(el, 'ks-hop');
+    }
+    function build(line) {
+      show++;
+      const [left, middle, right] = layout(ctx, 'ks-camera');
+      const stage = add(middle, 'ks-set'), tray = add(middle, 'ks-row ks-tray');
+      const where = () => allowed.findIndex(place => place.id === shot.place);
+      button(left, '', 'Change place', toyArt('map', '🗺️'), () => {
+        const next = allowed[(where() + 1) % allowed.length];
+        shot.place = next.id; page = 0; ctx.sound('bell'); ctx.say(`${next.name}!`); draw(); fill();
+      });
+      const sky = button(left, '', 'Change the weather', '', () => {
+        shot.weather = (shot.weather + 1) % 4; ctx.sound('pop'); ctx.say(['Sunshine!','Night time!','Rain!','Snow!'][shot.weather]); draw();
+      });
+      button(left, '', 'Clear the picture', icon.clear, () => {
+        shot.items = shot.items.filter(e => e[0] === 'mochi'); ctx.sound('water'); draw(); fill();
+      });
+      button(right, 'ks-shutter', 'Take a photo', icon.shutter, () => {
+        if (shots().length >= PHOTOS) return album('Your album is full! Put one in the bin.');
+        if (!keep(ctx, 'scrapbook', [clean(shot), ...shots()])) return;
+        ctx.sound('bell'); ctx.say('Click! It’s in your album!');
+        const print = add(ctx.root, 'ks-print-out');
+        photo(print, shot);
+        ctx.after(() => print.remove(), 1500);
+      });
+      button(right, '', 'My album', icon.album, () => album());
+      button(right, 'ks-done', 'Done', icon.done, () => ctx.finish('What wonderful photos!'));
+
+      function draw() {
+        sky.innerHTML = `<span class="ks-emoji">${['☀️','🌙','🌧️','❄️'][shot.weather]}</span>`;
+        stage.replaceChildren();
+        let dragged = false;
+        const {view, actors} = photo(stage, shot, (item, el) => { if (!dragged) react(item, el); dragged = false; });
+        actors.forEach((el, i) => {
+          const item = shot.items[i];
+          let start = null;
+          const put = (x, y) => {
+            item[2] = Math.round(Math.max(6, Math.min(94, x))); item[3] = Math.round(Math.max(45, Math.min(98, y)));
+            setPlace(el, item);
+          };
+          el.onpointerdown = e => {
+            if (start) return;
+            dragged = false; start = {id:e.pointerId, x:e.clientX, y:e.clientY, from:[item[2], item[3]]};
+            el.setPointerCapture(e.pointerId);
+          };
+          el.onpointermove = e => {
+            if (start?.id !== e.pointerId) return;
+            const dx = e.clientX - start.x, dy = e.clientY - start.y, box = view.getBoundingClientRect();
+            if (!dragged && Math.hypot(dx, dy) < 10) return;
+            dragged = true;
+            put(start.from[0] + dx / box.width * 100, start.from[1] + dy / box.height * 100);
+          };
+          el.onpointerup = el.onpointercancel = e => { if (start?.id === e.pointerId) start = null; };
+          el.onkeydown = e => {
+            const step = {ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];
+            if (step) { e.preventDefault(); put(item[2] + step[0], item[3] + step[1]); }
+          };
+        });
+      }
+      function fill() {
+        const pals = palNames(), toys = allowed[Math.max(0, where())].items, pages = Math.ceil(Math.max(pals.length / 3, toys.length / 5));
+        const choices = [...Array.from({length:3}, (_, i) => ['pal', pals[(page * 3 + i) % pals.length]]),
+          ...Array.from({length:5}, (_, i) => ['toy', toys[(page * 5 + i) % toys.length].name])];
+        tray.replaceChildren();
+        for (const [kind, name] of choices) {
+          const same = e => e[0] === kind && e[1] === name;
+          const b = button(tray, '', name, actorArt([kind, name], shot), () => {
+            if (shot.items.some(same)) { shot.items = shot.items.filter(e => !same(e)); ctx.sound('pop'); }
+            else {
+              const guests = shot.items.filter(e => e[0] !== 'mochi');
+              if (guests.length >= FRIENDS) shot.items.splice(shot.items.indexOf(guests[0]), 1);
+              const spot = slots.find(([x, y]) => !shot.items.some(e => Math.abs(e[2] - x) < 11 && Math.abs(e[3] - y) < 11)) || [20 + Math.random() * 60, 85];
+              shot.items.push([kind, name, ...spot]);
+              ctx.sound('boing');
+              ctx.say(guests.length >= FRIENDS ? `${name} hops in, ${guests[0][1]} hops out!` : `Hello, ${name}!`);
+            }
+            draw(); fill();
+          });
+          b.setAttribute('aria-pressed', shot.items.some(same));
+        }
+        button(tray, 'ks-more', 'More friends and toys', icon.more, () => { page = (page + 1) % pages; ctx.sound('pop'); fill(); });
+      }
+      draw(); fill();
+      ctx.say(line || 'Make a picture, then tap the camera!');
+    }
+
+    function album(line, at = 0, removed) {
+      show++;
+      ctx.root.className = 'ks ks-album'; ctx.root.replaceChildren();
+      const shelf = add(ctx.root, 'ks-shelf'), row = add(ctx.root, 'ks-row');
+      const all = shots(), pages = Math.max(1, Math.ceil(all.length / 3));
+      at = Math.min(at, pages - 1);
+      all.slice(at * 3, at * 3 + 3).forEach((raw, i) => {
+        const index = at * 3 + i, recipe = clean(raw), card = add(shelf, 'ks-card');
+        // Keep the photo manageable without showing places a grown-up has since hidden.
+        if (recipe && p.places.includes(recipe.place)) recipe.place = home.id;
+        const open = button(card, 'ks-open', `Photo ${index + 1}`, '', () => recipe ? watch(recipe, at) : ctx.say('This photo is too sleepy to open.'));
+        if (recipe) photo(open, recipe);
+        button(card, 'ks-bin', `Put photo ${index + 1} in the bin`, icon.bin, () => {
+          if (!keep(ctx, 'scrapbook', shots().filter(other => other !== raw))) return;
+          ctx.sound('pop'); album('Bye-bye, photo! Tap the arrow to bring it back.', at, {raw, index});
+        });
+      });
+      if (!all.length) button(shelf, 'ks-empty', 'Take a photo', icon.shutter, () => build());
+      button(row, '', 'Back to the camera', icon.shutter, () => build());
+      if (removed) button(row, 'ks-undo', 'Bring photo back', icon.undo, () => {
+        const list = shots().slice();
+        list.splice(removed.index, 0, removed.raw);
+        if (keep(ctx, 'scrapbook', list)) { ctx.sound('yay'); album('Here it is again!', at); }
+      });
+      if (pages > 1) button(row, '', 'More photos', icon.more, () => { ctx.sound('pop'); album('More memories!', (at + 1) % pages); });
+      ctx.say(line || (all.length ? 'Tap a photo to see it play!' : 'No photos yet. Let’s take one!'));
+    }
+    function watch(recipe, at) {
+      shot = recipe;
+      const [left, middle, right] = layout(ctx, 'ks-camera ks-watch');
+      const {actors} = photo(add(middle, 'ks-set'), shot, react);
+      const perform = () => {
+        const id = ++show;
+        shot.items.forEach((item, i) => ctx.after(() => {
+          if (id !== show) return;
+          if (item[0] === 'pal') actors[i].innerHTML = actorArt(item, shot, true);
+          replay(actors[i], 'ks-hop'); ctx.note(7 + i * 2, .4);
+        }, 500 + i * 480));
+        ctx.after(() => { if (id === show) ctx.sound('yay'); }, 700 + shot.items.length * 480);
+      };
+      button(left, '', 'My album', icon.album, () => album('', at));
+      button(right, 'ks-shutter', 'Play the photo', icon.play, () => { ctx.sound('pop'); perform(); });
+      button(right, '', 'Change this picture', icon.edit, () => {
+        shot = clean(shot); build('Let’s make a new one from this!');
+      });
+      ctx.say('I remember this!'); perform();
+    }
+    ctx.cleanup(() => { show++; });
+    build();
+  }
+
+  const scarfIcon = `<svg aria-hidden="true" viewBox="85 225 235 160">${'<defs>' + fabric('ks-icon', {color:3, pattern:3, accent:1}) + '</defs>'}
+    <g fill="url(#ks-icon)" stroke="#744333" stroke-width="6" stroke-linejoin="round"><path d="M241 270Q292 284 297 361L245 371Q256 307 220 283Z"/><path d="M116 236Q200 260 284 236Q309 277 269 293Q200 319 131 293Q91 277 116 236Z"/></g></svg>`;
+  window.keepsakeGames = [
+    {name:'Make a scarf', icon:scarfIcon, play:scarfShop},
+    {name:'Living pictures', icon:icon.paint, play:alive},
+    {name:'Friends’ orchestra', icon:toyArt('violin','🎻'), play:orchestra},
+    {name:'My photo album', icon:icon.album, play:camera}
+  ];
+})();

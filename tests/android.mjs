@@ -68,6 +68,7 @@ async function unlock() {
 }
 try {
   await call('Runtime.enable');
+  await until('!!document.querySelector("main.room, main.rest")');
   console.log('English offline TTS available:', await js('MochiVoice.available(false)'));
   if (process.argv[3] === 'restart') {
     assert.equal(await state(),'rest');
@@ -104,6 +105,15 @@ try {
   } else {
     assert.equal(await state(),'room');
     await screen('bedroom');
+    await press('Magic and adventures'); await press('Blanket castle');
+    await press('teddy bear'); await press('star'); await press('moon');
+    await screen('castle');
+    await press('Secret door to Dreamland');
+    assert.equal(await js('memory.profile().room'),'dreams');
+    await press('Magic and adventures'); await press('Mochi’s playground');
+    await press('Splash and pour'); await press('Blow bubbles'); await screen('splash');
+    await press('Back'); await press('Back');
+    await press('World map'); await press('Next page'); await press('Bedroom');
     await press('Play games'); await press('Word garden'); await press('First phrases');
     await press('Picture Phrases'); await press('Pip'); await press('hugs'); await press('Teddy');
     assert.equal(await js('document.querySelector("#line").textContent'),'Pip hugs Teddy.');

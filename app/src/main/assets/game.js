@@ -326,6 +326,8 @@
     const p = profile();
     p.weather = weather;
     $('.weather').textContent = weatherIcons[weather];
+    screen.querySelector('.sky-play')?.remove();
+    skyPlay(screen,weather,button,react,say,changeSky);
     sounds.environment(p.room, weather);
     drawScene();
   }
@@ -374,6 +376,8 @@
       button(dock,'round '+icon,label,art(icon),open);
     }
     button(dock,'round trips','Little trips',toyArt('train'),trips);
+    addMagic({screen,dock,button,after,cleanup,sound,say,react,catalog,activity,playroom,changeSky,
+      busy:()=>!!hunt, useToy:el=>use(object(el.dataset.item),el)});
     round('toys','More toys','toys',() => {
       page = (page+1)%3; sound('boing'); playroom(page === 2 ? `Hello, ${friend().name}!` : 'What can you find?');
     });
@@ -479,6 +483,11 @@
     const root = $('#board');
     let done = false;
     game.play({root, say, sound, note, learn, level: memory.level, stage: memory.stage(), after, cleanup, canHear,
+      home:playroom,
+      travel(id) {
+        const place = places.find(p=>p.id===id && !profile().places.includes(id));
+        if (place) travel(place);
+      },
       wear(outfit) { profile().outfit = outfit; save(); },
       pack(name) { pack(object(name)); },
       harvest() { profile().garden++; pack(object('strawberry') || berry); },

@@ -1,8 +1,23 @@
 # Mochi’s Little World
 
-A landscape Android phone game for playing together. Version 0.4 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. No account, ads, purchases, Internet permission or server.
+A landscape Android phone game for playing together. Version 0.5 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. No account, ads, purchases, Internet permission or server.
 
 ## Play
+
+Mochi looks toward your finger, plays peekaboo and sometimes invites you to play with favourite toys. Tap a surprise, or ignore it and keep playing. At night, in rain or in snow, look for an extra toy near the top left.
+
+### The magic wand
+
+Tap the wand in the bottom row of any room. Everything here is optional; there are no daily rewards, locked levels or pets to look after while away.
+
+- **First card**: each of the 20 places has a different activity. Try the three pictures, tap the scene to play, or use the round arrow to start over. Combining all three reveals a door to another available place. The set is remembered for each room.
+- **Mochi’s playground**: build and knock over towers, pour water and float toys, or drive vehicles. Tap a tray toy to add it, then tap or drag it. The broom clears the current scene; tap again to undo before adding more. Each play area saves its toys separately.
+- **Adventures**: hatch a dragon, bring home a rain cloud, wake up a drawing or rescue a turtle. Tap Mochi for a hint. Leave and resume at the current scene. Adventures that use hidden places stay hidden too.
+- **Party and play**: plan a tea party or birthday, put on a costumed show or play together on one phone, one finger on each half.
+- **Make and remember**: design a scarf, animate a saved picture, conduct friends playing your saved tune, compose and replay pretend photos, or decorate this room. The photo album saves arrangements of game characters and props, not camera images. Choose a photo’s bin to remove it.
+- **Travel buddies**: pick a friend to follow you or choose Just Mochi to play alone. A hatched dragon can also come along.
+
+### Other ways to play
 
 - **Train**: pick one of six Little trips. Each combines two activities with an invitation to play away from the screen. For example, choose an outfit, help Bruno with breakfast, then pretend to bake together. The next stop is saved after each activity; choose the same cover to resume. A small picture on the cover shows what comes next.
 - **Map**: visit 20 illustrated landmarks across five islands. **Magnifying glass**: hear an object to find among the toys. Tap the speech bubble to repeat the prompt. The sun cycles through day, night, rain and snow.

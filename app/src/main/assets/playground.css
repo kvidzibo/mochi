@@ -1,0 +1,28 @@
+/* Mochi’s playground (playground.js) */
+#board.playground{inset:0;overflow:hidden;background:#a8e2f2}
+.pg-back,.pg-world{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pg-world{touch-action:none;z-index:1}
+.pg-mochi{position:absolute;bottom:21vh;width:27vh;height:27vh;margin-left:-13.5vh;pointer-events:none}
+.pg-mochi svg{width:100%;height:100%;display:block}
+.pg-body,.pg-prop,.pg-bubble{cursor:pointer;outline:none}
+.pg-halo{fill:#fffbe066;stroke:#fff;stroke-width:1;stroke-dasharray:3 2.4;visibility:hidden}
+.pg-on .pg-halo{visibility:visible}
+.pg-body:focus-visible .pg-halo{visibility:visible;stroke:#4f92c6}
+.pg-prop:focus-visible{outline:.7px solid #4f92c6}
+.pg-front>:not(.pg-prop){pointer-events:none}
+.pg-water{fill:#4fb7e680}
+.pg-shine{stroke:#e9fbff;stroke-width:1.2;fill:none}
+.pg-open circle{fill:#5fc6b4}
+.pg-plug.pg-open{transform:translateY(-3px)}
+.pg-drop{fill:#4fb7e6;pointer-events:none}
+.pg-bubble{fill:#e9fbff77;stroke:#fff;stroke-width:.8}
+.pg-side{position:absolute;z-index:2;top:23vh;display:flex;flex-direction:column;gap:2.6vh}
+.pg-modes{left:max(3vw,env(safe-area-inset-left))}
+.pg-tools{right:max(3vw,env(safe-area-inset-right))}
+.playground button{width:14.5vh;height:14.5vh;padding:1.7vh;border:.65vh solid #fffefa;border-radius:4vh;background:#fffbeb;
+  box-shadow:0 .7vh 0 #6c482533,0 1vh 1.4vh #67391221}
+.pg-tools button{border-radius:50%;padding:2.6vh}
+.pg-modes button[aria-pressed=true]{background:#ffe08a;box-shadow:0 0 0 .7vh #2e957f,0 1vh 1.4vh #67391233}
+.playground button:disabled{opacity:.45}
+.pg-tray{position:absolute;z-index:2;left:50%;bottom:max(2vh,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:1.6vh}
+.pg-tray button{touch-action:none}
