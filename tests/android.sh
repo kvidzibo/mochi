@@ -48,3 +48,8 @@ adb shell am force-stop "$app"
 start
 node tests/android.mjs "$port" restart
 adb forward --remove "tcp:$port"
+
+# Test persistent reveals in the app process, not just Android's transient swipe overlay.
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+timeout 60 adb shell am instrument -w "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee build/instrumentation.log
+grep -Eq '^OK \([1-9][0-9]* tests?\)' build/instrumentation.log
