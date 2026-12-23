@@ -343,6 +343,27 @@ try {
     await js('memory.profile().voiceVolume=.9');
     await unlock();
     await tap('header button:nth-child(2)'); await screen('settings');
+    if (await js('MochiVoice.available(false)')) {
+      const change = async (title,index) => js(`(()=>{
+        const field = [...document.querySelectorAll('.field')].find(el=>el.firstChild.textContent===${JSON.stringify(title)});
+        const input = field.querySelector('select');
+        input.selectedIndex = ${index};
+        input.dispatchEvent(new Event('change'));
+      })()`);
+      await js('document.querySelector(".hear-mochi").scrollIntoView({block:"center"})');
+      await tap('.hear-mochi');
+      const voices = await js('JSON.parse(MochiVoice.englishVoices())');
+      if (voices.length > 1) {
+        await change('English voice',2);
+        assert.equal(await js('memory.profile().englishVoice'),voices[1][0]);
+      }
+      await change('Voice style',1);
+      assert.equal(await js('memory.profile().voiceStyle'),1);
+      await js('document.querySelector(".parents input[type=checkbox]").click()');
+      assert.ok(await js('document.querySelector(".hear-mochi").disabled'));
+      await js('document.querySelector(".parents input[type=checkbox]").click()');
+      assert.ok(await js('!document.querySelector(".hear-mochi").disabled'));
+    }
     await tap('header button:last-child'); await press('More toys'); await press('More toys');
     await press('Play here'); assert.equal(await state(),'activity');
     await press('Back'); assert.equal(await state(),'room');

@@ -248,15 +248,23 @@
     }
     duck(false);
   }
+  const classic = {name:'Classic', rate:.85, pitch:1};
+  const styles = [
+    {name:'Gentle', rate:.90, pitch:1.06},
+    {name:'Bright', rate:.96, pitch:1.14},
+    classic
+  ];
   function say(text, es = false) {
     stop();
     const level = voiceLevel();
     if (!touched || muted || !profile().voice || !level || !text) return;
+    // Keep Spanish vocabulary at its original teaching pace.
+    const {rate, pitch} = es ? classic : styles[profile().voiceStyle] || styles[0];
     if (window.MochiVoice) {
       duck(true);
       // Android's fire-and-forget bridge has no completion callback.
       voiceTimer = setTimeout(() => duck(false), 900 + text.length * 100);
-      return MochiVoice.say(text, es, level);
+      return MochiVoice.say(text, es, level, profile().englishVoice, rate, pitch);
     }
     // Browser development preview: never fall back to a cloud voice.
     const voice = window.speechSynthesis?.getVoices().find(v => v.localService && v.lang.startsWith(es ? 'es' : 'en'));
@@ -264,7 +272,8 @@
     const line = new SpeechSynthesisUtterance(text);
     line.voice = voice;
     line.volume = level;
-    line.rate = .86;
+    line.rate = rate;
+    line.pitch = pitch;
     line.onend = line.onerror = () => {
       if (utterance === line) { utterance = null; duck(false); }
     };
@@ -296,5 +305,5 @@
       ambience.clear();
     } else unlock();
   }
-  window.sounds = {sound, material, accent, note, say, recording, pause, stop, environment, mood};
+  window.sounds = {sound, material, accent, note, say, styles, recording, pause, stop, environment, mood};
 })();

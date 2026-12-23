@@ -1,6 +1,6 @@
 # Mochi’s Little World
 
-A landscape Android phone game for playing together. Version 0.9 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. Watch where it rolls and tap the eyes under the bed to play catch with Mimi. No account, ads, purchases, Internet permission or server.
+A landscape Android phone game for playing together. Version 0.10 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. Watch where it rolls and tap the eyes under the bed to play catch with Mimi. No account, ads, purchases, Internet permission or server.
 
 ![Mochi greets you in the bedroom beside a teddy bear, a ball and an open book.](docs/screenshots/bedroom.webp)
 
@@ -10,6 +10,10 @@ Mochi looks toward your finger, plays peekaboo and sometimes invites you to play
 
 <img src="docs/screenshots/forest.webp" width="49%" alt="Mochi with a reunited owl family in the snowy forest.">
 <img src="docs/screenshots/my-little-band.webp" width="49%" alt="My little band: choose animal sounds and tap the keys to make a song.">
+
+### New in 0.10
+
+- **Mochi’s voice**: under the lock → Settings, tap **Hear Mochi** to preview the new Gentle style. Try Bright for a livelier reading or Classic for the original pitch and pace. If Android has several offline English voices, you can also choose between them. Each player keeps their own choices. Spanish names and family recordings are unchanged.
 
 ### New in 0.9
 

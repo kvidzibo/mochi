@@ -66,6 +66,38 @@
       el(line,'small',`${w.seen} seen · ${w.correct} unaided · ${w.helped} helped · ${w.miss} retries`);
     }
   }
+  function narration(root,p) {
+    let hear;
+    function updatePreview() {
+      if (hear) hear.disabled = !p.voice || p.voiceVolume === 0;
+    }
+    check(root,'Narration',p.voice,v=>{p.voice=v; sounds.stop(); updatePreview();});
+    const preview = () => sounds.say('Hi, I’m Mochi! Let’s play together.');
+    volume(root,'Voice volume',p.voiceVolume,v=>{p.voiceVolume=v; updatePreview();},preview);
+    const english = window.MochiVoice ? JSON.parse(MochiVoice.englishVoices()) : [];
+    if (english.length > 1) {
+      // Save the engine's stable ID, not a position in the device's current voice list.
+      const counts = new Map();
+      const options = [[0,'Automatic']];
+      english.forEach(([,country],i)=>{
+        const n = (counts.get(country) || 0) + 1;
+        counts.set(country,n);
+        options.push([i+1,`${country || 'English'} ${n}`]);
+      });
+      select(root,'English voice',options,english.findIndex(([id])=>id===p.englishVoice)+1,i=>{
+        p.englishVoice = english[i-1]?.[0] || '';
+        preview();
+      });
+    }
+    if (english.length || !window.MochiVoice) {
+      select(root,'Voice style',sounds.styles.map(({name},i)=>[i,name]),p.voiceStyle,i=>{
+        p.voiceStyle = i;
+        preview();
+      });
+      hear = btn(root,'Hear Mochi',preview,'hear-mochi');
+      updatePreview();
+    }
+  }
   function settings(root,refresh) {
     const p = profile();
     select(root,'Player',state.profiles.map((player,i)=>[i,player.name || `Player ${i+1}`]),state.selected,i=>{
@@ -81,8 +113,7 @@
     select(root,'Learning stage', ['Automatic','1 · Explorer','2 · Discoverer','3 · Learner','4 · Thinker','5 · Adventurer'].map((n,i)=>[i,n]),p.stage,v=>p.stage=v);
     const choices = ['',...Object.keys(memory.focus)];
     select(root,'Show first in Games',choices.map((s,i)=>[i,s||'Original order']),choices.indexOf(p.focus),i=>p.focus=choices[i]);
-    check(root,'Narration',p.voice,v=>{p.voice=v; sounds.stop();});
-    volume(root,'Voice volume',p.voiceVolume,v=>p.voiceVolume=v,()=>sounds.say('Hello, I’m Mochi!'));
+    narration(root,p);
     check(root,'Music and sound effects',p.effects,v=>p.effects=v);
     check(root,'Gentle room sounds',p.ambience,v=>p.ambience=v);
     volume(root,'Sounds volume',p.soundVolume,v=>p.soundVolume=v,()=>sounds.sound('bell'));
