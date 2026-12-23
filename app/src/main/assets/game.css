@@ -109,6 +109,7 @@ nav .round{position:relative;top:auto}nav .round.games{width:15vh;height:15vh;ba
 .parents h2{font-size:5vh;margin:1vh 0 2vh}.parents p{margin:1.4vh 0 3vh;line-height:1.45}.parents .field{display:flex;align-items:center;justify-content:space-between;gap:3vh;padding:2.4vh 0;border-bottom:.3vh solid #dbe5d8}
 .parents input[type=checkbox]{width:6vh;height:6vh;accent-color:var(--teal)}.parents input[type=text]{width:39vw}
 .parents .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:3vh;margin:3vh 0}.stats div{background:#deeee2;border-radius:3vh;padding:2.5vh}.stats strong{display:block;font-size:6vh}
+.parents .hear-mochi{margin-top:2.4vh}.parents .hear-mochi:disabled{opacity:.5}
 .parents input[type=range]{width:35vw;accent-color:var(--teal);touch-action:none}
 .friends-met{display:flex;gap:2vh;flex-wrap:wrap;margin-bottom:2vh}.friends-met div{display:grid;justify-items:center}.friends-met svg{width:12vh;height:12vh}
 .parents .danger{color:#a74444;border-color:#ecb7ac}.parents small{font-size:3vh;color:#516e6f}.parents summary{cursor:pointer;padding-block:2vh}

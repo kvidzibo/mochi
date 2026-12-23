@@ -16,9 +16,15 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.*;
 
+import org.json.JSONArray;
+
 import java.io.IOException;
-import java.util.Locale;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /** A single, offline origin. No network permission, general URL handler or external scripts. */
 public final class MainActivity extends Activity {
@@ -26,7 +32,8 @@ public final class MainActivity extends Activity {
     private static final int PHOTO = 91, MIC = 92;
     private WebView game;
     private TextToSpeech tts;
-    private volatile Voice english, spanish;
+    private volatile List<Voice> english = Collections.emptyList();
+    private volatile Voice spanish;
     private boolean ready, active;
     private Runnable pending;
     private ValueCallback<Uri[]> photo;
@@ -107,9 +114,9 @@ public final class MainActivity extends Activity {
         tts = new TextToSpeech(this, status -> {
             if (tts == null) return;
             if (status == TextToSpeech.SUCCESS) {
-                english = offlineVoice(Locale.US);
-                spanish = offlineVoice(new Locale("es", "ES"));
-                tts.setSpeechRate(0.85f);
+                loadVoices();
+                // On cold starts the engine can briefly mark all its voices as not installed.
+                if (english.isEmpty()) game.postDelayed(this::loadVoices, 3000);
             }
             ready = true;
             if (pending != null) pending.run();
@@ -143,34 +150,65 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private Voice offlineVoice(Locale locale) {
-        Voice best = null;
-        var voices = tts.getVoices();
-        if (voices == null) return null;
+    private void loadVoices() {
+        if (tts == null) return;
+        Set<Voice> voices = tts.getVoices();
+        Voice preferred = tts.getDefaultVoice();
+        english = offlineVoices(voices, Locale.US, preferred);
+        List<Voice> names = offlineVoices(voices, new Locale("es", "ES"), preferred);
+        spanish = names.isEmpty() ? null : names.get(0);
+    }
+
+    static List<Voice> offlineVoices(Set<Voice> voices, Locale locale, Voice preferred) {
+        List<Voice> choices = new ArrayList<>();
+        if (voices == null) return choices;
         for (Voice v : voices) {
             if (v.isNetworkConnectionRequired() || !v.getLocale().getLanguage().equals(locale.getLanguage()) ||
                 (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))) continue;
-            if (best == null || (v.getLocale().equals(locale) && !best.getLocale().equals(locale)) ||
-                (v.getLocale().equals(best.getLocale()) && v.getQuality() > best.getQuality())) best = v;
+            choices.add(v);
         }
-        return best;
+        // Automatic comes first. Break quality ties consistently across launches.
+        choices.sort(Comparator.comparing((Voice v) -> !locale.equals(v.getLocale()))
+            .thenComparing(Comparator.comparingInt(Voice::getQuality).reversed())
+            .thenComparing(v -> !v.equals(preferred))
+            .thenComparing(Voice::getName));
+        return choices;
     }
 
-    private void speak(String text, boolean es, float volume) {
+    private void speak(String text, boolean es, float volume, String voiceId, float rate, float pitch) {
         if (!active || tts == null) return;
-        if (!ready) { pending = () -> speak(text, es, volume); return; }
-        Voice voice = es ? spanish : english;
-        if (voice != null && tts.setVoice(voice) == TextToSpeech.SUCCESS) {
-            Bundle parameters = new Bundle();
-            parameters.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume)));
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, parameters, "mochi");
+        if (!ready) {
+            pending = () -> speak(text, es, volume, voiceId, rate, pitch);
+            return;
         }
+        if (es) {
+            if (spanish == null || tts.setVoice(spanish) != TextToSpeech.SUCCESS) return;
+        } else {
+            if (english.isEmpty()) return;
+            Voice choice = english.stream().filter(v -> v.getName().equals(voiceId)).findFirst().orElse(null);
+            if (choice == null || tts.setVoice(choice) != TextToSpeech.SUCCESS) {
+                if (tts.setVoice(english.get(0)) != TextToSpeech.SUCCESS) return;
+            }
+        }
+        tts.setSpeechRate(rate);
+        tts.setPitch(pitch);
+        Bundle parameters = new Bundle();
+        parameters.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.max(0f, Math.min(1f, volume)));
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, parameters, "mochi");
     }
 
     public final class Narrator {
-        @JavascriptInterface public void say(String text, boolean es, float volume) {
-            if (text != null && text.length() < 500 && Float.isFinite(volume)) {
-                runOnUiThread(() -> speak(text, es, volume));
+        @JavascriptInterface public String englishVoices() {
+            JSONArray voices = new JSONArray();
+            for (Voice v : english) {
+                voices.put(new JSONArray().put(v.getName()).put(v.getLocale().getDisplayCountry(Locale.US)));
+            }
+            return voices.toString();
+        }
+        @JavascriptInterface public void say(String text, boolean es, float volume, String voiceId, float rate, float pitch) {
+            if (text != null && text.length() < 500 && Float.isFinite(volume) &&
+                rate >= 0.5f && rate <= 1.5f && pitch >= 0.5f && pitch <= 1.5f) {
+                runOnUiThread(() -> speak(text, es, volume, voiceId, rate, pitch));
             }
         }
         @JavascriptInterface public void tap() {
@@ -178,7 +216,7 @@ public final class MainActivity extends Activity {
                 if (active && game.hasWindowFocus()) game.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             });
         }
-        @JavascriptInterface public boolean available(boolean es) { return es ? spanish != null : english != null; }
+        @JavascriptInterface public boolean available(boolean es) { return es ? spanish != null : !english.isEmpty(); }
         @JavascriptInterface public void stop() { runOnUiThread(MainActivity.this::silence); }
     }
 

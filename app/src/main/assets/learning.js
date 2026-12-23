@@ -17,7 +17,7 @@
       name, room: 'bedroom', outfit: '', bag: [], combinations: [], interests: {},
       words: {}, stage: 0, visits: {}, garden: 0, journey: 0, favorite: '',
       voice: true, effects: true, spanish: false, motion: true, minutes: 5,
-      soundVolume: .65, voiceVolume: .9, ambience: false, haptics: false, focus: '',
+      voiceStyle: 0, englishVoice: '', soundVolume: .65, voiceVolume: .9, ambience: false, haptics: false, focus: '',
       places: [], friends: [], weather: 0, season: 0, family: [], pictures: [], practice: [], trips: {}, melody: [], storyHistory: []
     };
   }
