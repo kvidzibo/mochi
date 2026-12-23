@@ -88,8 +88,8 @@
         const direction = Math.sign(vx+.4*(targetX-x)/h) || 1;
         const spin = direction*(170+Math.min(310,Math.abs(vx)*100+Math.abs(targetX-x)/size*50));
         // Limit the parabola itself near the ceiling rather than clipping its apex.
-        const clearance = Math.max(0,y-bounds.top-size*.54);
-        const ceiling = (Math.sqrt(clearance)+Math.sqrt(by-bounds.top-size*.26))**2;
+        const minY = bounds.top+size*.54, launchY = Math.max(y,minY);
+        const ceiling = (Math.sqrt(launchY-minY)+Math.sqrt(by-bounds.top-size*.26))**2;
         const lift = Math.min(ceiling,h*(.52-vy*.14+Math.abs(vx)*.055));
         const rebound = Math.max(h*.12,lift*((1-touch)/touch)**2,Math.abs(targetY-by)+h*.045);
         const frames = [], shadows = [];
@@ -98,7 +98,7 @@
           const t = bouncing ? (i-hit)/(steps-hit) : i/hit, u = 1-t;
           const px = bouncing ? cubic(bx,bx+drift*(1-touch)/3,targetX,targetX,t)
             : cubic(x,lead,bx-drift*touch/3,bx,t);
-          const py = bouncing ? by*u+targetY*t-rebound*t*u : y*u+by*t-lift*t*u;
+          const py = bouncing ? by*u+targetY*t-rebound*t*u : launchY*u+by*t-lift*t*u;
           const scale = .37+.71*(1-offset)**1.4;
           // Compress along the floor normal, not the rotating artwork's axes.
           const squash = .18*Math.max(0,1-Math.abs(i-hit)/2);

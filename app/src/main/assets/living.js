@@ -295,11 +295,12 @@
       const target = nearest(chase.spots,chase.at);
       if (!target) return;
       if (fast) chase.fast = performance.now();
-      if (target === chase.target && hero.dataset.action !== 'sniff') return;
+      const gait = fast ? 'run' : 'walk';
+      if (target === chase.target && hero.dataset.action === gait) return;
       if (!chase.target) { play('chase'); pose('curious'); }
       chase.target = target;
       hero.classList.add('living-follow');
-      walk(hero,target,chaseScale,fast ? 'run' : 'walk');
+      walk(hero,target,chaseScale,gait);
     }
     function sniffSoon() {
       sniffWait?.();
