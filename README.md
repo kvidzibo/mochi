@@ -2,9 +2,14 @@
 
 A landscape Android phone game for playing together. Version 0.7 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. Watch where it rolls and tap the eyes under the bed to play catch with Mimi. No account, ads, purchases, Internet permission or server.
 
+![Mochi greets you in the bedroom beside a teddy bear, a ball and an open book.](docs/screenshots/bedroom.webp)
+
 ## Play
 
 Mochi looks toward your finger, plays peekaboo and sometimes invites you to play with favourite toys. Tap a surprise, or ignore it and keep playing. At night, in rain or in snow, look for an extra toy near the top left.
+
+<img src="docs/screenshots/forest.webp" width="49%" alt="Mochi with a reunited owl family in the snowy forest.">
+<img src="docs/screenshots/my-little-band.webp" width="49%" alt="My little band: choose animal sounds and tap the keys to make a song.">
 
 ### New in 0.7: play in the rooms
 
