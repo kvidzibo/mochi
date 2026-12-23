@@ -19,11 +19,34 @@
     return nearest;
   }
 
+  function cubic(a,b,c,d,t) {
+    const u = 1-t;
+    return a*u**3 + 3*b*u*u*t + 3*c*u*t*t + d*t**3;
+  }
+
   // The draggable picture becomes the ball; its original toy button never moves.
   window.ballToss = (screen, cleanup, toss) => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let cancel;
-    cleanup(() => cancel?.());
+    // The drag hands us only the release point. Sample its last few milliseconds
+    // in capture phase, before the toy's pointerup handler starts the toss.
+    const tracking = new AbortController();
+    const capture = {capture:true,signal:tracking.signal};
+    let cancel, pointer, samples = [];
+    screen.addEventListener('pointerdown',e => {
+      samples = [];
+      pointer = e.target.closest('.toy[data-item="ball"]') ? e.pointerId : null;
+      sample(e);
+    },capture);
+    function sample(e) {
+      if (pointer !== e.pointerId) return;
+      samples.push({x:e.clientX,y:e.clientY,time:e.timeStamp});
+      while (e.timeStamp-samples[0].time > 100) samples.shift();
+      if (e.type === 'pointerup') pointer = null;
+    }
+    screen.addEventListener('pointermove',sample,capture);
+    screen.addEventListener('pointerup',sample,capture);
+    screen.addEventListener('pointercancel',() => { pointer = null; samples = []; },capture);
+    cleanup(() => { tracking.abort(); cancel?.(); });
     return (ball, x, y) => {
       if (cancel || document.body.classList.contains('quiet') || motion.matches) return false;
       const bounds = screen.getBoundingClientRect();
@@ -36,46 +59,76 @@
       if (!landing) return false;
 
       const listeners = new AbortController();
-      let animation;
+      let animation, shadowAnimation, shadow;
       const stop = () => {
+        if (cancel !== stop) return;
         listeners.abort();
         animation?.cancel();
+        shadowAnimation?.cancel();
+        shadow?.remove();
         ball.remove();
-        if (cancel === stop) cancel = null;
+        cancel = null;
       };
       cancel = stop;
       const accepted = toss(...landing,(targetX,targetY,ms) => {
         if (cancel !== stop) return;
-        // First hit the floor near the line of travel, then hop up to Mochi's paw.
-        const [bx,by] = land(x+(targetX-x)*.66,targetY) || landing;
-        const frames = [];
-        const spin = targetX < x ? -285 : 285;
-        const touch = .68;
-        function frame(px,py,offset,scale,squash = 1,opacity = 1) {
-          const top = Math.max(bounds.top + size*scale/2,py);
-          return {
-            offset, opacity,
-            transform:`translate(${px-x}px,${top-y}px) translate(-50%,-50%) rotate(${spin*offset}deg) scale(${scale},${scale*squash})`
-          };
+        const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+        const first = samples[0], last = samples[samples.length-1];
+        const dt = first ? Math.max(24,last.time-first.time) : 1;
+        const vx = first ? clamp((x-first.x)/dt,-2,2) : 0;
+        const vy = first ? clamp((y-first.y)/dt,-2,2) : 0;
+        samples = [];
+        const h = bounds.height, steps = 50, hit = 34, touch = hit/steps;
+        const [bx,by] = land(x+(targetX-x)*touch+vx*h*.055,targetY) || landing;
+        // Join the horizontal cubics with the same velocity at impact. Brake
+        // there if obstacle avoidance requires turning back towards the paw.
+        const incoming = (bx-x)/touch, outgoing = (targetX-bx)/(1-touch);
+        const drift = incoming*outgoing > 0 ? Math.sign(incoming)*Math.min(Math.abs(incoming),Math.abs(outgoing)) : 0;
+        const lead = clamp(x+(bx-x)/3+vx*h*.09,bounds.left+radius,bounds.right-radius);
+        const direction = Math.sign(vx+.4*(targetX-x)/h) || 1;
+        const spin = direction*(170+Math.min(310,Math.abs(vx)*100+Math.abs(targetX-x)/size*50));
+        // Limit the parabola itself near the ceiling rather than clipping its apex.
+        const minY = bounds.top+size*.54, launchY = Math.max(y,minY);
+        const ceiling = (Math.sqrt(launchY-minY)+Math.sqrt(by-bounds.top-size*.26))**2;
+        const lift = Math.min(ceiling,h*(.52-vy*.14+Math.abs(vx)*.055));
+        const rebound = Math.max(h*.12,lift*((1-touch)/touch)**2,Math.abs(targetY-by)+h*.045);
+        const frames = [], shadows = [];
+        for (let i = 0; i <= steps; i++) {
+          const bouncing = i > hit, offset = i/steps;
+          const t = bouncing ? (i-hit)/(steps-hit) : i/hit, u = 1-t;
+          const px = bouncing ? cubic(bx,bx+drift*(1-touch)/3,targetX,targetX,t)
+            : cubic(x,lead,bx-drift*touch/3,bx,t);
+          const py = bouncing ? by*u+targetY*t-rebound*t*u : launchY*u+by*t-lift*t*u;
+          const scale = .37+.71*(1-offset)**1.4;
+          // Compress along the floor normal, not the rotating artwork's axes.
+          const squash = .18*Math.max(0,1-Math.abs(i-hit)/2);
+          const angle = spin*offset*(1.35-.35*offset);
+          const opacity = Math.min(1,(1-offset)*16);
+          const r = size*.46*scale;
+          const shift = cy => `translate(${px-x}px,${cy-y}px) translate(-50%,-50%)`;
+          frames.push({offset,opacity,
+            transform:`${shift(py+r*squash)} scale(${scale*(1+squash*.45)},${scale*(1-squash)}) rotate(${angle}deg)`});
+
+          const floor = by+(bouncing ? Math.max(0,targetY-by)*t : Math.max(0,y-by)*u);
+          const height = clamp((floor-py)/size,0,1);
+          shadows.push({offset,opacity:opacity*(.32-.25*height),
+            transform:`${shift(floor+r)} scale(${scale*(1+.55*height)})`});
         }
-        for (let i = 0; i <= 8; i++) {
-          const t = i/8;
-          frames.push(frame(x+(bx-x)*t,y+(by-y)*t-bounds.height*.14*4*t*(1-t),
-            touch*t,1.08-.56*t,i === 8 ? .82 : 1));
-        }
-        for (let i = 1; i <= 6; i++) {
-          const t = i/6;
-          frames.push(frame(bx+(targetX-bx)*t,by+(targetY-by)*t-bounds.height*.043*4*t*(1-t),
-            touch+(1-touch)*t,.52-.15*t,1,i === 6 ? 0 : 1));
-        }
+        shadow = document.createElement('span');
+        shadow.className = 'toss-shadow';
+        shadow.setAttribute('aria-hidden','true');
+        shadow.style.cssText = `position:absolute;pointer-events:none;width:${size}px;height:${size*.22}px;
+          left:${x-bounds.left}px;top:${y-bounds.top}px;background:radial-gradient(ellipse closest-side,#69391f,transparent)`;
         ball.classList.add('toss-ball');
         ball.style.left = `${x-bounds.left}px`;
         ball.style.top = `${y-bounds.top}px`;
         ball.style.transformOrigin = 'center';
         ball.style.zIndex = '1';
-        screen.append(ball);
-        animation = ball.animate(frames,{duration:ms});
-        animation.onfinish = stop;
+        screen.append(shadow,ball);
+        const timing = {duration:ms,fill:'forwards'};
+        shadowAnimation = shadow.animate(shadows,timing);
+        animation = ball.animate(frames,timing);
+        animation.onfinish = animation.oncancel = shadowAnimation.oncancel = stop;
       });
       if (!accepted) { stop(); return false; }
       const options = {signal:listeners.signal};

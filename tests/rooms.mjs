@@ -88,15 +88,62 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   assert.ok(!await has('.living-stroke'));
   await waitFor('.hero[data-touch="ear-right"]');
   await touch('touchEnd');
+  const reacting = name => js(`document.querySelector('.hero').getAnimations({subtree:true})
+    .some(a=>a.animationName===${JSON.stringify(name)})`);
+  assert.ok(await reacting('kitten-greet'));
   await waitFor('.hero:not([data-touch])');
   await faceTouch(.18,.49);
   await waitFor('.hero[data-touch="cheek-left"]');
+  // Sample the slow blink on the WebView timeline, not with a wall-clock sleep.
+  assert.ok(await js(`(()=>{
+    const eye=document.querySelector('.hero .kitten-eye');
+    const lids=[...eye.querySelectorAll('.mochi-blink')];
+    const at=fraction=>{
+      for (const lid of lids) {
+        const [a]=lid.getAnimations(), {duration,delay}=a.effect.getTiming();
+        a.pause(); a.currentTime=duration*(1+fraction)+delay;
+      }
+      return lids.map(lid=>lid.getBBox().height);
+    };
+    const open=at(0), closed=at(.41);
+    for (const lid of lids) {
+      const [a]=lid.getAnimations();
+      a.currentTime=0; a.play();
+    }
+    return lids.length===2 && open.every(h=>h>60) && closed.every(h=>h<15) &&
+      eye.querySelector('.mochi-pupil').getBBox().height>45;
+  })()`));
   await screen('cheek');
-  await touch('touchEnd');
+  // A screenshot can outlast the long-press threshold. Use a fresh tap for zoom.
+  await touch('touchCancel');
+  const top = await js("document.querySelector('.hero').getBoundingClientRect().top");
+  await faceTouch(.18,.49); await touch('touchEnd');
+  await waitFor('.hero .kitten-react[data-expression="love"]');
+  await wait(660);
+  // Tap the ear tip exposed above the original button during the cheek zoom.
+  const artBox = () => js("document.querySelector('.hero > .kitten-art').getBoundingClientRect().toJSON()");
+  const zoom = await artBox();
+  const tip = {x:zoom.left+zoom.width*.21,y:zoom.top+zoom.height*.115};
+  assert.ok(tip.y < top,JSON.stringify({tip,top,zoom}));
+  await touch('touchStart',[tip]); await touch('touchEnd');
+  await waitFor('.hero .kitten-react[data-expression="wave"]');
   await waitFor('.hero:not([data-touch])');
+  await faceTouch(.5,.48); await touch('touchEnd');
+  await waitFor('.hero .kitten-react[data-expression="sneeze"]');
+  assert.ok(await reacting('kitten-atchoo'));
+  await wait(520);
+  const enlarged = await artBox();
+  await wait(1080);
+  const home = await artBox();
+  assert.ok(enlarged.width > home.width*1.2);
+  assert.ok(Math.abs(enlarged.bottom - home.bottom) < 1);
   await touch('touchStart',[cat]); await waitFor('.hero[data-action="sniff"]');
+  await touch('touchEnd');
+  assert.ok(!await reacting('kitten-atchoo'));
+  await touch('touchStart',[cat]);
   await touch('touchMove',[{x:cat.x+cat.y*.34,y:cat.y,id:0}]);
   await waitFor('.hero[data-action="pet"]'); await touch('touchEnd');
+  assert.ok(!await reacting('kitten-greet'));
   await wait(650);
   await touch('touchStart',[left]); await wait(60); await touch('touchMove',[right]);
   await waitFor('.hero.living-follow'); await touch('touchEnd');
@@ -107,10 +154,11 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   }
   await throwBall();
   await waitFor('.living-toss .toss-ball');
+  assert.ok(await has('.living-toss .toss-shadow[aria-hidden="true"]'));
   assert.equal(await profile('interests.ball'),1);
   await waitFor('.hero[data-action="skid"] .living-carry'); await screen('catch');
   await waitFor('main:not(.living-toss) .hero:not(.living-walk)');
-  assert.ok(!await has('.toss-ball,.living-carry'));
+  assert.ok(!await has('.toss-ball,.toss-shadow,.living-carry'));
   await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await touch('touchStart',[left]); await wait(60); await touch('touchMove',[right]); await wait(100);
   assert.ok(!await has('.living-follow,.hero[data-action]'));

@@ -181,7 +181,7 @@
     if (!hero) return;
     moodTimer?.();
     hero.innerHTML = pet(mood, profile().outfit);
-    animate(hero, 'pop');
+    if (hero.dataset.action !== 'pet') hero.firstElementChild.classList.add('kitten-react');
     if (emoji) burst(emoji, hero);
     sound(effect);
     if (effect === 'bell' || calls.has(effect)) living?.action('ear',440);
@@ -194,10 +194,10 @@
   function kitty() {
     const hero = button(screen, 'hero', 'Mochi', pet('happy', profile().outfit));
     hero.id = 'mochi';
-    let rubs, lastX, lastY, pointer, purred, sniff, closeup;
+    let rubs, lastX, lastY, pointer, purred, sniff, closeup, zoomTap;
     function release() {
       sniff?.();
-      pointer = null;
+      pointer = zoomTap = null;
       if (['pet','sniff'].includes(hero.dataset.action)) living?.action(null);
     }
     hero.onpointerdown = e => {
@@ -226,10 +226,9 @@
     };
     hero.onpointerup = e => {
       if (pointer !== e.pointerId) return;
-      const held = hero.dataset.action === 'sniff';
+      const held = hero.dataset.action === 'sniff', rect = zoomTap || hero.getBoundingClientRect();
       release();
       if (purred || held) return;
-      const rect = hero.getBoundingClientRect();
       const y = (e.clientY - rect.top) / rect.height, x = (e.clientX - rect.left) / rect.width;
       const [part, line, mood, effect] = y < .22 ? ['ears','My ears hear you!','wave','bell'] :
         y < .54 && x > .26 && x < .65 ? ['nose','My nose! Ah… ah… achoo!','sneeze','sneeze'] :
@@ -239,7 +238,12 @@
       learn(part, 'seen'); react(mood,'💛',effect); say(line);
       if (part === 'cheeks' || part === 'nose') {
         closeup?.cancel();
-        closeup = glimpse(hero,[{scale:1},{scale:1.27,offset:.28},{scale:1.27,offset:.68},{scale:1}],1550);
+        // Enlarge the hit target along with the drawing. Remember where the child
+        // touched before skipping the zoom, not where that feature lands afterwards.
+        const zoom = [{scale:1},{scale:1.27,offset:.28},{scale:1.27,offset:.68},{scale:1}];
+        closeup = glimpse(hero,zoom.map(frame => ({...frame,transformOrigin:'bottom center'})),1550,event => {
+          if (event.target === hero && pointer == null) zoomTap = hero.getBoundingClientRect();
+        });
       }
     };
     hero.onclick = e => { if (!e.detail) { say('Meow!'); react('happy','💕','cat'); } };
@@ -480,10 +484,10 @@
     save(); page = 0;
   }
   // Arrival and close-ups never own the room: any touch skips and still plays.
-  function glimpse(el, frames, duration) {
+  function glimpse(el, frames, duration, beforeSkip) {
     if (!profile().motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const animation = el.animate(frames,{duration,easing:'ease-in-out'});
-    const skip = () => animation.cancel();
+    const skip = event => { beforeSkip?.(event); animation.cancel(); };
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     screen.addEventListener('pointerdown',skip,true);
     reduced.addEventListener('change',skip);

@@ -33,14 +33,19 @@
 .living-pass-visitor{background:linear-gradient(155deg,#fffbfe 20%,#e6ddff);border-color:#b6a2d9;box-shadow:0 .45vh #8d74ad,0 .85vh 1.2vh #72412636}
 .living-pass-bit{position:absolute;z-index:3;width:max(28px,8vh);aspect-ratio:1;translate:-50% -50%;pointer-events:none;filter:drop-shadow(0 .35vh .3vh #7346303b)}
 @media(prefers-reduced-motion:no-preference){
-  body:not(.quiet) .hero,.room .sidekick{transition:translate .63s ease-in-out,scale .19s ease-in-out}
-  .hero.living-walk,.room .sidekick.living-walk{transition-duration:.63s}
-  body:not(.quiet) .hero.living-follow{transition-duration:.28s}
+  /* Use the same easing for travel and depth so paws stay on the floor on the way home too. */
+  body:not(.quiet) .hero{transition:translate .63s ease-in-out,scale .63s ease-in-out}
+  /* Keep press feedback separate from the depth scale, including on the return trip. */
+  body:not(.quiet) .room .sidekick{transition:translate .63s ease-in-out,scale .63s ease-in-out,transform .19s ease-in-out}
+  body:not(.quiet) .room .sidekick:active:not(.living-walk){scale:none;transform:scale(.92)}
+  body:not(.quiet) .hero.living-follow{transition-duration:.315s;transition-timing-function:ease-out}
   .living-bit.living-butterfly{left:43%;top:34%;width:14%;height:14%;font-size:6vh;animation:living-flutter 4.3s ease-in-out both}
   .living-butterfly svg{animation:living-wings .28s ease-in-out infinite alternate}
-  body:not(.quiet) .hero .mochi-gaze{transform:translate(calc(var(--look-x,0)*8px),calc(var(--look-y,0)*6px));transition:transform .22s ease-out}
+  body:not(.quiet) .hero .mochi-gaze{transform:translate(calc(var(--look-x,0)*8px),calc(var(--look-y,0)*6px));transition:transform .095s ease-out}
   body:not(.quiet) .hero .mochi-gaze.mirrored{transform:translate(calc(var(--look-x,0)*-8px),calc(var(--look-y,0)*6px))}
-  body:not(.quiet) .hero .mochi-head{transform-origin:200px 260px;rotate:calc(var(--look-x,0)*3deg);transition:rotate .35s ease-out}
+  /* Eyes acquire the target before the muzzle and then the whole head follow. */
+  body:not(.quiet) .hero .kitten-face{transform:translate(calc(var(--look-x,0)*10px),calc(var(--look-y,0)*8px));transition:transform .23s ease-out}
+  body:not(.quiet) .hero .mochi-head{transform-origin:200px 260px;rotate:calc(var(--look-x,0)*4deg);translate:0 calc(var(--look-y,0)*6px);transition:rotate .36s ease-out,translate .32s ease-out}
   .hero.living-hiding>svg{animation:living-peek 3s ease-in-out .7s 3}
   .living-bit{animation:living-rise 1.5s ease-out both}
   .living-invite{animation:living-arrive .37s ease-out}

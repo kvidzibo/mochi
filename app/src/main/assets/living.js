@@ -142,7 +142,10 @@
       if (ms) endAction = after(() => action(null),ms);
     }
     function home(el) {
-      if (el === hero && el.classList.contains('living-walk')) action('walk',630);
+      if (el === hero && el.classList.contains('living-walk')) {
+        faceTravel(el.offsetLeft + el.offsetWidth/2);
+        action('walk',630);
+      }
       el?.classList.remove('living-walk','living-hiding');
       for (const key of ['--walk-x','--walk-y','--walk-scale','--peek']) el?.style.removeProperty(key);
     }
@@ -214,8 +217,17 @@
       return roomSpace(w,h,ignore)([x,y]);
     }
     const point = ([x,y]) => [x*screen.clientWidth,y*screen.clientHeight];
+    // Measure from the moving kitten, not the centre of the room. A reversal can happen mid-stride.
+    function faceTravel(x) {
+      const b = hero.getBoundingClientRect();
+      const dx = x - b.left - b.width/2;
+      hero.style.setProperty('--travel', Math.max(-1, Math.min(1, dx/(b.width*.32))).toFixed(2));
+    }
     function walk(el, [x,y], scale = 1, gait = 'walk') {
-      if (el === hero) action(gait,gait === 'jump' ? 800 : el.classList.contains('living-follow') ? 340 : 630);
+      if (el === hero) {
+        faceTravel(x);
+        action(gait,gait === 'jump' ? 800 : el.classList.contains('living-follow') ? 315 : 630);
+      }
       el.style.setProperty('--walk-x', (x-el.offsetLeft-el.offsetWidth/2)+'px');
       el.style.setProperty('--walk-y', (y-el.offsetTop-el.offsetHeight/2)+'px');
       el.style.setProperty('--walk-scale', scale);
@@ -282,11 +294,17 @@
     function approach(fast) {
       const target = nearest(chase.spots,chase.at);
       if (!target) return;
+      if (fast) chase.fast = performance.now();
+      const gait = fast ? 'run' : 'walk';
+      if (target === chase.target) {
+        // Change cadence for the remaining steps, without restarting the arrival timer.
+        if (['walk','run'].includes(hero.dataset.action)) hero.dataset.action = gait;
+        return;
+      }
       if (!chase.target) { play('chase'); pose('curious'); }
       chase.target = target;
       hero.classList.add('living-follow');
-      if (fast) chase.fast = performance.now();
-      walk(hero,target,chaseScale,fast ? 'run' : 'walk');
+      walk(hero,target,chaseScale,gait);
     }
     function sniffSoon() {
       sniffWait?.();

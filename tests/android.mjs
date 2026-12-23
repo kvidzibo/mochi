@@ -136,17 +136,21 @@ try {
       await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
       await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       await wait(450);
-      return js(`[getComputedStyle(document.querySelector('.hero .mochi-head')).rotate,
-        getComputedStyle(document.querySelector('.hero .mochi-gaze')).transform]`);
+      return js(`['.mochi-head','.mochi-gaze','.kitten-face','.mochi-pupil'].map((selector,i)=>{
+        const style=getComputedStyle(document.querySelector('.hero '+selector));
+        return i ? style.transform : style.rotate;
+      })`);
     };
+    const still = ['none','none','none','none'];
     await js('memory.profile().motion=false'); await press('More toys');
-    assert.deepEqual(await following(),['none','none']);
+    assert.deepEqual(await following(),still);
     assert.equal(await js('document.querySelectorAll(".visitor animateTransform").length'),0);
     await js('memory.profile().motion=true'); await press('More toys'); await press('More toys');
     await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-    assert.deepEqual(await following(),['none','none']);
+    assert.deepEqual(await following(),still);
     assert.equal(await js('document.querySelectorAll(".visitor animateTransform").length'),0);
     await call('Emulation.setEmulatedMedia',{features:[]});
+    assert.ok((await following()).every(v=>v!=='none'));
     // A pre-0.6 three-slot room stays intact until the child rearranges it.
     await js('memory.profile().furnishings={bedroom:[1,0,0]}');
     await press('Magic and adventures'); await press('Make and remember');
