@@ -87,7 +87,7 @@
     const still = () => !p.motion || motion.matches;
     const fingers = new Set(), steps = new Set();
     let touched = performance.now(), moved = 0, nextBeat, relax;
-    let extra, hiding, prop, carried, posing, courier, beat = 0, lastIdle, stroll = 0, hideSpot = 0, throwCount = 0, hugTurn = 0;
+    let extra, hiding, prop, propButton, carried, posing, courier, beat = 0, lastIdle, stroll = 0, hideSpot = 0, throwCount = 0, hugTurn = 0;
     let quietTurn = 0, legacyBeat = 0, duet, choice, waiting, trail;
     const palPictures = new Map(), acting = new Map();
     const quiet = style ? BUDDY_QUIET : QUIET;
@@ -161,6 +161,7 @@
       if (hiding) hero.setAttribute('aria-label','Mochi');
       hiding = false;
       prop?.classList.remove('living-foreground'); prop = null;
+      if (propButton) { propButton.hidden = false; propButton = null; }
     }
     function schedule(ms) {
       nextBeat?.();
@@ -597,13 +598,15 @@
       const furniture = [...screen.querySelectorAll('.furnishing')].filter(el => el.firstElementChild);
       const anchors = furniture.map(el => {
         const b = el.getBoundingClientRect();
-        return [b.x+b.width*.5,b.y+b.height*.5,el];
+        const marker = screen.querySelector(`.prop-play[aria-controls="${el.id}"]`);
+        return [b.x+b.width*.5,b.y+b.height*.5,el,marker];
       });
       const room = corners[p.room] || [];
       anchors.push(...room.map(([x,y]) => point([p.room === 'bedroom' && p.bedroom?.flip ? 1-x : x,y])));
       const w = hero.offsetWidth*peekScale, h = hero.offsetHeight*peekScale;
       // Only the area above the furniture is exposed. Validate that tap target, not the hidden body.
-      return anchors.filter(([x,y]) => openAt(x,y-h*.25,w,h*.5,[hero,extra]));
+      // The chosen piece lends its own tap area to Mochi until the peek ends.
+      return anchors.filter(([x,y,,marker]) => openAt(x,y-h*.25,w,h*.5,[hero,extra,marker]));
     }
     function seek() {
       if (!hidePlaces().length || !cue('Play peekaboo with Mochi',art('search'),hide)) return idle();
@@ -616,7 +619,9 @@
       const available = hidePlaces();
       if (!available.length) { if (focused) hero.focus({preventScroll:true}); return idle(); }
       const cover = available[hideSpot++%available.length];
-      const [x,y,el] = cover;
+      const [x,y,el,marker] = cover;
+      propButton = marker;
+      if (propButton) propButton.hidden = true;
       prop = el; prop?.classList.add('living-foreground');
       hiding = true; play('peekaboo'); pose('curious');
       hero.setAttribute('aria-label','Find Mochi');

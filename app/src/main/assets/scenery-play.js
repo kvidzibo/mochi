@@ -354,6 +354,8 @@
         });
       piece.hit.dataset.prop = item;
       piece.hit.dataset.propSlot = i;
+      piece.el.id = 'room-prop-'+i;
+      piece.hit.setAttribute('aria-controls',piece.el.id);
       if (item === 'lamp') piece.hit.setAttribute('aria-pressed','false');
     }
 

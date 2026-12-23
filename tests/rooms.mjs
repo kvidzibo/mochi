@@ -5,8 +5,9 @@ import {setTimeout as wait} from 'node:timers/promises';
 export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   const profile = key => js(`memory.profile().${key}`);
   const has = selector => js(`!!document.querySelector(${JSON.stringify(selector)})`);
-  const waitFor = async selector => {
-    for (let i=0;i<100;i++) { if (await has(selector)) return; await wait(100); }
+  const touch = (type,touchPoints=[]) => call('Input.dispatchTouchEvent',{type,touchPoints});
+  const waitFor = async (selector,attempts=100) => {
+    for (let i=0;i<attempts;i++) { if (await has(selector)) return; await wait(100); }
     assert.fail('Waiting for '+selector);
   };
   if (restart) {
@@ -40,9 +41,25 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
     assert.equal(await js('document.querySelectorAll(".sidekick animateTransform").length'),0);
     await call('Emulation.setEmulatedMedia',{features:[]});
     console.log('Cold restart, checkpoints, rescue, preferences, profile isolation and quiet rhythm game OK');
+
+    // A placed sofa is a hiding spot, even with its own tap target.
+    await js(`Object.assign(memory.profile(),{room:'hospital',motion:false,companion:'',
+      furnishings:{hospital:{spots:['sofa']}}})`);
+    await press('World map'); await press('Hospital');
+    await waitFor('[aria-label="Play peekaboo with Mochi"]',500);
+    await press('Play peekaboo with Mochi');
+    assert.ok(await has('.furnishing.living-foreground'));
+    assert.ok(await has('.prop-play[hidden]'));
+    const ears = await js(`(()=>{const b=document.querySelector('.hero').getBoundingClientRect();
+      return {x:b.left+b.width/2, y:b.top+b.height*.18};})()`);
+    await screen('sofa-peek');
+    await touch('touchStart',[ears]); await wait(60); await touch('touchEnd');
+    await waitFor('[aria-label="Hide again"]');
+    await tap('.prop-play:not([hidden])');
+    assert.ok(await has('.prop-action[data-prop="sofa"]'));
+    console.log('Furniture peekaboo and restored prop touch OK');
     return;
   }
-  const touch = (type,touchPoints=[]) => call('Input.dispatchTouchEvent',{type,touchPoints});
   const points = selector => js(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}),(el,id)=>{
     const {x,y,width,height}=el.getBoundingClientRect(); return {id,x:x+width/2,y:y+height/2};
   })`);
