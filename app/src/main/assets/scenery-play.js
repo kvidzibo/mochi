@@ -366,7 +366,10 @@
       const w = layer.clientWidth, h = layer.clientHeight;
       const size = Math.max(44,Math.min(48,h*.098));
       const occupied = [...screen.querySelectorAll('button:not(.prop-play)')].flatMap(el => {
-        const box = relative(el.getBoundingClientRect());
+        // Reserve the actors' home spots, not their animated positions. Otherwise
+        // peekaboo displaces the hidden marker and it jumps on the very next tap.
+        const box = el.matches('.hero,.sidekick') ? [el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight] :
+          relative(el.getBoundingClientRect());
         return box[2] && box[3] && getComputedStyle(el).visibility === 'visible' ? [box] : [];
       });
       const gap = 2, edge = size/2+gap;
