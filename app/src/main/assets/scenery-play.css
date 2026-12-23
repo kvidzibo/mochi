@@ -55,3 +55,58 @@
 .scenery-drag svg{width:100%;height:100%;display:block}
 @media(max-aspect-ratio:8/5){.scenery-tools button{padding:1vh}}
 @media(max-aspect-ratio:1/1){.scenery-pad,.room .scenery-furniture{height:var(--piece)}.scenery-tools{gap:1vw;padding-inline:1vw}.scenery-tools button{width:11vw;height:11vw;padding:.7vh}}
+
+/* The transparent hit area is larger than the mark. A miniature replaces the
+   sparkle when an existing toy or control is covering the furniture itself. */
+.scenery-play .prop-play{position:absolute;translate:-50% -50%;border-radius:42%;pointer-events:auto;touch-action:manipulation;transition:none;scale:none}
+.room:has(.search[aria-pressed=true]) .prop-play{display:none}
+.prop-token,.prop-glint{position:absolute;pointer-events:none}
+.prop-token{inset:13%;padding:11%;border:2px solid #fffdf1;border-radius:42%;background:linear-gradient(#fff8d9,#ffdf9d);box-shadow:0 2px #b47b58,0 3px 5px #735e6344}
+.prop-glint{width:34%;height:34%;right:5%;top:4%;filter:drop-shadow(0 1px 2px #9b6a42aa)}
+.prop-glint svg,.prop-token svg{width:100%;height:100%;display:block}
+.prop-near .prop-token{display:none}
+.prop-near .prop-glint{width:40%;height:40%;right:4%;top:4%}
+.prop-play:is(:active,:focus-visible,.prop-ready,[aria-pressed=true]) .prop-token{background:#c4f0cf}
+.prop-play:is(:active,:focus-visible,.prop-ready,[aria-pressed=true]) .prop-glint{filter:drop-shadow(0 0 4px #fff587);scale:1.17}
+.prop-ready .prop-glint{background:#d0f2cc;border-radius:50%}
+.room .scenery-furniture:is(.prop-lit,.prop-lit-pair){filter:drop-shadow(0 0 1.3vh #ffe16f)}
+.room .scenery-furniture:is(.prop-lit,.prop-lit-pair)::before{content:'';position:absolute;inset:38% -30% -16%;background:radial-gradient(ellipse,#fff0a9bd 8%,#ffdc7b66 46%,transparent 70%);z-index:-1}
+.room .scenery-furniture.prop-performing:not(.living-foreground){visibility:hidden}
+.prop-action,.prop-sprite{position:absolute;pointer-events:none}
+.prop-action{z-index:2;filter:drop-shadow(0 .3vh .23vh #754d3138)}
+.prop-sprite>svg{display:block;width:100%;height:100%}
+.prop-glow{background:radial-gradient(ellipse,#fff2b1d9 12%,#ffd86b81 45%,transparent 70%);filter:blur(2px)}
+.prop-basket-front{clip-path:polygon(10% 48%,90% 48%,81% 91%,19% 91%)}
+.prop-tent-flap{clip-path:polygon(16% 78%,32% 47%,26% 67%,20% 85%,51% 85%,38% 47%,37% 39%,53% 78%,78% 85%,16% 89%)}
+.prop-sofa-arms{clip-path:polygon(0 37%,24% 37%,24% 87%,76% 87%,76% 37%,100% 37%,100% 100%,0 100%)}
+.prop-mirror{scale:-1 1}
+.prop-channel{border-radius:19%;background:repeating-linear-gradient(0deg,#9cdfe91a 0 2px,#dae7f12b 2px 4px),linear-gradient(145deg,#d8ffd7,#75c4de);box-shadow:inset 0 0 .65vh #4a708f90}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.quiet) .prop-arrive{animation:prop-arrive .44s ease-out both}
+  body:not(.quiet) .prop-bounce-toy:not(.prop-arrive){animation:prop-bounce-toy .55s ease-out both}
+  body:not(.quiet) .prop-bounce-toy.prop-arrive{animation:prop-arrive .39s ease-out both,prop-bounce-toy .5s .39s ease-out}
+  body:not(.quiet) .prop-note{animation:prop-note 1.48s ease-out both}
+  body:not(.quiet) .prop-note-high{animation-delay:.19s}
+  body:not(.quiet) .prop-roll{animation:prop-roll 1.24s .41s ease-in-out both}
+  body:not(.quiet) .prop-float{animation:prop-float 1.22s .42s ease-in-out both}
+  body:not(.quiet) .prop-tap-cushion,body:not(.quiet) .prop-squeeze{transform-origin:50% 82%;animation:prop-squeeze .55s ease-out both}
+  body:not(.quiet) .prop-tap-cushion{animation-delay:.27s}
+  body:not(.quiet) .prop-robot-step{transform-origin:50% 85%;animation:prop-robot-step .9s ease-in-out both}
+  body:not(.quiet) .prop-flutter{animation:prop-flutter .86s ease-in-out both}
+  body:not(.quiet) .prop-fold{animation:prop-fold .26s .32s ease-out both}
+  body:not(.quiet) .prop-tv-guest.prop-arrive{animation:prop-switch .54s ease-out both}
+  body:not(.quiet) .prop-sway{transform-origin:50% 90%;animation:prop-robot-step .64s ease-in-out both}
+  body:not(.quiet) .prop-drop,body:not(.quiet) .prop-drip{animation:prop-drop .74s ease-in both}
+  body:not(.quiet) .prop-perch:not(.prop-arrive){animation:prop-flutter .9s ease-in-out both}
+}
+@keyframes prop-arrive{0%{transform:translate(var(--prop-from-x),var(--prop-from-y)) scale(1.12);opacity:.35}64%{transform:translate(calc(var(--prop-from-x)*.22),calc(var(--prop-from-y)*.22 - 2.5vh)) rotate(-12deg);opacity:1}100%{transform:none}}
+@keyframes prop-bounce-toy{0%,100%{transform:none}40%{transform:translateY(-51%) rotate(15deg)}72%{transform:translateY(5%) scale(1.09,.92)}}
+@keyframes prop-note{0%{transform:translateY(35%) scale(.6);opacity:0}31%,79%{opacity:1}100%{transform:translateY(-34%) rotate(12deg);opacity:0}}
+@keyframes prop-roll{0%,100%{transform:none}48%,62%{transform:translateX(calc(35% * var(--prop-dir))) rotate(-2deg)}}
+@keyframes prop-float{0%,100%{transform:none}38%,66%{transform:translate(calc(16% * var(--prop-dir)),-57%) rotate(-8deg)}}
+@keyframes prop-squeeze{0%,100%{transform:none}35%{transform:scale(1.08,.85)}69%{transform:scale(.97,1.05)}}
+@keyframes prop-robot-step{0%,100%{transform:none}25%{transform:rotate(-9deg)}50%{transform:translateY(-9%) rotate(8deg)}78%{transform:rotate(-5deg)}}
+@keyframes prop-flutter{0%,100%{transform:none}25%{transform:translate(17%,-39%) rotate(17deg) scaleX(.7)}54%{transform:translate(-13%,-27%) rotate(-10deg) scaleX(1.04)}74%{transform:translate(0,-12%) scaleX(.8)}}
+@keyframes prop-fold{from{transform:translateY(25%) scaleY(.5);opacity:.45}to{transform:none;opacity:1}}
+@keyframes prop-switch{0%,50%{opacity:0;scale:.14 0}64%{opacity:1;scale:1 .2}100%{scale:1}}
+@keyframes prop-drop{0%{transform:translateY(-75%) rotate(12deg);opacity:0}25%{opacity:1}75%{transform:translateY(10%) rotate(-6deg)}100%{transform:none}}

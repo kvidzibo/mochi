@@ -108,6 +108,10 @@
     wood: [[320,226,.13,0,'triangle',.059,.005],[675,565,.065,0,'sine',.025,.004]],
     fabric: [[1050,420,.26,0,'noise',.043,.075],[390,330,.22,.08,'sine',.018,.045]],
     leaves: [[1800,3300,.18,0,'noise',.035,.045],[2400,980,.26,.12,'noise',.029,.055]],
+    paper: [[3200,1550,.085,0,'noise',.038,.009],[2700,980,.19,.064,'noise',.03,.024]],
+    metal: [[880,868,.31,0,'sine',.042,.004],[2156,2130,.15,0,'sine',.013,.003]],
+    glass: [[1318,1318,.55,0,'sine',.028,.005],[1976,1976,.3,.015,'sine',.013,.005]],
+    rubber: [[178,390,.19,0,'triangle',.048,.01,116],[245,420,.105,.215,'sine',.024,.009,180]],
     pop: [[350,790,.11]], bell: [[784,784,.38],[1175,1175,.42,.05]],
     drum: [[360,164,.23,0,'sine',.085,.005,200],[1700,850,.07,0,'noise',.06,.004]],
     bassDrum: [[265,92,.34,0,'triangle',.076,.005,120],[670,230,.09,0,'noise',.04,.007]],
@@ -134,6 +138,9 @@
     monkey: [[570,350,.16,0,'sine',.05,.025,820],[605,390,.16,.2,'sine',.05,.025,865],[590,1110,.29,.4,'triangle',.04,.04,1360]]
   };
   function sound(effect) { play(Object.hasOwn(tones, effect) ? tones[effect] : tones.pop); }
+  function material(kind) {
+    sound(kind === 'soft' ? 'fabric' : kind === 'leaf' ? 'leaves' : kind);
+  }
   function note(index, duration = .4) {
     const steps = [0,2,4,5,7,9,11];
     const f = 261.63 * 2 ** (Math.floor(index / 7) + steps[index % 7] / 12);
@@ -169,7 +176,32 @@
     tune = ['sleepy','calm','love'].includes(name) ? 'soft' :
       ['laugh','dance','silly','proud'].includes(name) ? 'bounce' : 'hello';
   }
+  // A child's gesture plays a short call. If room music is on, a quieter,
+  // harmonised answer follows the last call, leaving space for spoken hints.
+  const calls = {
+    play:[523,659,784], rest:[392,330,262], travel:[392,523,587,784],
+    nature:[784,659,880], party:[523,784,880,1046], duet:[523,392,523,659]
+  };
+  function accent(kind) {
+    const notes = calls[kind];
+    const beat = kind === 'rest' ? .28 : .13;
+    play(notes.map((f,i)=>[f,f,.38,beat*i,'sine',.034,.025]),false,kind);
+    if (!room || !profile().ambience || !profile().effects) return;
+    tune = kind;
+    clearTimeout(nextPhrase);
+    schedule(1850);
+  }
   function melody() {
+    if (calls[tune]) {
+      const notes = calls[tune], calm = weather === 1 || tune === 'rest';
+      const beat = calm ? .72 : tune === 'party' ? .24 : weather === 2 ? .48 : .36;
+      tune = null;
+      return notes.flatMap((f,i) => {
+        const pitch = calm ? f/2 : f;
+        return [[pitch,pitch,beat*1.6,beat*i,'sine',.019,.06],
+          [pitch*.75,pitch*.75,beat,beat*(i+.5),'triangle',.009,.05]];
+      });
+    }
     const soft = weather === 1 || tune === 'soft', lively = !soft && tune === 'bounce';
     const notes = soft ? [392,330,262] : lively ? [523,659,784,659,880] : [392,523,587,523];
     const beat = soft ? .79 : lively ? .28 : .45;
@@ -264,5 +296,5 @@
       ambience.clear();
     } else unlock();
   }
-  window.sounds = {sound, note, say, recording, pause, stop, environment, mood};
+  window.sounds = {sound, material, accent, note, say, recording, pause, stop, environment, mood};
 })();

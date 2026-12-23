@@ -1,7 +1,7 @@
 // Mochi's life between taps: watching, playing, inviting, hiding and noticing small surprises.
 // Everything here is silent until a child responds, and every beat gives way to real play.
 (() => {
-  const QUIET = 6000;
+  const QUIET = 6000, BUDDY_QUIET = 4500;
   const beats = ['invite','roam','idle','seek','surprise','roam','idle'];
   const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -45,16 +45,54 @@
   const moments = {fetch:'ball',peekaboo:'search',gift:'box'};
   const picture = name => toyArt(name) || art(name);
 
+  // Shared rules, with a different prop, gesture and voice for each friend.
+  // Rule, invitation, art, motion, material, opening line.
+  const styles = {
+    Pip:    ['echo','Hop along','carrot','hop','rubber','Hop, hop! Copy the little beat.',[1,0,1]],
+    Bruno:  ['pass','Share a teddy','teddy bear','cuddle','soft','I brought my teddy. Who shall we cuddle?'],
+    Mimi:   ['pass','Roll with Mimi','ball','scoot','rubber','A teeny roll! Who shall catch it?'],
+    Dodo:   ['pass','Float a duckling','duck','waddle','water','Quack! Float the duckling to a friend.'],
+    Nala:   ['echo','Sway with Nala','bell','sway','metal','Ding, dong! Sway along with me.',[0,1,0]],
+    Ziggy:  ['echo','Trot with Ziggy','train','trot','wood','Clip, clop! Copy my hoofbeats.',[0,0,1]],
+    Coco:   ['echo','Clap with Coco','drum','trot','wood','Clap, clap! Your paws can play, too.',[1,1,0]],
+    Luna:   ['lights','Find moon glimmers','moon','glide','glass','Hoo! Can you find the next glow?'],
+    Bobo:   ['pass','Play puppy catch','frisbee','hop','rubber','Woof! Who gets the next catch?'],
+    Tilly:  ['pass','Share a flower','tulip','cuddle','leaf','Let’s pass our flower, nice and easy.'],
+    Ruby:   ['lights','Follow fox flickers','leaf','scoot','leaf','Follow the little fox trail!'],
+    Poppy:  ['pass','Slide a snowball','snowflake','waddle','soft','Wheee! Slide it to a friend.'],
+    Dragon: ['lights','Catch dragon sparks','star','glide','glass','A little spark! Where will it go?']
+  };
+  // Animate the picture, not the touch target. The visitor keeps its peek position.
+  const gestures = {
+    hop:    [600, {translate:'0 -21%', scale:'1.02 1.09'}, {translate:'0 0', scale:'1.12 .87'}],
+    cuddle: [960, {scale:'1.08 .93', rotate:'-7deg'}, {scale:'1.08 .93', rotate:'4deg'}],
+    scoot:  [480, {translate:'12% -5%', rotate:'10deg'}, {translate:'-5% 0', rotate:'-7deg'}],
+    waddle: [660, {translate:'-8% -3%', rotate:'-12deg'}, {translate:'8% -4%', rotate:'12deg'}],
+    sway:   [850, {rotate:'-10deg'}, {rotate:'10deg'}],
+    trot:   [550, {translate:'-4% -12%', rotate:'-9deg'}, {translate:'5% -13%', rotate:'7deg'}],
+    glide:  [880, {translate:'-3% -15%', rotate:'-8deg'}, {translate:'5% -10%', rotate:'5deg'}]
+  };
+
   window.livingRoom = function livingRoom({screen,hero,button,after,cleanup,react,say,sound,busy,useToy}) {
     const p = memory.profile();
     if (p.places?.includes(p.room)) return;
     const buddy = screen.querySelector('.sidekick');
     const friend = buddy && (p.companion || 'Dragon');
+    const style = Object.hasOwn(styles,friend) && styles[friend];
+    const localName = places.find(place => place.id === p.room)?.friend;
+    const visitor = screen.querySelector('.visitor') || [...screen.querySelectorAll('.toy:not([data-item])')]
+      .find(el => el.getAttribute('aria-label') === localName);
+    const palActors = [[buddy,friend],[visitor,localName]].filter(([el,name]) => el && Object.hasOwn(styles,name));
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const still = () => !p.motion || motion.matches;
     const fingers = new Set(), steps = new Set();
     let touched = performance.now(), moved = 0, nextBeat, relax;
     let extra, hiding, prop, carried, posing, courier, beat = 0, lastIdle, stroll = 0, hideSpot = 0, throwCount = 0, hugTurn = 0;
+    let quietTurn = 0, legacyBeat = 0, duet, choice, waiting, trail;
+    const palPictures = new Map(), acting = new Map();
+    const quiet = style ? BUDDY_QUIET : QUIET;
+    const encore = roomEncore({screen,hero,buddy,button,after,cleanup,react,say,sound,busy});
+    const encoreTouch = event => encore.active() || event.target.closest?.('.encore-play');
     const jobs = (fn, ms) => {
       const stop = after(() => { steps.delete(stop); fn(); }, ms);
       steps.add(stop);
@@ -81,10 +119,10 @@
       if (carried && courier === hero) hero.append(carried);
     }
     function play(name) { hero.dataset.play = hero.dataset.living = name; }
-    function float(symbol) {
+    function float(symbol, actor = hero) {
       if (!symbol) return;
       const bit = document.createElement('span');
-      const box = hero.getBoundingClientRect();
+      const box = actor.getBoundingClientRect();
       bit.className = 'living-bit';
       bit.textContent = symbol;
       bit.setAttribute('aria-hidden','true');
@@ -108,14 +146,16 @@
     }
     function removeExtra(focus = true) {
       if (!extra) return;
-      const hadFocus = extra === document.activeElement;
+      const hadFocus = extra === document.activeElement || choice === document.activeElement;
       extra.remove(); extra = null;
+      choice?.remove(); choice = null;
       if (focus && hadFocus) hero.focus({preventScroll:true});
     }
     function clear(focus = true) {
       steps.forEach(cancel => cancel()); steps.clear();
       screen.querySelectorAll('.living-bit').forEach(el => el.remove());
       removeExtra(focus);
+      stopDuet();
       stopPose(); look();
       home(hero); home(buddy);
       if (hiding) hero.setAttribute('aria-label','Mochi');
@@ -127,22 +167,34 @@
       nextBeat = after(step, ms);
     }
     function step() {
-      const wait = touched + QUIET - performance.now();
-      if (busy() || fingers.size || extra || hiding || posing || screen.querySelector('.peek-game,.puppet-moment') ||
-          wait > 0) return schedule(Math.max(1000, wait));
-      ({idle,invite,surprise,seek,roam})[beats[beat++ % beats.length]]();
-      schedule(QUIET + Math.random()*1800);
+      const wait = touched + quiet - performance.now();
+      if (busy() || encore.active() || fingers.size || extra || duet || hiding || posing ||
+          screen.querySelector('.peek-game,.puppet-moment') || wait > 0) return schedule(Math.max(700, wait));
+      // Encore gets first refusal, without consuming the next regular beat.
+      // If it played, let the next due buddy or room beat have its full turn.
+      if (quietTurn++ % 4 === 0 && encore.start()) return schedule(quiet);
+      if (!style || beat++ % 3 !== 0 || !offerDuet()) {
+        ({idle,invite,surprise,seek,roam})[beats[legacyBeat++ % beats.length]]();
+      }
+      schedule(quiet + Math.random()*1200);
     }
 
     const overlaps = (a,b,gap = 5) => a[0] < b[2]+gap && a[2]+gap > b[0] && a[1] < b[3]+gap && a[3]+gap > b[1];
+    function controls(ignore) {
+      return [...screen.querySelectorAll('button,[role="button"]')].filter(el => !ignore.includes(el))
+        .map(el => el.getBoundingClientRect()).filter(b => b.width && b.height)
+        .map(b => [b.left,b.top,b.right,b.bottom]);
+    }
+    function roomSpace(w, h, ignore) {
+      const occupied = controls(ignore), right = screen.clientWidth-5, bottom = screen.clientHeight-5;
+      return ([x,y]) => {
+        const box = [x-w/2,y-h/2,x+w/2,y+h/2];
+        return box[0] >= 5 && box[1] >= 5 && box[2] <= right && box[3] <= bottom &&
+          !occupied.some(b => overlaps(box,b));
+      };
+    }
     function openAt(x, y, w, h, ignore = []) {
-      const box = [x-w/2,y-h/2,x+w/2,y+h/2];
-      if (box[0] < 5 || box[1] < 5 || box[2] > screen.clientWidth-5 || box[3] > screen.clientHeight-5) return false;
-      return ![...screen.querySelectorAll('button')].some(el => {
-        if (ignore.includes(el)) return false;
-        const b = el.getBoundingClientRect();
-        return b.width && b.height && overlaps(box,[b.left,b.top,b.right,b.bottom]);
-      });
+      return roomSpace(w,h,ignore)([x,y]);
     }
     const point = ([x,y]) => [x*screen.clientWidth,y*screen.clientHeight];
     function walk(el, [x,y], scale = 1) {
@@ -158,7 +210,7 @@
     const bubbles = [[.665,.35],[.335,.35],[.69,.41],[.29,.42],[.61,.55],[.39,.57],[.18,.33],[.83,.33],[.66,.235],[.34,.235]];
     function placeButton(options) {
       const size = Math.max(50,screen.clientHeight*.145);
-      const open = ([x,y]) => openAt(x,y,size,size,[extra]);
+      const open = roomSpace(size,size,[extra]);
       const preferred = options.map(point).find(open);
       if (preferred) return preferred;
       // Nearby gaps vary with the current toys, scenery controls and caption length.
@@ -168,6 +220,7 @@
           if (open(gap)) return gap;
         }
       }
+      return duetSpots(hero,[extra])[0];
     }
     function cue(label, icon, run, where = placeButton(bubbles)) {
       if (!where) return false;
@@ -186,6 +239,245 @@
       };
       return true;
     }
+    // Companion play is a guest in the room: no overlay, no intercepted actor taps,
+    // and every temporary control fits outside the existing buttons.
+    const center = el => {
+      const b = el.getBoundingClientRect();
+      return [b.left + b.width/2,b.top + b.height/2];
+    };
+    const chipSize = () => Math.max(50,screen.clientHeight*.145);
+    const distance = ([a,b],[c,d]) => Math.hypot(a-c,b-d);
+    function duetSpots(actor, ignore = []) {
+      const origin = center(actor), size = chipSize();
+      const spots = [...bubbles];
+      for (let y = .235; y <= .727; y += .07) {
+        for (let x = .09; x <= .92; x += .055) spots.push([x,y]);
+      }
+      const open = roomSpace(size,size,ignore);
+      // Leave room for the talking bubble to grow when the player joins.
+      return spots.map(point).filter(at => at[1]-size/2 >= screen.clientHeight*.19 && open(at))
+        .sort((a,b) => distance(a,origin)-distance(b,origin));
+    }
+    function putChip(el, point) {
+      [el.style.left,el.style.top] = point.map(n => n+'px');
+    }
+    const heroActor = [hero,'Mochi'];
+    const players = [...palActors,heroActor];
+    const actor = index => players[index%players.length];
+    const duoArt = ([el,name]) => el === hero ? pet('happy',p.outfit) : name === 'Dragon' ? dragonArt(p) : pal(name);
+    function gesture([el,name], mood = 'happy', move = styles[name]?.[3] || 'hop') {
+      if (el === hero) return pose(mood === 'happy' ? 'laugh' : mood, move === 'cuddle' ? lean : move === 'sway' ? sway : hop, 640);
+      let svg = el.querySelector('svg');
+      if (!svg) return;
+      acting.get(el)?.cancel();
+      if (name !== 'Dragon') {
+        const previous = palPictures.get(el);
+        const original = previous?.sprite === svg ? previous.original : svg;
+        const holder = document.createElement('template');
+        holder.innerHTML = pal(name, true, mood);
+        const sprite = holder.content.firstElementChild;
+        svg.replaceWith(sprite);
+        palPictures.set(el,{original,sprite});
+        svg = sprite;
+      }
+      if (still()) return;
+      const [duration,peak,settle] = gestures[move];
+      const base = {translate:'0 0',scale:'1',rotate:'0deg'};
+      acting.set(el, svg.animate([base,{...base,...peak},{...base,...settle},base],{duration,easing:'ease-in-out'}));
+    }
+    function stopDuet() {
+      waiting?.(); waiting = null;
+      trail?.remove(); trail = null;
+      for (const animation of acting.values()) animation.cancel();
+      acting.clear();
+      for (const {original,sprite} of palPictures.values()) {
+        if (still()) original.querySelectorAll('animateTransform').forEach(el => el.remove());
+        sprite.replaceWith(original);
+      }
+      palPictures.clear();
+      duet = null;
+    }
+    function duetWait(fn, ms) {
+      waiting?.();
+      waiting = after(() => {
+        waiting = null;
+        if (fingers.size) duetWait(fn,220);
+        else fn();
+      },ms);
+    }
+    function duetChip(el, label, icon, action) {
+      el.setAttribute('aria-label',label);
+      el.innerHTML = icon;
+      el.onclick = () => {
+        if (busy()) return clear();
+        touched = performance.now();
+        action();
+      };
+    }
+    function chooseChip() {
+      if (choice) return choice;
+      let at = duetSpots(extra)[0];
+      if (duet.kind === 'echo' && (!at || distance(at,center(extra)) > chipSize()*2.35)) {
+        // If that invitation was in a pocket, try placing both beats close together.
+        const slots = duetSpots(buddy,[extra]), size = chipSize();
+        for (const origin of slots) {
+          const neighbor = slots.find(point => {
+            const d = distance(point,origin);
+            return d < size*2.35 && !overlaps(
+              [origin[0],origin[1],origin[0]+size,origin[1]+size],
+              [point[0],point[1],point[0]+size,point[1]+size]);
+          });
+          if (neighbor) { putChip(extra,origin); at = neighbor; break; }
+        }
+      }
+      if (!at) return null;
+      choice = button(screen,'living-invite living-duet living-choice','','',() => {});
+      putChip(choice,at);
+      return choice;
+    }
+    function offerDuet() {
+      const [kind,label,item] = style, icon = picture(item);
+      const spot = duetSpots(buddy)[0];
+      if (!spot || !cue(label,icon,joinDuet,spot)) return false;
+      duet = {kind, icon, turn:0, holder:palActors[0], at:spot};
+      extra.classList.add('living-duet','living-duet-offer');
+      extra.dataset.duet = kind;
+      extra.classList.toggle('living-tail-right',spot[0] < center(buddy)[0]);
+      play('buddy-offer');
+      lookAt(buddy); pose('curious');
+      gesture(palActors[0]);
+      jobs(() => gesture(actor(1)),520);
+      duetWait(() => {
+        // No guilt or spoken reminder: the pals just finish their play on their own.
+        removeExtra();
+        if (kind === 'pass') sendObject(icon,palActors[0],actor(1));
+        gesture(actor(1));
+        gesture(palActors[0]);
+        float('💛',buddy);
+        duetWait(clear,1100);
+      },10500);
+      return true;
+    }
+    function joinDuet() {
+      waiting?.();
+      steps.forEach(cancel => cancel()); steps.clear();
+      extra.classList.remove('living-duet-offer');
+      play('buddy-'+duet.kind);
+      sounds.accent('duet');
+      say(style[5]);
+      if (duet.kind === 'echo') return echoPrompt();
+      if (duet.kind === 'lights') return lightPrompt();
+      passPrompt();
+    }
+    function nextDuet() { duetWait(() => finishDuet(false),14500); }
+    function finishDuet(joined = true) {
+      removeExtra();
+      gesture(heroActor,'happy',style[3]);
+      gesture(palActors[0],'happy');
+      if (palActors[1]) gesture(palActors[1],'happy');
+      float('💛',buddy);
+      if (joined) say('That was lovely together!');
+      duetWait(clear,1450);
+    }
+    function duetSound() {
+      sounds.material(style[4]);
+    }
+    function echoPrompt() {
+      const target = style[6][duet.turn];
+      const other = chooseChip();
+      const giveBeat = (chip,index) => {
+        const label = index ? 'Double beat' : 'Little beat';
+        chip.classList.toggle('living-answered',target === index);
+        duetChip(chip,label,`<span class="living-note note-${index}">${index ? '♫' : '♪'}</span>`,() => {
+          const turn = duet.turn;
+          sounds.material(style[4]);
+          sounds.note(index ? 4 : 0,.18);
+          if (index) jobs(() => sounds.note(7,.18),145);
+          gesture(heroActor,'happy',style[3]);
+          gesture(actor(turn),'happy');
+          lookAt(chip);
+          float(index ? '♫' : '♪',actor(turn)[0]);
+          if (index !== target) {
+            // Our friend copies this beat, too. The outline stays as an invitation, not a penalty.
+            say('A new beat! Now try the glowing one.');
+            return nextDuet();
+          }
+          if (++duet.turn === 3) return finishDuet();
+          say(duet.turn === 1 ? 'We played it together! Look for the next beat.' : 'One more little beat?');
+          echoPrompt();
+        });
+      };
+      giveBeat(extra,other ? 0 : target);
+      if (other) giveBeat(other,1);
+      gesture(actor(duet.turn),'surprised');
+      lookAt(other && target ? other : extra);
+      nextDuet();
+    }
+    function sendObject(icon, from, to) {
+      trail?.remove();
+      const [sx,sy] = center(from[0]), [tx,cy] = center(to[0]);
+      const ty = cy + to[0].getBoundingClientRect().height*.25;
+      const token = trail = document.createElement('span');
+      token.className = 'living-pass-bit';
+      token.setAttribute('aria-hidden','true');
+      token.innerHTML = icon;
+      token.style.left = tx+'px'; token.style.top = ty+'px';
+      screen.append(token);
+      if (!still()) {
+        const x = sx-tx, y = sy-ty, low = ['cuddle','waddle','scoot'].includes(style[3]);
+        token.animate([
+          {transform:`translate(${x}px,${y}px) scale(.72)`},
+          {transform:`translate(${x*.45}px,${y*.5 - (low ? 8 : 42)}px) rotate(${low ? 8 : 65}deg)`,offset:.55},
+          {transform:'none',offset:.83},{transform:'scale(.9)',opacity:.65}
+        ],{duration:800,easing:'ease-out'});
+      }
+      jobs(() => { token.remove(); if (trail === token) trail = null; },900);
+    }
+    function passPrompt() {
+      const other = chooseChip();
+      const recipients = [heroActor,...palActors].filter(a => a !== duet.holder);
+      const show = (chip,to) => {
+        const [el,name] = to;
+        chip.classList.toggle('living-pass-visitor',el === visitor);
+        const recipient = el === visitor && localName === friend ? `visiting ${name}` : name;
+        duetChip(chip,`Pass ${style[2]} to ${recipient}`,
+          `<span class="living-pass-face">${duoArt(to)}</span><span class="living-pass-toy">${duet.icon}</span>`,() => {
+          const from = duet.holder;
+          duet.holder = to;
+          duetSound();
+          gesture(from);
+          gesture(to,'surprised');
+          lookAt(to[0]);
+          sendObject(duet.icon,from,to);
+          if (++duet.turn === 3) return finishDuet();
+          say(`${name} caught it! Who’s next?`);
+          passPrompt();
+        });
+      };
+      show(extra,recipients[0]);
+      if (other && recipients[1]) show(other,recipients[1]);
+      if (other && !recipients[1]) { other.remove(); choice = null; }
+      nextDuet();
+    }
+    function lightPrompt() {
+      extra.classList.add('living-glimmer');
+      const guide = actor(duet.turn);
+      lookAt(extra);
+      duetChip(extra,`Follow ${friend}’s glow`,duet.icon,() => {
+        duetSound();
+        const next = actor(duet.turn + 1);
+        gesture(guide,'surprised');
+        gesture(next);
+        sendObject(duet.icon,[extra],next);
+        if (++duet.turn === 3) return finishDuet();
+        const spot = duetSpots(next[0]).find(at => distance(at,duet.at) > chipSize()*1.25);
+        if (spot) { duet.at = spot; putChip(extra,spot); }
+        say(duet.turn === 1 ? 'There it goes! Find the next glow.' : 'One more little glimmer!');
+        lightPrompt();
+      });
+      nextDuet();
+    }
+
     function perform(name, script) {
       play(name);
       let at = 0;
@@ -406,7 +698,7 @@
       whenFree(clear, 4600);
     }
     function afterHug() {
-      if (busy()) return;
+      if (busy() || encore.active()) return;
       clear(false);
       const moment = record();
       jobs(() => {
@@ -427,11 +719,12 @@
     const observer = el => el?.matches('.bubble,.room-camera,.room-photo,.camera,[data-living-photo]');
     // Ordinary controls keep their pointer listeners; only the temporary peek uses Mochi's tap.
     function down(event) {
+      touched = performance.now();
+      if (encoreTouch(event)) return;
       const control = event.target.closest?.('button');
       fingers.add(event.pointerId);
-      touched = performance.now();
       if (hiding && control === hero) { event.stopPropagation(); return; }
-      if (control && control !== extra && !observer(control)) {
+      if (control && control !== extra && control !== choice && !observer(control)) {
         if (control === hero || control === buddy) {
           // Don't snap a roaming button back out from under a finger. Its turn ends on release.
           if (!control.classList.contains('living-walk')) clear(false);
@@ -443,7 +736,7 @@
     function move(event) {
       const now = performance.now();
       if (event.buttons) touched = now;
-      if (now - moved < 45 || hiding) return;
+      if (now - moved < 45 || hiding || encoreTouch(event)) return;
       moved = now;
       look(event.clientX,event.clientY); rest();
     }
@@ -456,10 +749,11 @@
       }
     }
     function click(event) {
-      const control = event.target.closest?.('button');
       touched = performance.now();
+      if (encoreTouch(event)) return;
+      const control = event.target.closest?.('button');
       if (hiding && control === hero) { event.stopPropagation(); found(); }
-      else if (!event.detail && control && control !== extra && !observer(control)) clear(false);
+      else if (!event.detail && control && control !== extra && control !== choice && !observer(control)) clear(false);
     }
     function reset() { fingers.clear(); clear(); touched = performance.now(); }
     const listeners = {pointerdown:down,pointermove:move,click};
@@ -477,6 +771,6 @@
       buddy?.removeEventListener('click',afterHug);
       nextBeat?.(); relax?.(); clear(false);
     });
-    schedule(QUIET);
+    schedule(quiet);
   };
 })();

@@ -35,7 +35,7 @@ button svg{pointer-events:none;display:block;width:100%;height:100%}
 .hero:before,.toy:not(.ghost):before{content:'';display:block;position:absolute;bottom:-.4vh;left:8%;width:84%;height:9%;border-radius:50%;background:#8a422136;filter:blur(.35vh);z-index:-1}
 .hero>svg{filter:drop-shadow(0 .6vh .2vh #aa622c33)}
 .toy{position:absolute;width:min(20vh,15vw);height:min(20vh,15vw);font:normal min(15vh,11.5vw)/1 sans-serif;display:grid;place-items:center;z-index:2;touch-action:none;transform-origin:bottom center;filter:drop-shadow(0 .55vh .25vh #8d481f40)}
-.toy>svg{overflow:visible}.toy.ghost{pointer-events:none;z-index:20;transform:translate(-50%,-50%) scale(1.08)}
+.toy>svg{overflow:visible}.toy.ghost>svg{display:block;width:100%;height:100%}.toy.ghost{pointer-events:none;z-index:20;transform:translate(-50%,-50%) scale(1.08)}
 .toy:not(.ghost):after{pointer-events:none;content:'✦';position:absolute;right:0;top:-4%;font-size:4.5vh;line-height:1;color:#fffadd;text-shadow:0 0 .5vh #e8911a;animation:shine 3.6s infinite ease-in-out}
 .toy.spot0{left:5%;bottom:31%}.toy.spot1{right:65%;bottom:17%}.toy.spot2{left:65%;bottom:17%}.toy.spot3{right:5%;bottom:32%}
 .toy.spot1:after,.toy.spot3:after{animation-delay:-1.5s}

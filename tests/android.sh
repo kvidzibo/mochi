@@ -42,11 +42,17 @@ adb shell input swipe 500 0 500 200 180
 wait_for_bars true
 wait_for_bars false
 mkdir -p build/screens
-node tests/android.mjs "$port"
+node tests/android.mjs "$port" "$@"
 adb forward --remove "tcp:$port"
+if [[ ${1:-} == rooms ]]; then
+  # The extended run ends on arrival. Model leaving for Home before the
+  # cold start; the original smoke run still tests an immediate force-stop.
+  adb shell input keyevent KEYCODE_HOME
+  sleep 4
+fi
 adb shell am force-stop "$app"
 start
-node tests/android.mjs "$port" restart
+node tests/android.mjs "$port" "$@" restart
 adb forward --remove "tcp:$port"
 
 # Test persistent reveals in the app process, not just Android's transient swipe overlay.

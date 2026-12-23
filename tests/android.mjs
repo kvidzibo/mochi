@@ -70,7 +70,10 @@ try {
   await call('Runtime.enable');
   await until('!!document.querySelector("main.room, main.rest")');
   console.log('English offline TTS available:', await js('MochiVoice.available(false)'));
-  if (process.argv[3] === 'restart') {
+  if (process.argv[3] === 'rooms') {
+    const {rooms} = await import('./rooms.mjs');
+    await rooms({js,call,tap,press,screen,unlock},process.argv[4] === 'restart');
+  } else if (process.argv[3] === 'restart') {
     assert.equal(await state(),'rest');
     await unlock();
     await tap('header button:last-child');

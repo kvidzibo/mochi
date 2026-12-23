@@ -569,4 +569,259 @@
     begin(); restoreDesign(); redraw(); say(line);
   }
   window.wonderGame = id=>({name:stages[id][0],icon:toy(stages[id][1]),play:ctx=>play(ctx,id)});
+
+  // Real-room journeys are independent of the wand's prop sets and secret doors.
+  const journeys = {
+    station:['train',['mountains','garden'],[
+      ['Load the little train','suitcase','Click! Our suitcase is aboard.','wood'],
+      ['Ring the train bell','bell','Ding-ding! The little train is ready.','metal']]],
+    mountains:['sled',['garden','station'],[
+      ['Brush snow off the sled','snowflake','Swish! A clear run through the snow.','soft'],
+      ['Tuck a scarf on the sled','scarf','All snug. Down the hill we go!','soft']]],
+    garden:['basket',['station','mountains'],[
+      ['Water the garden stop','water','Drip, drop. Look at that flower grow!','water'],
+      ['Pack a flower for the train','sunflower','A sunny flower for the ride!','leaf']]],
+    farm:['tractor',['market'],[
+      ['Load the tractor basket','basket','The apples fit in our little trailer.','wood'],
+      ['Honk for the farm parade','cow','Beep-beep! Cow is waving us off.','rubber']]],
+    market:['basket',['farm'],[
+      ['Weigh the farm apples','apple','Down goes the scale. Just right!','wood'],
+      ['Pack the market basket','basket','A basket of treats to take to the farm.','paper']]],
+    beach:['whale',['ocean'],[
+      ['Call the whale ferry','shell','Whooo! Whale heard the shell.','water'],
+      ['Climb aboard the whale','ticket','Splash! Our whale ferry is ready.','paper']]],
+    ocean:['whale',['beach'],[
+      ['Find the whale’s bubbles','bubbles','Pop-pop! There’s our whale!','water'],
+      ['Light the way for the whale','star','The light shows the way back to the beach.','glass']]],
+    zoo:['monkey',['forest'],[
+      ['Help the little monkey','leaf','A soft leaf bridge for little monkey.','leaf'],
+      ['Offer little monkey a banana','banana','A snack, and a tiny monkey grin.','soft'],
+      ['Reunite the monkey family','monkey','There’s big monkey! Time for a cuddle.','soft']]],
+    forest:['owl',['zoo'],[
+      ['Help the little owl','leaf','Let’s lift the leaves gently. There’s little owl!','leaf'],
+      ['Make a soft owl nest','nest','Soft leaves make a warm nest.','soft'],
+      ['Reunite the owl family','owl','Big owl found us! They’re cozy together.','soft']]]
+  };
+  const signs = {
+    station:'train', mountains:'mountain', garden:'sunflower', farm:'tractor', market:'basket',
+    beach:'sandcastle', ocean:'coral', forest:'tree', zoo:'elephant'
+  };
+  const bundles={station:'suitcase',mountains:'scarf',garden:'sunflower',farm:'apple',market:'basket',beach:'shell',ocean:'star'};
+  const interiors = {
+    bedroom:['Peek in the blanket fort',fort,['#a86280','#f2aaad','#ffdfae'],[
+      ['Open the pillow nook','Fluff Teddy’s pillow','Read to Teddy','soft'],
+      ['Open the star lantern room','Uncover the lantern','Light the stars','glass'],
+      ['Open the midnight picnic','Open the picnic basket','Share the picnic','paper']]],
+    forest:['Peek inside the treehouse',toy('tree'),['#507d69','#91ba79','#ffdc9f'],[
+      ['Open Squirrel’s pantry','Find Squirrel’s snack','Feed Squirrel','wood'],
+      ['Open Owl’s lookout','Unfold the telescope','Look through the telescope','glass'],
+      ['Open Hedgehog’s nest','Find a soft leaf','Make a leaf bed','leaf']]],
+    beach:['Peek in the sandcastle',toy('sandcastle'),['#b97863','#f0a873','#ffdea0'],[
+      ['Open the crab gatehouse','Lift the shell latch','Open the crab gate','wood'],
+      ['Open the shell tower','Find the tower shell','Ring the shell','glass'],
+      ['Open the courtyard pool','Uncover the pool','Fill the pool','water']]],
+    ocean:['Peek inside whale city',toy('coral'),['#367b87','#69b7bb','#c5f1df'],[
+      ['Open the coral garden','Peek behind the coral','Call the fish','water'],
+      ['Open Oyster station','Find Oyster’s pearl','Open the oyster','glass'],
+      ['Open the jellyfish lookout','Uncover the lookout light','Light the lookout','glass']]]
+  };
+  const record = value=>value && typeof value === 'object' && !Array.isArray(value);
+  const count = (n,max)=>Number.isInteger(n) && n>=0 && n<=max ? n : 0;
+  const checkpoint = (p,key)=> record(p.roomJourneys) && Object.hasOwn(p.roomJourneys,key) ? p.roomJourneys[key] : undefined;
+  function saveCheckpoint(p,key,value) {
+    if (!record(p.roomJourneys)) p.roomJourneys={};
+    p.roomJourneys[key]=value;
+    memory.save();
+  }
+  const allowed = (p,id)=>!p.places?.includes(id);
+  const badge = picture=>`<span class="jr-badge" aria-hidden="true">${toy(picture)}</span>`;
+  const roomMark = (picture,extra)=>`<span class="jr-figure" aria-hidden="true">${picture}</span>${extra||''}`;
+  const starWink = svg('<path d="M50 6Q55 44 94 50Q55 56 50 94Q44 55 6 50Q44 44 50 6Z" fill="#fff3a6" stroke-width="4"/>');
+  const roomArrow = svg('<path d="M12 50H81M54 22L82 50L54 78" stroke="#765044" stroke-width="13"/>');
+
+  function motion(p,cleanup) {
+    const media=matchMedia('(prefers-reduced-motion: reduce)');
+    let animation;
+    const stop=()=>{animation?.cancel(); animation=null;};
+    media.addEventListener('change',stop);
+    cleanup(()=>{stop(); media.removeEventListener('change',stop);});
+    return (el,distance=0)=>{
+      stop();
+      if (!el || !p.motion || media.matches || document.hidden) return;
+      animation=el.animate([{transform:`translateX(${distance}%) rotate(-7deg)`},
+        {transform:'translateY(-13%) rotate(5deg)',offset:.53},{transform:'none'}],{duration:430,easing:'ease-out'});
+    };
+  }
+
+  window.journeyRoom = ctx=>{
+    const {screen,button,say,activity,playroom,cleanup}=ctx, p=memory.profile(), id=p.room;
+    const route=journeys[id], inside=interiors[id];
+    if ((!route && !inside) || !allowed(p,id)) return;
+    let carried=ctx.ride?.bundle || '';
+    const layer=document.createElement('div');
+    layer.className='jr-room'; screen.append(layer);
+    const live=()=>layer.isConnected && memory.profile()===p && p.room===id && allowed(p,id) && !ctx.busy?.();
+    const move=motion(p,cleanup);
+    const rescue=id==='zoo' || id==='forest';
+    const indoorKey=id+'Inside', positions=new Map();
+    const number=()=>count(checkpoint(p,id),route[2].length);
+    function add(cls,label,html,tap) {
+      const el=button(layer,'jr-piece '+cls,label,html,()=>{if (live()) tap(el);});
+      el.type='button'; return el;
+    }
+    function reunite(animal) {
+      const family=document.createElement('div');
+      family.className='jr-reunion'; family.setAttribute('aria-hidden','true');
+      family.innerHTML=toy(animal)+toy(animal)+toy('heart');
+      layer.append(family);
+      ctx.after(()=>family.remove(),2600);
+    }
+    function redraw(focus='') {
+      layer.replaceChildren();
+      if (route) {
+        const [vehicle,links,steps]=route;
+        const n=number(), ready=n===steps.length;
+        const [label,item,message,kind]=steps[ready?0:n];
+        const cargo=rescue ? (ready?vehicle:(n===0?'leaf':n===2?steps[1][1]:'')) : (carried || (n?steps[n-1][1]:''));
+        const cargoArt=cargo ? `<span class="jr-cargo${rescue&&n===0?' jr-cover':''}" aria-hidden="true">${toy(cargo)}</span>` : '';
+        add('jr-ride',ready ? (rescue?'Play the '+vehicle+' rescue again':'Play the '+vehicle+' stop again') : label,
+          roomMark(toy(vehicle),cargoArt+(ready ? badge('star') : n ? badge(item) : `<span class="jr-wink" aria-hidden="true">${starWink}</span>`)),el=>{
+            const focused=document.activeElement===el;
+            carried='';
+            saveCheckpoint(p,id,ready ? 1 : n+1);
+            const next=ready ? 1 : n+1;
+            redraw(focused ? '.jr-ride' : '');
+            move(layer.querySelector('.jr-ride .jr-figure'),!rescue&&next===steps.length ? -35 : 0);
+            sounds.material(kind);
+            if (next===steps.length) {
+              sounds.accent(rescue?'nature':'travel');
+              if (rescue) reunite(vehicle);
+            }
+            say(message);
+          });
+        const goal=links.find(to=>allowed(p,to));
+        ctx.rideGoal=ready && goal;
+        ctx.updateTrailSign?.();
+        if (ready && goal) {
+          const dest=places.find(place=>place.id===goal);
+          const label=(rescue?'Follow the trail to ':'Ride to ')+dest.name;
+          const sign=svg('<path d="M39 48H54V94H39Z" fill="#c98e64"/><path d="M7 12H69L94 35L69 61H7Q3 61 3 56V17Q3 12 7 12Z" fill="#ffe7a4" stroke-width="4"/>');
+          const link=add('jr-link',label,`<span class="jr-sign" aria-hidden="true">${sign}</span><span class="jr-landmark" aria-hidden="true">${toy(signs[goal])}</span><span class="jr-arrow" aria-hidden="true">${roomArrow}</span>`,()=>{
+            if (number()!==steps.length || !allowed(p,goal)) return;
+            ctx.travel(goal,rescue ? null : {vehicle:vehicle==='basket' ? (id==='market'?'tractor':'train') : vehicle,bundle:bundles[id]});
+          });
+          link.dataset.destination=goal;
+        }
+      }
+      if (inside) {
+        add('jr-entrance',inside[0],roomMark(inside[1],badge('door')),()=>{
+          activity({play:inner=>journeyInterior(inner,p,id,indoorKey)},playroom);
+        });
+      }
+      layout();
+      if (focus) layer.querySelector(focus)?.focus({preventScroll:true});
+    }
+    // Fit the little stage around the room's toys, speech, scenery targets and trail clue.
+    // Refit while resizing, and when the speech bubble changes size after a tap.
+    const candidates=[[67,29],[66,27],[86,22],[21,27],[89,29],[68,22],[13,30],[61,22],[22,20],
+      [76,19],[90,48],[12,44],[27,36],[68,46],[33,27],[15,20],[85,56],[8,46],[21,55],[77,49]];
+    function layout() {
+      if (!live()) return;
+      const taken=[...screen.querySelectorAll('button:not(.jr-piece)')]
+        .map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
+      const bounds=screen.getBoundingClientRect();
+      for (const el of layer.querySelectorAll('.jr-piece')) {
+        const w=el.offsetWidth, h=el.offsetHeight, previous=positions.get(el.className);
+        const options=previous?[previous,...candidates]:candidates.slice();
+        if (el.classList.contains('jr-link')) {
+          const [x,y]=positions.get('jr-piece jr-ride'), gap=(w+6)*100/bounds.width;
+          options.unshift([x+gap,y],[x-gap,y],[x,y+(h+6)*100/bounds.height]);
+        }
+        let cost=Infinity, best=candidates[0];
+        for (const pos of options) {
+          const x=bounds.left+bounds.width*pos[0]/100-w/2, y=bounds.top+bounds.height*pos[1]/100-h/2;
+          if (x<bounds.left+4 || y<bounds.top+4 || x+w>bounds.right-4 || y+h>bounds.bottom-4) continue;
+          const hit=taken.reduce((sum,r)=>sum+Math.max(0,Math.min(r.right+3,x+w)-Math.max(r.left-3,x))*
+            Math.max(0,Math.min(r.bottom+3,y+h)-Math.max(r.top-3,y)),0);
+          if (hit<cost) {cost=hit; best=pos;}
+          if (!hit) break;
+        }
+        positions.set(el.className,best);
+        el.style.left=best[0]+'%';el.style.top=best[1]+'%';
+        taken.push(el.getBoundingClientRect());
+      }
+    }
+    redraw();
+    if (carried) move(layer.querySelector('.jr-ride .jr-figure'),-48);
+    const observer=new ResizeObserver(layout);
+    observer.observe(screen);
+    const speech=screen.querySelector('.bubble'); if (speech) observer.observe(speech);
+    cleanup(()=>{observer.disconnect(); layer.remove();});
+  };
+
+  function journeyInterior(ctx,p,id,key) {
+    const {root,cleanup,say}=ctx;
+    if (memory.profile()!==p || p.room!==id || !allowed(p,id)) return;
+    const [,,palette,actions]=interiors[id], spec=scenes[id];
+    const stored=checkpoint(p,key);
+    const progress=[0,1,2].map(i=>count(Array.isArray(stored?.found) ? stored.found[i] : null,2));
+    let nook=count(stored?.nook,2);
+    const store=()=>saveCheckpoint(p,key,{nook,found:progress.slice()});
+    const move=motion(p,cleanup);
+    const [ink,middle,light]=palette;
+    root.classList.add('jr-interior','jr-inside-'+id);
+    const room=document.createElement('div'), doors=document.createElement('div');
+    room.className='jr-cutaway'; doors.className='jr-nooks'; root.append(room,doors);
+    const active=()=>root.isConnected && memory.profile()===p && p.room===id && allowed(p,id);
+    const add=(parent,cls,label,html,tap)=>{
+      const el=document.createElement(tap?'button':'span'); el.className=cls; el.innerHTML=html;
+      if (tap) {el.type='button';el.setAttribute('aria-label',label);el.onclick=()=>{if(active()) tap(el);};}
+      else el.setAttribute('aria-hidden','true');
+      parent.append(el); return el;
+    };
+    const windowDraw = (x,icon)=>`<g transform="translate(${x} 53)"><path d="M0 80V30a38 38 0 0 1 76 0v50Z" fill="${ink}" stroke="${middle}" stroke-width="7"/><path d="M9 71V31a29 29 0 0 1 58 0v40Z" fill="${light}" stroke="none"/></g>`+
+      `<svg x="${x+11}" y="68" width="54" height="54">${toy(icon)}</svg>`;
+    const backdrops={bedroom:['moon','star','star'],forest:['leaf','butterfly','mushroom'],beach:['shell','star','water'],ocean:['fish','bubbles','jellyfish']};
+    function draw(focus='') {
+      const found=progress[nook], [,host,thing,cue]=spec.rooms[nook];
+      const [,open,use,kind]=actions[nook];
+      const sky=backdrops[id];
+      room.innerHTML=`<span class="jr-walls" aria-hidden="true">${svg(
+        `<path d="M22 242V99Q30 25 99 23Q312 -8 521 23Q590 25 598 99V242Z" fill="${ink}" stroke="${light}" stroke-width="5"/>
+        <path d="M39 219V109Q47 51 108 43Q313 13 514 43Q574 50 581 109V219Z" fill="${middle}" stroke="none"/>
+        <path d="M53 211L145 173H475L567 211Q577 228 563 237H57Q43 229 53 211Z" fill="${light}" stroke="none"/>
+        <path d="M96 213Q309 180 529 213M70 228Q310 195 548 228" stroke="${middle}" stroke-width="3" opacity=".67"/>
+        ${windowDraw(98,sky[nook])}${windowDraw(446,sky[(nook+1)%3])}
+        ${rooms[id][nook]}${found===2?discoveries[id][nook]:''}`,'0 0 620 248')}</span>`;
+      add(room,'jr-guest','',pet(found===2?'proud':'happy',p.outfit));
+      add(room,'jr-host',found?'Say hello to '+host:open,toy(host),el=>{
+        if (!progress[nook]) {
+          progress[nook]=1; store(); draw(document.activeElement===el ? '.jr-find' : '');
+          move(room.querySelector('.jr-find svg')); sounds.material(kind); say(use+'!');
+          return;
+        }
+        move(el.querySelector('svg')); ctx.sound('hug'); say('Hello, '+host+'!');
+      });
+      if (found) {
+        add(room,'jr-find'+(found===2?' jr-found':''),use,toy(thing),el=>{
+          if (progress[nook]!==2) {
+            progress[nook]=2; store(); draw(document.activeElement===el ? '.jr-find' : '');
+            sounds.accent('play');
+          }
+          move(room.querySelector('.jr-find svg')); sounds.material(kind); say(cue);
+        });
+      }
+      doors.replaceChildren();
+      spec.rooms.forEach(([name,mark],i)=>{
+        const door=add(doors,'jr-nook',actions[i][0],toy(mark)+(progress[i]===2 ? badge('star') : ''),el=>{
+          const focused=document.activeElement===el;
+          nook=i; store(); draw(focused ? `.jr-nook:nth-child(${i+1})` : '');
+          sounds.material(id==='ocean'?'water':'wood'); say(name+'!');
+        });
+        door.setAttribute('aria-pressed',String(i===nook));
+      });
+      if (focus) root.querySelector(focus)?.focus({preventScroll:true});
+    }
+    draw(); sounds.material(id==='ocean'?'water':'wood'); say(spec.rooms[nook][0]+'!');
+  }
 })();

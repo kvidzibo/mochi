@@ -494,6 +494,265 @@
     fringe.setAttribute('aria-hidden', 'true');
     return fringe;
   }
+  // ---- Room encores ----
+  const instruments = ['drum','bell','piano','guitar','violin','trumpet','flute','maracas','xylophone'];
+  const encoreGames = {
+    fetch: {labels:['Roll the toy','Roll it back'], mood:'wave', effect:'boing', material:'rubber'},
+    peekaboo: {labels:['Peek behind the coral curtain','Peek behind the mint curtain'], mood:'laugh', effect:'pop', material:'paper'},
+    gift: {labels:['Open the coral present','Open the mint present'], mood:'love', effect:'bell', material:'paper'},
+    dance: {labels:['Play the first instrument','Play the second instrument'], mood:'dance', effect:'bell', material:'wood'},
+    parade: {labels:['Send out the coral float','Send out the mint float'], mood:'proud', effect:'bell', material:'wood'},
+    nap: {labels:['Rock the little moon','Rock the little star'], mood:'calm', effect:'purr', material:'soft'}
+  };
+  function encoreScenes(p, room, buddy) {
+    const favourites = shots(p).slice(0, PHOTOS).filter(raw => raw?.favourite === true && raw.place === room)
+      .map(raw => clean(raw, p)).filter(shot => shot?.items.some(item => item[0] !== 'doodle' || actorArt(item, shot, false, p)));
+    if (favourites.length) return favourites;
+    const name = p.companion || 'Dragon';
+    const shared = buddy && palNames(p).includes(name) && Object.hasOwn(p.sharedMoments || {}, name) && p.sharedMoments[name];
+    if (shared?.room !== room || !['fetch','peekaboo','gift'].includes(shared.kind)) return [];
+    const item = shared.kind === 'fetch' ? 'ball' : shared.kind === 'gift' && ['star','tulip','shell'].includes(shared.item) ? shared.item : '';
+    const scene = clean({place:room, play:shared.kind, items:[['pal',name,68,65], ...(item ? [['toy',item,33,65]] : [])]}, p);
+    return scene ? [scene] : [];
+  }
+  // Find two real gaps. Use screen-relative coordinates, including the actual (possibly flipped)
+  // scenery buttons, dock, companions and caption. Never shrink below a touch-sized hit area.
+  function encoreSpots(screen) {
+    const view = screen.getBoundingClientRect(), w = view.width, h = view.height;
+    const blocked = [...screen.querySelectorAll('button,[role="button"]')].flatMap(el => {
+      const r = el.getBoundingClientRect();
+      return r.width && r.height ? [[r.left-view.left,r.top-view.top,r.right-view.left,r.bottom-view.top]] : [];
+    });
+    for (const size of [...new Set([.166,.144,.124].map(scale => Math.max(48, Math.min(94, Math.round(h*scale)))))]) {
+      const clear = ([x,y]) => !blocked.some(([l,t,r,b]) => x+size/2+7 > l && x-size/2-7 < r && y+size/2+7 > t && y-size/2-7 < b);
+      const points = [];
+      for (let y = Math.max(h*.28, size/2+9); y <= Math.min(h*.79, h-size/2-9); y += 10) {
+        for (let x = Math.max(w*.12, size/2+9); x <= Math.min(w*.88, w-size/2-9); x += 12) {
+          if (clear([x,y])) points.push([x,y]);
+        }
+      }
+      let best, score = Infinity;
+      for (const a of points) for (const b of points) {
+        const dx = b[0]-a[0], dy = Math.abs(a[1]-b[1]);
+        if (dx < Math.max(size+12,.16*w) || dy > h*.27) continue;
+        const cost = Math.abs(dx-w*.42)*.42 + dy*.95 + Math.abs((a[0]+b[0])-w)*.4 +
+          Math.abs(a[1]-h*.55)*.8 + Math.abs(b[1]-h*.55)*.8;
+        if (cost < score) { best = [a,b]; score = cost; }
+      }
+      if (best) return {size, points:best};
+    }
+    return null;
+  }
+  const pennant = '<svg aria-hidden="true" viewBox="0 0 100 100"><path d="M22 48Q50 72 78 48" fill="none" stroke="#7a5246" stroke-width="3"/><path d="m24 50 16 8-12 12z" fill="#f27569"/><path d="m41 59 18 0-9 15z" fill="#ffd365"/><path d="m60 58 16-8-4 20z" fill="#63c3ae"/></svg>';
+
+  const curtain = svg('<path d="M11 24H89V86H11Z" fill="#714c48"/><path d="M9 20H51V70Q37 80 10 77Q24 48 9 20ZM91 20H49V70Q63 80 90 77Q76 48 91 20Z" fill="var(--fabric)"/><path d="M14 21H86M43 24Q38 49 31 57M57 24Q62 49 69 57" fill="none" stroke="var(--spot)"/><path d="M8 16H92M10 88H90" stroke="#aa764d" stroke-width="8"/><path d="M38 78Q42 72 46 78M54 78Q58 72 62 78" stroke="#fff4cf" fill="none" stroke-width="3"/>');
+  const present = svg('<path d="M50 35Q19 34 25 19Q32 4 50 35Q68 4 75 19Q81 34 50 35Z" fill="#ffc75c"/><rect x="19" y="44" width="62" height="43" rx="6" fill="var(--fabric)"/><rect x="12" y="33" width="76" height="19" rx="6" fill="var(--fabric)"/><path d="M45 34H55V86H45Z" fill="#ffe297" stroke="none"/><path d="M24 42H37M22 59V71" stroke="var(--spot)" stroke-width="4"/>');
+
+  window.roomEncore = function roomEncore({screen,hero,buddy,button,after,cleanup,sound,busy}) {
+    const player = memory.profile(), room = player.room;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let scene, turn = 0, disposed = false;
+    const canPlay = () => !disposed && screen.isConnected && screen.classList.contains('room') && !document.hidden &&
+      memory.profile() === player && player.room === room && !player.places?.includes(room) && !busy?.();
+    function stop(restoreFocus = false) {
+      if (!scene) return;
+      const s = scene;
+      scene = null;
+      s.expire?.();
+      for (const animation of s.animations.values()) animation.cancel();
+      const focused = s.root.contains(document.activeElement);
+      s.root.remove();
+      if (s.pose && hero.firstElementChild === s.pose) {
+        hero.replaceChildren(...s.original);
+        for (const key of ['play','mood']) {
+          if (s.dataset[key] == null) delete hero.dataset[key]; else hero.dataset[key] = s.dataset[key];
+        }
+      }
+      if (restoreFocus && focused && screen.contains(hero)) hero.focus({preventScroll:true});
+    }
+    function expire(s, ms) {
+      s.expire?.();
+      s.expire = after(() => { if (scene === s) s.fingers.size ? expire(s, 280) : stop(true); }, ms);
+    }
+    function move(s, node, frames, duration, delay = 0) {
+      if (!node || !player.motion || motion.matches) return;
+      s.animations.get(node)?.cancel();
+      const animation = node.animate(frames, {duration, delay, easing:'ease-in-out', fill:'backwards'});
+      s.animations.set(node, animation);
+      animation.onfinish = () => { if (s.animations.get(node) === animation) s.animations.delete(node); };
+    }
+    const hop = [{transform:'none'},{transform:'translateY(-18%) rotate(-8deg)'},{transform:'none'}];
+    function pose(s, mood) {
+      if (!s.pose) { s.original = [...hero.childNodes]; s.dataset = {...hero.dataset}; }
+      if (s.pose) { s.animations.get(s.pose)?.cancel(); s.animations.delete(s.pose); }
+      hero.innerHTML = pet(mood, player.outfit, player);
+      s.pose = hero.firstElementChild;
+      hero.dataset.mood = mood;
+      hero.dataset.play = s.play;
+      move(s, s.pose, hop, 490);
+    }
+    function march(s) {
+      const [left,right] = s.points;
+      s.floats.forEach((html,i) => {
+        const at = i < 2 ? left : right;
+        const cart = add(s.root,'encore-cart',`<span>${html}</span>${pennant}`);
+        cart.setAttribute('aria-hidden','true');
+        cart.style.left = `${at[0]+(i%2 ? s.size*.36 : -s.size*.34)}px`;
+        cart.style.top = `${at[1]+s.size*.44}px`;
+        const from = i < 2 ? right : left;
+        const dx = from[0]-at[0], dy = from[1]-at[1];
+        move(s, cart, [
+          {transform:`translate(${dx}px,${dy}px)`,opacity:0},
+          {transform:`translate(${dx*.76}px,${dy*.76-5}px)`,opacity:1},
+          {transform:`translate(${dx*.51}px,${dy*.51}px)`},
+          {transform:`translate(${dx*.26}px,${dy*.26-5}px)`},
+          {transform:'none'}
+        ], 1160, i*240);
+      });
+    }
+    function finale(s) {
+      s.root.classList.add('encore-celebrating');
+      pose(s, s.kind === 'nap' ? 'love' : 'dance');
+      sounds.accent(s.kind === 'nap' ? 'rest' : 'party');
+      if (s.kind !== 'nap') { sound('yay'); march(s); }
+      s.pads.forEach((pad, i) => {
+        // Both little floats unfurl their pennants even if only one child is playing.
+        pad.setAttribute('aria-disabled','true');
+        const flags = add(pad, 'encore-flags', pennant);
+        flags.setAttribute('aria-hidden','true');
+        move(s, flags, [{transform:'scale(.36)',opacity:0},{transform:'none',opacity:1}], 400, i*180);
+        move(s, pad.querySelector('.encore-figure'), [
+          {transform:'none'}, {transform:`translate(${i ? -16 : 16}%, -24%) rotate(${i ? -10 : 10}deg)`},
+          {transform:'translateY(4%)'}, {transform:'translateY(-17%) rotate(7deg)'}, {transform:'none'}
+        ], 1050, 100+i*185);
+      });
+      if (buddy) move(s, buddy.firstElementChild, hop, 610, 240);
+      if (s.visitor !== buddy) move(s, s.visitor?.querySelector('svg'), hop, 610, 440);
+      expire(s, 2400);
+    }
+    function play(s, seat) {
+      if (scene !== s || !canPlay()) { if (scene === s) stop(); return; }
+      if (s.count >= 3) return;
+      const {kind,pads,points,game} = s;
+      const end = 1-s.at;
+      s.count++;
+      pose(s, game.mood);
+      if (kind === 'fetch') {
+        const from = points[s.at], to = points[end];
+        s.at = end;
+        s.token.style.left = `${to[0]}px`;
+        s.token.style.top = `${to[1]}px`;
+        move(s,s.token, [
+          {transform:`translate(${from[0]-to[0]}px,${from[1]-to[1]}px) rotate(0deg)`},
+          {transform:`translate(${(from[0]-to[0])/2}px,${(from[1]-to[1])/2-s.size*.34}px) rotate(130deg)`},
+          {transform:'rotate(260deg)'}
+        ], 460);
+      } else {
+        // Two pads respond independently. Repeating the same pad works, too: the other
+        // performer answers on the final tap, without requiring a partner or a pattern.
+        const opened = s.count === 3 ? [0,1] : [seat];
+        for (const i of opened) {
+          pads[i].classList.add('encore-open');
+          pads[i].querySelector('.encore-figure').innerHTML = s.reveals[i];
+          move(s, pads[i].querySelector('.encore-figure'), hop, 540);
+        }
+      }
+      const lead = kind === 'fetch' ? s.at : seat;
+      pads.forEach((pad,i) => pad.classList.toggle('encore-lit', i === lead));
+      move(s, pads[lead].querySelector('.encore-guest') || buddy?.firstElementChild || s.visitor?.querySelector('svg'), hop, 520);
+      const prop = s.props[seat];
+      sound(kind === 'dance' && ['drum','guitar','piano','bell'].includes(prop) ? prop : game.effect);
+      sounds.material(game.material);
+      if (s.count === 3) finale(s); else expire(s, 8000);
+    }
+    function start() {
+      if (scene || !canPlay() || screen.querySelector('.peek-game,.puppet-moment,.living-invite')) return false;
+      const variants = encoreScenes(player, room, buddy);
+      if (!variants.length) return false;
+      const spots = encoreSpots(screen);
+      if (!spots) return false;
+      const shot = variants[turn++ % variants.length];
+      const toys = shot.items.filter(item => item[0] === 'toy').map(item => item[1]);
+      const props = [...new Set(toys)];
+      const roll = props.find(name => rolling.includes(name));
+      const tunes = props.filter(name => instruments.includes(name));
+      const mood = shot.items.find(item => item[0] === 'mochi')?.[1];
+      const kind = ['gift','nap','fetch','dance'].includes(shot.play) ? shot.play :
+        ['peekaboo','seek'].includes(shot.play) ? 'peekaboo' : tunes.length || mood === 'dance' ? 'dance' :
+        mood === 'sleepy' ? 'nap' : roll ? 'fetch' : 'parade';
+      const roomFriend = allowedPlaces(player).find(place => place.id === room)?.friend;
+      const visitor = [...screen.querySelectorAll('button')].find(el => el.getAttribute('aria-label') === `Play with ${roomFriend}`);
+      const guests = shot.items.filter(item => item[0] === 'doodle' || (item[0] === 'pal' &&
+        !(visitor && item[1] === roomFriend) && !(buddy && item[1] === (player.companion || 'Dragon'))))
+        .map(item => actorArt(item, shot, true, player)).filter(Boolean);
+      const art = name => toyArt(name, toyOf(player, name)?.icon);
+      const objects = {fetch:['flag','flag'], peekaboo:['ribbon','ribbon'], gift:['box','box'], nap:['moon','star'],
+        dance:[tunes[0] || 'drum',tunes[1] || (tunes[0] === 'bell' ? 'drum' : 'bell')],
+        parade:[props[0] || 'balloon',props[1] || 'star']}[kind];
+      const root = add(screen,'encore-room');
+      root.dataset.encoreGame = kind;
+      root.style.setProperty('--encore-size',`${spots.size}px`);
+      const game = encoreGames[kind];
+      const s = scene = {...spots, root, visitor, game, kind, count:0, at:0, animations:new Map(), fingers:new Map(),
+        play:shot.play || (kind === 'parade' ? 'wave' : kind), props:objects,
+        floats:[...guests, ...props.map(art), art('star'), art('balloon')].filter(Boolean).slice(0,3),
+        reveals:[0,1].map(i => {
+          if (kind === 'peekaboo') return guests[i] || art(props[i] || (i ? 'teddy bear' : 'star'));
+          if (kind === 'gift') return art(props[i] || (i ? 'tulip' : 'star'));
+          return art(objects[i]);
+        })};
+      s.pads = spots.points.map(([x,y],i) => {
+        const visual = kind === 'fetch' ? pennant : kind === 'peekaboo' ? curtain : kind === 'gift' ? present : art(objects[i]);
+        const pad = button(root, 'encore-play', game.labels[i],
+          `<span class="encore-figure">${visual}</span>`, event => { if (!event.detail) play(s,i); });
+        pad.dataset.encoreSeat = i;
+        pad.style.left = `${x}px`;
+        pad.style.top = `${y}px`;
+        if (guests[i] && kind !== 'peekaboo') add(pad,'encore-guest',guests[i]).setAttribute('aria-hidden','true');
+        pad.addEventListener('pointerdown', event => {
+          if (event.button !== 0 || scene !== s) return;
+          s.fingers.set(event.pointerId, [i,event.clientX,event.clientY]);
+          pad.setPointerCapture(event.pointerId);
+        });
+        pad.addEventListener('pointerup', event => {
+          const finger = s.fingers.get(event.pointerId);
+          s.fingers.delete(event.pointerId);
+          if (finger?.[0] === i && Math.hypot(event.clientX-finger[1],event.clientY-finger[2]) < spots.size*.68) play(s,i);
+        });
+        for (const type of ['pointercancel','lostpointercapture']) pad.addEventListener(type, event => s.fingers.delete(event.pointerId));
+        return pad;
+      });
+      if (kind === 'fetch') {
+        s.token = add(root,'encore-token',art(roll || 'ball'));
+        s.token.setAttribute('aria-hidden','true');
+        s.token.style.left = `${s.points[0][0]}px`;
+        s.token.style.top = `${s.points[0][1]}px`;
+        s.pads[0].classList.add('encore-lit');
+      }
+      expire(s, 12000);
+      return true;
+    }
+    const interrupt = event => { if (scene && !scene.root.contains(event.target)) stop(); };
+    const reset = () => stop();
+    screen.addEventListener('pointerdown',interrupt,true);
+    screen.addEventListener('click',interrupt,true);
+    window.addEventListener('resize',reset);
+    window.addEventListener('blur',reset);
+    document.addEventListener('visibilitychange',reset);
+    motion.addEventListener('change',reset);
+    cleanup(() => {
+      disposed = true;
+      stop();
+      screen.removeEventListener('pointerdown',interrupt,true);
+      screen.removeEventListener('click',interrupt,true);
+      window.removeEventListener('resize',reset);
+      window.removeEventListener('blur',reset);
+      document.removeEventListener('visibilitychange',reset);
+      motion.removeEventListener('change',reset);
+    });
+    return {start, stop:reset, active:() => !!scene};
+  };
+
   function camera(ctx, opening) {
     const p = memory.profile(), allowed = allowedPlaces(p);
     const home = allowed.find(place => place.id === p.room) || allowed[0];

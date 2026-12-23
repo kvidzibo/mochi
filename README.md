@@ -1,12 +1,21 @@
 # Mochi’s Little World
 
-A landscape Android phone game for playing together. Version 0.6 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. Watch where it rolls and tap the eyes under the bed to play catch with Mimi. No account, ads, purchases, Internet permission or server.
+A landscape Android phone game for playing together. Version 0.7 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. Watch where it rolls and tap the eyes under the bed to play catch with Mimi. No account, ads, purchases, Internet permission or server.
 
 ## Play
 
 Mochi looks toward your finger, plays peekaboo and sometimes invites you to play with favourite toys. Tap a surprise, or ignore it and keep playing. At night, in rain or in snow, look for an extra toy near the top left.
 
-### 0.6 playable milestones
+### New in 0.7: play in the rooms
+
+- **Buddies**: choose a travel buddy, then pause for a few seconds. Tap their picture invitation. Pip likes copying beats, Mimi rolls a ball to Mochi or the room's visitor, and Luna chases little lights. Ignore the invitation and they finish quietly by themselves.
+- **Furniture**: after you dress a room, tap a piece's glint or small picture to play with it. Try a ball then a sofa, a lamp then a tent, or a radio then a robot. Dragging a toy to furniture also works.
+- **Rides**: tap the little train at the station to load up and ring the bell. Tap the sign to ride to the mountains; pack up the sled and keep going to the garden. Look for the tractor at the farm and the whale at the beach. Tap a door on the fort, treehouse, sandcastle or coral to explore three little rooms inside. At the zoo and in the forest, help a baby find its family. Each stop and rescue remembers the last step.
+- **Wildlife**: in the farm, forest, garden, beach, ocean and mountains, tap the little landscape below the weather controls to make a home for a visitor. Change the weather, try a different season in Settings, follow a picture sign, or come back later and tap the star for a secret. Nothing needs care while you're away.
+- **Encores**: star a photo in the album and pause in that room. Your friends might bring back a favourite moment. Tap the two props alone or together to play and start a little celebration. A travel buddy can also remember a shared game without a saved photo.
+- **Sound**: soft thumps, rustles and chimes depend on what you touch. With **Gentle room sounds** and **Music and sound effects** on, try listening for a musical reply after a ride or game.
+
+### Other room play
 
 | Milestone | How to play |
 | --- | --- |
@@ -62,8 +71,9 @@ JDK 21, Android SDK 37.2, Gradle wrapper. Targets API 35, minimum API 28. Requir
 android-local build assembleDebug assembleDebugAndroidTest lintDebug
 node --test tests/content.cjs
 android-local test bash tests/android.sh
+android-local test bash tests/android.sh rooms
 ```
 
-Without the local wrapper use `./gradlew assembleDebug assembleDebugAndroidTest lintDebug`. Output: `app/build/outputs/apk/debug/app-debug.apk`. The smoke test requires Node 22+, an isolated `android-local` emulator and both debug APKs. It checks fullscreen recovery after edge swipes and persistent system bar reveals. It drives Android and the WebView by touch, using its debug-only developer socket to inspect state. It checks legacy furniture, room interactions, gift exchange, photo replay, a multi-room wildlife clue, the fort interior, reduced motion, two-finger painting, an awakened drawing, story creation and replay, composing music, early phrases, decoration, drawing, a personalized word round, an animal habitat, a trip checkpoint, a three-step visitor interaction, the garden-to-cake path, muted family cues, assisted answers, pauses and cold-start persistence and writes local screenshots to `build/screens/`. The debug APK is for local testing, not store distribution.
+Without the local wrapper use `./gradlew assembleDebug assembleDebugAndroidTest lintDebug`. Output: `app/build/outputs/apk/debug/app-debug.apk`. The smoke test requires Node 22+, an isolated `android-local` emulator and both debug APKs. It checks fullscreen recovery after edge swipes and persistent system bar reveals. It drives Android and the WebView by touch, using its debug-only developer socket to inspect state. It checks legacy furniture, room interactions, gift exchange, photo replay, a multi-room wildlife clue, the fort interior, reduced motion, two-finger painting, an awakened drawing, story creation and replay, composing music, early phrases, decoration, drawing, a personalized word round, an animal habitat, a trip checkpoint, a three-step visitor interaction, the garden-to-cake path, muted family cues, assisted answers, pauses and cold-start persistence and writes local screenshots to `build/screens/`. The longer `rooms` run visits all 20 rooms and plays their first wand cards. It also checks buddy play, a two-finger encore, tap and drag combinations, wildlife, rides, hidden stops and resuming a rescue after a cold restart. The debug APK is for local testing, not store distribution.
 
 Quicksand Bold is bundled under the SIL Open Font License; see `app/src/main/assets/Quicksand-LICENSE.txt`.

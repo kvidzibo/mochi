@@ -1,0 +1,129 @@
+// Longer, opt-in run on a fresh android-local emulator. All gameplay uses touch.
+import {strict as assert} from 'node:assert';
+import {setTimeout as wait} from 'node:timers/promises';
+
+export async function rooms({js,call,tap,press,screen,unlock}, restart) {
+  const profile = key => js(`memory.profile().${key}`);
+  const has = selector => js(`!!document.querySelector(${JSON.stringify(selector)})`);
+  const waitFor = async selector => {
+    for (let i=0;i<100;i++) { if (await has(selector)) return; await wait(100); }
+    assert.fail('Waiting for '+selector);
+  };
+  if (restart) {
+    assert.equal(await profile('room'),'zoo');
+    assert.equal(await profile('roomJourneys.zoo'),2);
+    assert.equal(await profile('roomJourneys.bedroomInside.found[0]'),2);
+    assert.equal(await profile('trailSecrets["pond-farm"]'),0);
+    assert.equal(await profile('motion'),false);
+    assert.equal(await profile('ambience'),true);
+    assert.equal(await profile('scrapbook[0].favourite'),true);
+    assert.equal(await js('Object.keys(memory.profile().wonders).length'),20);
+    await press('Reunite the monkey family');
+    await screen('reunion');
+    await press('Follow the trail to Forest');
+    assert.equal(await profile('room'),'forest');
+    await unlock(); await tap('header button:nth-child(2)');
+    await tap('.parents section > button'); await tap('header button:last-child');
+    assert.equal(await js('memory.state.selected'),1);
+    assert.equal(await profile('room'),'bedroom');
+    assert.ok(!await has('.sidekick,.prop-play'));
+    assert.ok(!await js('memory.profile().roomJourneys || memory.profile().habitats || memory.profile().scrapbook'));
+    await press('Peek in the blanket fort'); await press('Fluff Teddy’s pillow');
+    assert.equal(await profile('roomJourneys.bedroomInside.found[0]'),1);
+    assert.equal(await js('memory.state.profiles[0].roomJourneys.bedroomInside.found[0]'),2);
+    await press('Back');
+    await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await press('Magic and adventures'); await press('Travel buddies'); await press('Pip');
+    await waitFor('.living-duet-offer'); await tap('.living-duet-offer');
+    for(let i=0;i<3;i++) await tap('.living-answered');
+    assert.match(await js('document.getElementById("line").textContent'),/together/);
+    assert.equal(await js('document.querySelectorAll(".sidekick animateTransform").length'),0);
+    await call('Emulation.setEmulatedMedia',{features:[]});
+    console.log('Cold restart, checkpoints, rescue, preferences, profile isolation and quiet rhythm game OK');
+    return;
+  }
+  const touch = (type,touchPoints=[]) => call('Input.dispatchTouchEvent',{type,touchPoints});
+  const points = selector => js(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}),(el,id)=>{
+    const {x,y,width,height}=el.getBoundingClientRect(); return {id,x:x+width/2,y:y+height/2};
+  })`);
+  // Settings and a sparse room from a previous version. The smoke suite tests the editor.
+  await js(`Object.assign(memory.profile(),{minutes:0,ambience:true,voice:false,companion:'Mimi',
+    furnishings:{bedroom:{spots:['sofa','lamp','tent']}}});memory.save()`);
+  await press('World map'); await press('Bedroom');
+  await waitFor('.living-duet-offer');
+  await wait(11900);
+  assert.ok(!await has('.living-duet-offer'));
+  await press('World map'); await press('Bedroom');
+  await waitFor('.living-duet-offer'); await tap('.living-duet-offer');
+  await press('Pass ball to Pip'); await screen('passing');
+  await press('Pass ball to Mimi'); await press('Pass ball to Mochi');
+  assert.match(await js('document.getElementById("line").textContent'),/together/);
+  await press('ball'); await tap('[data-prop="sofa"]');
+  assert.ok(await has('.prop-action[data-prop="sofa"][data-toy="ball"]'));
+  await screen('sofa');
+  await tap('[data-prop="lamp"]'); await tap('[data-prop="tent"]');
+  assert.ok(await has('.prop-action[data-prop-combo="lamp"]'));
+  const [from] = await points('.toy[data-item="book"]'), [to] = await points('.prop-play[data-prop="tent"]');
+  await touch('touchStart',[from]); await wait(60); await touch('touchMove',[to]); await wait(80); await touch('touchEnd');
+  await waitFor('.prop-action[data-prop="tent"][data-toy="book"]');
+  await press('Peek in the blanket fort'); await press('Fluff Teddy’s pillow'); await press('Back');
+  await press('Peek in the blanket fort'); await press('Read to Teddy'); await screen('nook'); await press('Back');
+  await press('Take a photo'); await press('Magic and adventures'); await press('Make and remember');
+  await press('My photo album'); await press('Photo 1'); await press('Favourite photo');
+  await press('Back'); await press('Back'); await press('Back');
+  await waitFor('.encore-play');
+  const pads = await points('.encore-play'); assert.equal(pads.length,2);
+  await touch('touchStart',pads); await wait(80); await touch('touchEnd'); await wait(160);
+  await tap('.encore-play'); await waitFor('.encore-celebrating .encore-cart'); await screen('encore');
+
+  const places = await js('places.map(p=>[p.id,p.name])'); assert.equal(places.length,20);
+  async function go(id) {
+    const index = places.findIndex(p=>p[0] === id);
+    await press('World map');
+    const current = await js('Math.floor(places.findIndex(p=>p.id===memory.profile().room)/4)');
+    for (let n=(Math.floor(index/4)-current+5)%5;n>0;n--) await press('Next page');
+    await press(places[index][1]);
+    assert.equal(await profile('room'),id);
+  }
+  for (const [id] of places) {
+    console.log('Room and wand:',id);
+    await go(id); await wait(900);
+    if (await has('.trail-room-patch')) {
+      await tap('.trail-room-patch'); await tap('.trail-room-patch');
+      assert.ok(await has('.trail-room-patch[data-stage="2"]'));
+      const sky = await js('document.querySelector(".trail-room-patch").dataset.sky');
+      await press('Change the weather');
+      assert.notEqual(await js('document.querySelector(".trail-room-patch").dataset.sky'),sky);
+    }
+    if (await has('.jr-ride')) {
+      await tap('.jr-ride'); await tap('.jr-ride');
+      if (id === 'forest') await tap('.jr-ride');
+      assert.equal(await has('.jr-link'),id !== 'zoo');
+    }
+    const blocked = await js(`Array.from(document.querySelectorAll('.jr-piece,.trail-room-patch,.trail-room-sign:not([hidden]),.prop-play,.toy,.visitor,.sidekick')).filter(el=>{
+      const b=el.getBoundingClientRect();return !el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    }).map(el=>el.ariaLabel)`);
+    assert.deepEqual(blocked,[],id+': '+blocked);
+    await screen('room-'+id);
+    await press('Magic and adventures'); await tap('.card');
+    assert.ok(await has('.wonder.w-'+id));
+    for(let i=1;i<=3;i++) await tap(`.w-tray button:nth-child(${i})`);
+    assert.ok(await has('.w-door:not([hidden])'));
+    await tap('.w-stage button'); await screen('activity-'+id);
+    await press('Back'); await press('Back');
+  }
+  assert.equal(await js('Object.keys(memory.profile().habitats).length'),6);
+  await go('farm'); await press('Find the secret at Lily pool');
+  await tap('.trail-room-sign'); assert.equal(await profile('room'),'forest');
+  await go('station'); await press('Ride to Mountains');
+  assert.equal(await profile('room'),'mountains'); assert.ok(await has('.jr-cargo'));
+  await screen('train-arrival');
+  await press('Ride to Garden'); assert.equal(await profile('room'),'garden');
+  await js(`Object.assign(memory.profile(),{motion:false,places:['forest','station']}); memory.save()`);
+  await press('More toys'); assert.equal(await js('document.querySelector(".jr-link").dataset.destination'),'mountains');
+  await press('Ride to Mountains');
+  assert.equal(await js('document.querySelectorAll(".visitor animateTransform").length'),0);
+  await js(`memory.profile().places=[]; memory.save()`);
+  await go('zoo'); await screen('rescue-checkpoint');
+  console.log('Extended room play, all 20 wand activities, two-finger encore, wildlife, travel and hidden stops OK');
+}

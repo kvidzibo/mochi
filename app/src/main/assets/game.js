@@ -238,6 +238,13 @@
   }
   const fx = { eat:'😋', wear:'💛', play:'⭐', wash:'🫧', sleep:'🌙', grow:'🌱', heal:'💗',
     sing:'🎵', fly:'✨', move:'💨', hug:'💕', splash:'💧' };
+  function takeToy() {
+    const toy = selected;
+    selected = null;
+    if (!toy || Date.now() - toy.time >= 7000) return null;
+    $('.flying')?.remove();
+    return toy;
+  }
   function use(item, el, other) {
     if (hunt) return answer(item,el);
     $('.puppet-moment')?.remove();
@@ -245,10 +252,10 @@
     $('.peek-game')?.remove();
     const p = profile();
     const name = item.name;
-    const prior = other || (selected && Date.now() - selected.time < 7000 ? selected.name : '');
+    const prior = other || takeToy()?.item.name;
     const discovery = discoveries.find(d => d.place === p.room &&
       ((d.a === name && d.b === prior) || (d.b === name && d.a === prior)));
-    selected = {name,time:Date.now()};
+    selected = {item,el,time:Date.now()};
     learn(name,'seen');
     p.interests[name] = (p.interests[name] || 0) + 1;
     if (p.interests[name] > (p.interests[p.favorite] || 0)) p.favorite = name;
@@ -320,7 +327,12 @@
       if (!drag && Math.hypot(e.clientX-startX,e.clientY-startY) < 12) return;
       hold?.();
       if (!drag) {
-        drag = el.cloneNode(true); drag.className = 'toy ghost';
+        // Only the picture follows the finger. Cloning the button makes the
+        // furniture layout move the drop target away from the dragged toy.
+        drag = document.createElement('div');
+        drag.className = 'toy ghost';
+        drag.setAttribute('aria-hidden','true');
+        drag.innerHTML = el.innerHTML;
         screen.append(drag);
       }
       drag.style.left = `${e.clientX}px`; drag.style.top = `${e.clientY}px`;
@@ -334,6 +346,12 @@
       cancel();
       if (packed) return;
       if (target?.classList.contains('backpack')) return carry(item);
+      // Drop and tap use the same prop action. Don't also feed the toy to Mochi.
+      if (!hunt && target?.classList.contains('prop-play')) {
+        selected = {item,el,time:Date.now()};
+        target.click();
+        return;
+      }
       use(item,el,target?.dataset.item);
     };
     el.onclick = e => { if (!e.detail) use(item,el); };
@@ -347,7 +365,7 @@
     sounds.environment(p.room, weather);
     drawScene();
   }
-  function playroom(message) {
+  function playroom(message, ride) {
     if (onBreak) return rest();
     const p = profile();
     show('room', null);
@@ -392,7 +410,7 @@
       button(dock,'round '+icon,label,art(icon),open);
     }
     button(dock,'round trips','Little trips',toyArt('train'),trips);
-    addMagic({screen,dock,button,after,cleanup,sound,say,react,catalog,activity,playroom,changeSky,
+    addMagic({screen,dock,button,after,cleanup,sound,say,react,catalog,activity,playroom,changeSky,takeToy,ride,travel:visit,
       busy:()=>!!hunt, useToy:el=>use(object(el.dataset.item),el)});
     round('toys','More toys','toys',() => {
       page = (page+1)%3; sound('boing'); playroom(page === 2 ? `Hello, ${friend().name}!` : 'What can you find?');
@@ -421,10 +439,33 @@
     };
     return animation;
   }
-  function travel(place) {
+  function visit(id,ride) {
+    const place = places.find(p=>p.id === id && !profile().places.includes(id));
+    if (place) travel(place,ride);
+  }
+  function travel(place,ride) {
     enter(place.id);
-    sound('bell'); playroom(place.intro);
+    sound('bell'); playroom(place.intro,ride);
     if (!screen.classList.contains('room')) return;
+    if (ride) {
+      // Keep the real room live under the ride. A tap skips both tracks.
+      const wagon = document.createElement('div');
+      wagon.className = 'jr-arriving';
+      wagon.setAttribute('aria-hidden','true');
+      wagon.innerHTML = toyArt(ride.vehicle);
+      screen.append(wagon);
+      const motion = glimpse(wagon,[{translate:'-52vw 0'}, {translate:'-22vw -3vh'},
+        {translate:'0 0',offset:.56}, {translate:'6vw 0',offset:.78}, {translate:'52vw 0'}],1650);
+      if (!motion) return wagon.remove();
+      const remove = () => wagon.remove();
+      motion.addEventListener('finish',remove);
+      motion.addEventListener('cancel',remove);
+      const seat = ride.vehicle === 'sled' ? 12 : 21;
+      glimpse($('#mochi'),[{translate:`-52vw -${seat}vh`,scale:.48},{translate:`-22vw -${seat+3}vh`,scale:.48},
+        {translate:`0 -${seat}vh`,offset:.56,scale:.48},{translate:`0 -${seat+3}vh`,offset:.74,scale:.63},
+        {translate:'0 0',scale:1}],1650);
+      return;
+    }
     for (const actor of screen.querySelectorAll('#mochi,.sidekick')) {
       glimpse(actor,[{translate:'-30vw 0',scale:.65},{translate:'-15vw -5vh',scale:.82},
         {translate:'-6vw 0',scale:.92},{translate:'0 0',scale:1}],850);
@@ -524,10 +565,7 @@
     let done = false;
     game.play({root, say, sound, note, learn, level: memory.level, stage: memory.stage(), after, cleanup, canHear,
       home:playroom,
-      travel(id) {
-        const place = places.find(p=>p.id===id && !profile().places.includes(id));
-        if (place) travel(place);
-      },
+      travel:visit,
       wear(outfit) { wear(outfit); save(); },
       pack(name) { pack(object(name)); },
       harvest() { profile().garden++; pack(object('strawberry') || berry); },

@@ -1,9 +1,39 @@
-/* The wildlife trail is tucked behind Adventures; only a pinned stop decorates a room. */
-.room .trail-clue{position:absolute;z-index:2;right:max(3.6%,env(safe-area-inset-right));top:17.5%;width:clamp(48px,16vh,12vw);height:clamp(48px,16vh,12vw);padding:1vh;border:.65vh solid #fffdf0;border-radius:42%;background:#fff1cb;box-shadow:var(--shadow)}
+/* The room patch uses the old clue's corner; it never puts an overlay over the room. */
+.room :is(.trail-clue,.trail-room-sign){--trail-size:clamp(48px,16vh,12vw);--trail-edge:max(3.6%,env(safe-area-inset-right));position:absolute;z-index:2;box-shadow:var(--shadow)}
+.room .trail-clue{right:var(--trail-edge);top:17.5%;width:var(--trail-size);height:var(--trail-size);padding:1vh;border:.65vh solid #fffdf0;border-radius:42%;background:#fff1cb}
 .room:has([aria-label="Shake the tree"]) .trail-clue{right:16%;top:40%}
 .room .trail-clue.trail-ready{background:#a8dfbc;border-radius:46% 46% 34% 34%;border-color:#fff6ce}
-.room .trail-clue[hidden],.room:has(.search[aria-pressed=true]) .trail-clue{display:none}
-.trail-clue>span,.trail-tile-sign>span,.trail-next-stop>span{position:absolute;width:49%;aspect-ratio:1;right:-9%;bottom:-6%;padding:.3vh;border-radius:50%;background:#fffae9;box-shadow:0 .45vh .65vh #66483144;pointer-events:none}
+.room :is(.trail-clue,.trail-room-sign)[hidden],.room:has(.search[aria-pressed=true]) :is(.trail-clue,.trail-room-sign){display:none}
+.trail-clue:not(.trail-room-patch)>span,.trail-tile-sign>span,.trail-next-stop>span,.trail-room-sign>span{position:absolute;width:49%;aspect-ratio:1;right:-9%;bottom:-6%;padding:.3vh;border-radius:50%;background:#fffae9;box-shadow:0 .45vh .65vh #66483144;pointer-events:none}
+.room .trail-room-patch{--trail-sky:#fff0b7;--trail-ground:#b3d58d;--trail-edge-color:#80ac73;background:radial-gradient(ellipse at 42% 18%,#fffcdf,var(--trail-sky) 72%);border-radius:48% 44% 38% 44%;isolation:isolate}
+.room .trail-room-patch[data-sky=moon]{--trail-sky:#a1a2ce;background:radial-gradient(ellipse at 30% 26%,#e1d8ec,#a6abd2 68%,#818dbb)}
+.room .trail-room-patch[data-sky=rain]{--trail-sky:#a3dce6}
+.room .trail-room-patch[data-sky=snow]{--trail-sky:#c9e8f6}
+.room .trail-room-patch[data-season="1"]{--trail-ground:#a7da87;--trail-edge-color:#70a972}
+.room .trail-room-patch[data-season="2"]{--trail-ground:#dfb77e;--trail-edge-color:#b98968}
+.room .trail-room-patch:is([data-season="3"],[data-sky=snow]){--trail-ground:#f5faff;--trail-edge-color:#adcfe0}
+.room .trail-room-patch:is([data-trail-site=pond],[data-trail-site=reef]):not([data-sky=snow]){--trail-ground:#8fdadd;--trail-edge-color:#6bb6c4}
+.room .trail-room-patch[data-trail-site=coast]:not([data-sky=snow]){--trail-ground:#f2cd8e;--trail-edge-color:#d2a477}
+.trail-room-patch>span{position:absolute;display:block;pointer-events:none}
+.trail-mini-ground{inset:62% 3% 5%;border-radius:50%;background:var(--trail-ground);box-shadow:inset 0 -.55vh var(--trail-edge-color)}
+.trail-mini-weather{inset:0;border-radius:inherit;background-repeat:no-repeat}
+[data-sky=moon] .trail-mini-weather{background-image:radial-gradient(circle at 19% 27%,#fff2bf 0 2%,transparent 3%),radial-gradient(circle at 81% 30%,#fff8d2 0 2%,transparent 3%),radial-gradient(circle at 34% 12%,#fff2bf 0 1.5%,transparent 2.5%)}
+[data-sky=moon][data-trail-site=grove] .trail-mini-bed-two{filter:drop-shadow(0 0 .7vh #ffdf81)}
+[data-sky=rain] .trail-mini-weather{background-image:repeating-linear-gradient(115deg,transparent 0 12%,#f9ffff86 13% 15%,transparent 16% 26%);background-size:100% 68%}
+[data-sky=snow] .trail-mini-weather{background-image:radial-gradient(circle at 12% 38%,#fff 0 2%,transparent 3%),radial-gradient(circle at 21% 19%,#fff 0 1%,transparent 2.5%),radial-gradient(circle at 75% 16%,#fff 0 2%,transparent 3%),radial-gradient(circle at 88% 43%,#fff 0 2%,transparent 3%)}
+.trail-mini-bed{width:51%;height:54%;left:2%;bottom:9%;filter:drop-shadow(0 .2vh .15vh #34585742)}
+.trail-mini-bed-two{left:auto;right:0;width:44%;height:58%;bottom:17%}
+.trail-mini-focus{width:66%;height:70%;left:19%;top:5%;background:#fffbe9ea;border:.32vh solid #fffcef;border-radius:50%;filter:drop-shadow(0 .45vh .25vh #34585744);padding:7%}
+.trail-room-patch[data-stage="2"] .trail-mini-focus{width:72%;height:75%;left:13%;top:3%;background:none;border:0;padding:0}
+.trail-mini-sky,.trail-mini-secret{width:42%;height:42%;right:-9%;bottom:-5%;background:#fffae9;padding:3%;border-radius:50%;box-shadow:0 .4vh .5vh #66483144}
+.trail-mini-secret{right:auto;left:-9%;background:#fff3bd}
+.room .trail-room-sign{right:calc(var(--trail-edge) + var(--trail-size) + 1.4vh);top:20.5%;width:max(44px,10vh);height:max(44px,10vh);padding:1vh;border:.48vh solid #fffaf0;border-radius:40% 42% 34% 33%;background:#cdebd3}
+.room:has([aria-label="Shake the tree"]):not(:has([aria-label="Push the swing"])) .trail-room-sign{right:7.5%;top:39%}
+.room:has([aria-label="Push the swing"]) .trail-room-patch{right:var(--trail-edge);top:17.5%}
+@media(max-width:600px){
+  .room .trail-room-sign{right:max(1vw,env(safe-area-inset-right));top:calc(17.5% + var(--trail-size))}
+}
+.trail-room-sign>span{padding:5%;background:#fff2be}
 .trail-clue>span svg,.trail-tile-sign svg,.trail-next-stop>span svg,.trail-stamp svg,.trail-patch svg{width:100%;height:100%;display:block}
 #board.trail-map,#board.trail-habitat{inset:0}
 .trail-map{background:radial-gradient(ellipse at 50% 85%,#f7e8bb,#d4edcb 52%,#91d5be)}
@@ -13,6 +43,11 @@
 .trail-tile>svg{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
 .trail-tile.trail-next{border-color:#ffe491;box-shadow:0 0 0 .55vh #fffce7,var(--shadow)}
 .trail-tile.trail-future{opacity:.62;filter:saturate(.73)}
+.trail-route-long{display:grid;grid-template-columns:repeat(3,minmax(0,min(25vw,42vh)));grid-auto-rows:minmax(0,1fr);gap:2vh 3.5vw;inset:24% 5% 7%}
+.trail-route-long::before{inset:25% 14% 25%;border-bottom:1.3vh dotted #8d9e72}
+.trail-route-long .trail-tile{width:100%;height:100%;border-radius:3.5vh}
+.trail-route-long :is(.trail-tile-sign,.trail-stamp){width:min(33%,14vh);padding:min(4%,2vh)}
+.trail-route-long .trail-stamp{width:min(25%,11vh)}
 .trail-tile-sign,.trail-stamp{position:absolute;bottom:8%;width:37%;aspect-ratio:1;left:9%;padding:5%;border-radius:50%;background:#fffae9;box-shadow:var(--shadow);pointer-events:none}
 .trail-stamp{left:auto;right:7%;bottom:8%;width:30%;background:#fff7bf}
 .trail-tile-sign>span{width:62%;right:-17%;bottom:-3%;padding:6%}
@@ -36,8 +71,11 @@
 .trail-next-stop{left:86%;top:78%;background:#c9ecd1}
 .trail-next-stop>span{width:53%}
 @media(prefers-reduced-motion:no-preference){
-  .trail-ready,.trail-tend{animation:trail-unfold .34s ease-out}
-  .trail-neighbor>svg,.trail-neighbor.trail-hello>svg{animation:trail-hello .46s ease-out}
+  body:not(.quiet) :is(.trail-ready,.trail-tend){animation:trail-unfold .34s ease-out}
+  body:not(.quiet) :is(.trail-neighbor>svg,.trail-neighbor.trail-hello>svg,.trail-mini-bounce>svg){animation:trail-hello .46s ease-out}
+  body:not(.quiet) .trail-mini-glimmer{inset:0;border-radius:inherit;border:.55vh solid #fff4ba;opacity:0;animation:trail-glimmer .52s ease-out}
+  @keyframes trail-glimmer{from{scale:.96;opacity:.9}to{scale:1.16;opacity:0}}
   @keyframes trail-unfold{from{scale:.84;opacity:.6}to{scale:1;opacity:1}}
   @keyframes trail-hello{from,to{transform:none}45%{transform:translateY(-9%) rotate(7deg)}}
 }
+body.quiet :is(.trail-clue,.trail-room-sign,.trail-tile,.trail-tend,.trail-neighbor,.trail-next-stop){transition:none}

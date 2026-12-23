@@ -130,5 +130,37 @@
 @keyframes ks-wave{from{transform:translateY(-1.7vh)}to{transform:translateY(1.7vh)}}
 @keyframes ks-kick{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
 @keyframes ks-beat{40%{transform:translateY(-3.5vh) rotate(-4deg)}}
+/* Tiny props in the room; only the two measured pads hit-test. */
+.encore-room{position:absolute;inset:0;pointer-events:none}
+.encore-play,.encore-token{position:absolute;translate:-50% -50%;width:var(--encore-size);height:var(--encore-size)}
+.encore-play{z-index:3;pointer-events:auto;touch-action:none;isolation:isolate;border-radius:24%;--fabric:#f48d89;--trim:#c45457;--spot:#fff1cd}
+.encore-play[data-encore-seat="1"]{--fabric:#74cdbc;--trim:#328e81;--spot:#ddfbec}
+.encore-play::before{content:'';position:absolute;inset:66% 3% 5%;z-index:-1;border:2px solid var(--spot);border-radius:50%;background:var(--fabric);box-shadow:0 3px var(--trim),0 5px 4px #754a3233}
+.encore-play::after{content:'';position:absolute;inset:13% 5% 14%;z-index:-2;border-radius:50%;opacity:0;background:radial-gradient(ellipse,#fff3aaee,transparent 70%)}
+.encore-play:is(:active,:focus-visible,.encore-lit)::after,.encore-celebrating .encore-play::after{opacity:1}
+.encore-play:is(:active,:focus-visible,.encore-lit)::before{border-color:#fffefa;box-shadow:0 3px var(--trim),0 0 .85vh #ffe87c}
+.encore-play>*{pointer-events:none;position:absolute}
+.encore-figure{inset:5% 10% 14%;display:grid;place-items:center;font:normal calc(var(--encore-size)*.64)/1 sans-serif;transform-origin:center 82%;filter:drop-shadow(0 3px 1px #72432134)}
+.encore-figure svg{width:100%;height:100%;overflow:visible}
+.encore-guest{width:48%;height:48%;left:3%;top:-2%;filter:drop-shadow(0 2px 1px #73432342)}
+.encore-play:has(.encore-guest) .encore-figure{inset:15% 2% 15% 24%}
+.encore-token{z-index:4;pointer-events:none;width:calc(var(--encore-size)*.57);height:calc(var(--encore-size)*.57);filter:drop-shadow(0 3px 2px #70462166)}
+.encore-token>svg{display:block;width:100%;height:100%}
+.encore-cart{position:absolute;z-index:0;translate:-50% -50%;width:calc(var(--encore-size)*.57);height:calc(var(--encore-size)*.57)}
+.encore-cart::before{content:'';position:absolute;inset:64% 0 9%;border:2px solid #a96138;border-radius:22% 22% 40% 40%;background:linear-gradient(#ffe09b,#edab60)}
+.encore-cart::after{content:'';position:absolute;inset:78% 0 0;background:radial-gradient(circle at 21% 55%,#9d6248 0 14%,transparent 15%),radial-gradient(circle at 79% 55%,#9d6248 0 14%,transparent 15%)}
+.encore-cart>span{position:absolute;inset:-5% 12% 23%;display:grid;place-items:center;font:normal calc(var(--encore-size)*.42)/1 sans-serif}
+.encore-cart svg{width:100%;height:100%}
+.encore-cart>svg{position:absolute;inset:28% 0 0;height:65%}
+[data-encore-game=peekaboo] .encore-open::before{inset:12% 8% 11%;border-color:var(--trim);border-width:0 6px 4px;border-radius:38% 38% 9% 9%;background:radial-gradient(at bottom,var(--spot),var(--fabric));box-shadow:0 3px var(--trim)}
+[data-encore-game=gift] .encore-open::before{inset:62% 12% 6%;border-radius:10% 10% 22% 22%;background:linear-gradient(90deg,var(--fabric) 43%,#ffe297 43% 57%,var(--fabric) 57%)}
+[data-encore-game=gift] .encore-open .encore-figure{inset:3% 15% 29%}
+[data-encore-game=fetch] .encore-figure{inset:37% 5% 12%}
+.encore-flags{inset:-57% -16% 40%;filter:drop-shadow(0 2px 1px #78412633)}
+.encore-celebrating .encore-play::before{background:repeating-linear-gradient(115deg,var(--fabric) 0 13%,var(--spot) 13% 23%);box-shadow:0 3px var(--trim),0 0 1vh #fff19c}
+.encore-celebrating .encore-play::after{inset:-14% -6% -2%;background:radial-gradient(circle at 11% 29%,#fff8de 0 4%,transparent 4.8%),radial-gradient(circle at 86% 27%,#ffc859 0 5%,transparent 5.8%),radial-gradient(circle at 94% 55%,#fff8de 0 3%,transparent 3.8%),radial-gradient(ellipse,#fff1afbf,transparent 65%)}
+body.quiet .encore-play{transition:none}
+@media(prefers-reduced-motion:reduce){.encore-play{transition:none}}
+
 @keyframes ks-hop{35%{translate:0 -14%;rotate:-6deg}70%{translate:0 0;scale:1.07 .92}}
 @keyframes ks-print{0%{opacity:0;scale:1.25}12%,70%{opacity:1;scale:1;rotate:-3deg}100%{opacity:0;scale:.15;translate:60vw 0;rotate:12deg}}

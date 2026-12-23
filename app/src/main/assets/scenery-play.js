@@ -44,12 +44,13 @@
   // Album recipes keep only the six validated prop names, never rendered markup.
   window.roomFurniture = {layout, furnish};
   function furnish(parent,p,items = layout(p)) {
-    items.slice(0,seats.length).forEach((item,i) => {
-      if (!props.has(item)) return;
+    return items.slice(0,seats.length).flatMap((item,i) => {
+      if (!props.has(item)) return [];
       const el = document.createElement('span');
       el.className = 'furnishing scenery-furniture'+(large.has(item) ? ' scenery-wide' : '');
       el.setAttribute('aria-hidden','true');
       el.innerHTML = toy(item); seat(el,p,i); parent.append(el);
+      return [{item,i,el}];
     });
   }
 
@@ -169,12 +170,272 @@
     draw(); say('Pick a piece, then tap a spot. Or drag it there!');
   }};
 
+  // Room-only play. These are surface sounds (a soft cushion and a glass screen,
+  // for example), not the sounds of the room's identically named loose toys.
+  const surfaces = {
+    sofa:'soft', bed:'soft', 'teddy bear':'soft', tent:'soft', lamp:'metal',
+    television:'glass', radio:'metal', robot:'metal', train:'wood', basket:'wood',
+    balloon:'rubber', tree:'leaf', 'palm tree':'leaf', sunflower:'leaf',
+    'plant pot':'glass', butterfly:'paper'
+  };
+  const gardenProps = new Set(['tree','palm tree','sunflower','plant pot']);
+  // Pairs work in either order; the second tap resolves the little scene at the receiving prop.
+  function pair(a,b) {
+    const has = name => a === name || b === name;
+    if (has('lamp') && (has('tent') || has('bed'))) return has('tent') ? 'tent' : 'bed';
+    if (has('radio') && has('robot')) return 'robot';
+    if (has('train') && (has('teddy bear') || has('basket'))) return 'train';
+    if (has('butterfly')) return gardenProps.has(a) ? a : gardenProps.has(b) ? b : null;
+    return null;
+  }
+  const droplets = picture(100,100,'<path d="M29 8Q5 39 29 39Q53 39 29 8ZM69 30Q44 63 69 63Q94 63 69 30ZM40 59Q14 93 40 93Q66 93 40 59Z" fill="#90e1ed" stroke="#edffff" stroke-width="4"/>');
+  const tracks = picture(100,30,'<path d="M0 8H100M0 24H100" stroke="#8b6754" stroke-width="4"/><path d="M11 2V30M31 2V30M51 2V30M71 2V30M91 2V30" stroke="#9a744e" stroke-width="5"/>');
+  const wagon = picture(100,72,'<path d="M8 31H92L84 57H16Z" fill="#ffc97b" stroke="#a76746" stroke-width="4" stroke-linejoin="round"/><path d="M17 38H83" stroke="#fff1ae" stroke-width="4" stroke-linecap="round"/><circle cx="28" cy="58" r="9" fill="#446277" stroke="#364052" stroke-width="3"/><circle cx="72" cy="58" r="9" fill="#446277" stroke="#364052" stroke-width="3"/>');
+  function furniturePlay(ctx,layer,pieces,active) {
+    const {screen,button,cleanup,after} = ctx;
+    const relative = b => { const r = layer.getBoundingClientRect(); return [b.left-r.left,b.top-r.top,b.width,b.height]; };
+    let armed, unarm, clearAction;
+    function arm(piece) {
+      unarm?.(); armed = piece;
+      for (const p of pieces) p.hit.classList.toggle('prop-ready',!!piece && pair(piece.item,p.item) != null);
+      if (piece) unarm = after(() => arm(null),4500);
+    }
+    const outside = e => { if (!e.target.closest('.prop-play')) arm(null); };
+    screen.addEventListener('click',outside,true);
+    function perform(piece,guest,partner) {
+      clearAction?.();
+      const {item,el} = piece;
+      const lights = partner?.item === 'lamp';
+      const duet = partner?.item === 'radio';
+      const mobilePartner = partner && !lights && !duet;
+      const source = guest?.el || (mobilePartner ? partner.el : null);
+      const name = guest?.item?.name || (mobilePartner ? partner.item : null);
+      const carried = name && toyArt(name,guest?.item?.icon || '');
+      const [x,y,w,h] = relative(el.getBoundingClientRect());
+      const dir = x + w/2 < layer.clientWidth/2 ? 1 : -1;
+      const span = (parent,box,html,kind = '') => {
+        const node = document.createElement('span');
+        node.className = `prop-sprite ${kind}`;
+        ['left','top','width','height'].forEach((key,i) => node.style[key] = box[i]+'%');
+        node.innerHTML = html; parent.append(node); return node;
+      };
+      const scene = document.createElement('div'); scene.className = 'prop-action';
+      scene.dataset.prop = item;
+      if (guest && name) scene.dataset.toy = name;
+      if (partner) scene.dataset.propCombo = partner.item;
+      scene.setAttribute('aria-hidden','true');
+      Object.assign(scene.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+      scene.style.setProperty('--prop-dir',dir); layer.prepend(scene);
+      const show = (box,html,kind) => span(scene,box,html,kind);
+      const board = show([0,0,100,100],'','prop-board');
+      const on = (box,html,kind) => span(board,box,html,kind);
+      const put = ([cx,cy,size],fallback,kind = '') => {
+        const cargo = on([cx-size/2,cy-size/2,size,size],carried || fallback,kind);
+        if (!source?.isConnected || !carried) return;
+        const [sx,sy,sw,sh] = relative(source.getBoundingClientRect());
+        cargo.classList.add('prop-arrive');
+        cargo.style.setProperty('--prop-from-x',`${sx+sw/2-x-w*cx/100}px`);
+        cargo.style.setProperty('--prop-from-y',`${sy+sh/2-y-h*cy/100}px`);
+      };
+      const cover = kind => {
+        el.classList.add('prop-performing');
+        on([0,0,100,100],toy(item),kind);
+      };
+      const music = () => {
+        on([52,-19,30,30],art('music'),'prop-note');
+        on([74,-34,23,23],art('music'),'prop-note prop-note-high');
+      };
+      const glow = (box = [-17,-15,134,122]) => on(box,'','prop-glow');
+      if (lights) partner.el.classList.add('prop-lit-pair');
+      let second;
+      switch (item) {
+        case 'lamp':
+          if (!carried) {
+            if (el.classList.toggle('prop-lit')) on([63,37,34,34],wink,'prop-note');
+            piece.hit.setAttribute('aria-pressed',el.classList.contains('prop-lit'));
+          } else { glow([-33,24,166,80]); put([50,75,49],''); }
+          break;
+        case 'sofa':
+          cover('prop-tap-cushion'); put([50,52,43],toy('star'),'prop-bounce-toy');
+          on([0,0,100,100],toy(item),'prop-sofa-arms');
+          if (name === 'ball') second = 'rubber';
+          break;
+        case 'bed':
+          if (partner) glow();
+          put([47,49,46],toy('teddy bear'),'prop-settle');
+          on([13,49,74,25],picture(100,30,'<path d="M2 13Q26 2 50 9T98 8V25Q80 31 52 27T2 28Z" fill="#9b9de3" stroke="#746aab" stroke-width="3"/><path d="M12 15Q37 10 53 14T91 14" fill="none" stroke="#dedcff" stroke-width="4" stroke-linecap="round"/>'),'prop-fold');
+          on([68,0,26,26],toy('moon'),'prop-note');
+          break;
+        case 'teddy bear':
+          cover('prop-squeeze'); put([55,74,39],toy('heart')); break;
+        case 'tent':
+          glow([13,31,42,63]); put([34,69,36],toy('teddy bear'));
+          on([0,0,100,100],toy(item),'prop-tent-flap'); break;
+        case 'basket':
+          put([51,49,49],toy(['apple','yarn','orange'][piece.turn%3]));
+          on([0,0,100,100],toy(item),'prop-basket-front'); break;
+        case 'television': {
+          const display = ['fish','rocket','butterfly'][piece.turn%3];
+          on([13,27,56,45],'','prop-channel');
+          // The screen stays clipped until the incoming toy is in place.
+          put([41,49,44],toy(display),'prop-tv-guest'); break;
+        }
+        case 'radio':
+          cover('prop-squeeze'); music(); if (carried) put([67,72,47],'');
+          second = 'tune'; break;
+        case 'robot':
+          cover('prop-robot-step');
+          if (duet) {
+            const [rx,ry,rw,rh] = relative(partner.el.getBoundingClientRect());
+            show([(rx+rw*.68-x)/w*100,(ry-rh*.2-y)/h*100,32,32],art('music'),'prop-note');
+            music();
+          } else on([33,-13,34,32],wink,'prop-note');
+          if (guest) put([67,69,40],'');
+          second = duet ? 'tune' : 'metal'; break;
+        case 'train': {
+          const cab = dir > 0 ? 93 : 7;
+          show([dir > 0 ? -8 : -72,76,180,23],tracks);
+          cover(dir > 0 ? '' : 'prop-mirror'); board.classList.add('prop-roll');
+          put([cab,40,41],toy('teddy bear'));
+          on([cab-27,38,54,56],wagon); on([dir > 0 ? -3 : 75,-8,28,28],toy('cloud'),'prop-note');
+          second = 'wood'; break;
+        }
+        case 'balloon':
+          cover(''); board.classList.add('prop-float');
+          if (carried) put([49,109,41],''); else on([62,22,35,35],wink,'prop-note');
+          break;
+        case 'butterfly':
+          if (carried) put([52,73,64],'');
+          cover('prop-flutter');
+          on([80,9,22,22],wink,'prop-note'); break;
+        default: // The four living plants.
+          cover('prop-sway');
+          if (partner) put([57,24,43],'','prop-perch');
+          else if (carried) {
+            const wet = /water|rain|wash|splash/.test(`${name} ${guest?.item?.effect}`);
+            put([item === 'sunflower' ? 75 : 55,wet ? 25 : 81,42],'');
+            if (wet) { on([42,8,51,55],droplets,'prop-drip'); second = 'water'; }
+            else on([66,4,30,30],wink,'prop-note');
+          } else {
+            const fallen = {tree:'apple','palm tree':'leaf',sunflower:'butterfly','plant pot':'leaf'}[item];
+            on([61,51,37,39],toy(fallen),item === 'sunflower' ? 'prop-perch':'prop-drop');
+          }
+      }
+      piece.turn++;
+      const animatedArrival = carried && !document.body.classList.contains('quiet') &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const impact = () => { if (active()) sounds.material(surfaces[item]); };
+      let contact;
+      if (animatedArrival) contact = after(impact,390); else impact();
+      const cancel = after(() => clearAction?.(),1750);
+      const quietCue = second && after(() => {
+        if (!active()) return;
+        if (second === 'tune') sounds.accent('play');
+        else sounds.material(second);
+      },animatedArrival ? 530 : 190);
+      clearAction = () => {
+        cancel?.(); contact?.(); quietCue?.(); scene.remove(); el.classList.remove('prop-performing');
+        if (lights) partner.el.classList.remove('prop-lit-pair');
+        clearAction = null;
+      };
+    }
+    for (const piece of pieces) {
+      const {item,i} = piece;
+      piece.turn = 0;
+      piece.hit = button(layer,'prop-play',`Play with the placed ${item}`,
+        `<span class="prop-token" aria-hidden="true">${toy(item)}</span><span class="prop-glint" aria-hidden="true">${wink}</span>`,() => {
+          if (!active() || document.hidden) return;
+          const guest = ctx.takeToy();
+          const previous = armed;
+          const recipient = !guest && previous && pair(previous.item,item);
+          arm(null);
+          if (recipient) perform(item === recipient ? piece : previous,null,item === recipient ? previous : piece);
+          else { perform(piece,guest); if (!guest) arm(piece); }
+        });
+      piece.hit.dataset.prop = item;
+      piece.hit.dataset.propSlot = i;
+      if (item === 'lamp') piece.hit.setAttribute('aria-pressed','false');
+    }
+
+    // Keep the actual furniture at its saved anchor. Put its little play mark directly
+    // on the art where possible, or beside it if a toy or an existing control is there.
+    function arrange() {
+      if (!layer.isConnected) return;
+      const w = layer.clientWidth, h = layer.clientHeight;
+      const size = Math.max(44,Math.min(48,h*.098));
+      const occupied = [...screen.querySelectorAll('button:not(.prop-play)')].flatMap(el => {
+        const box = relative(el.getBoundingClientRect());
+        return box[2] && box[3] && getComputedStyle(el).visibility === 'visible' ? [box] : [];
+      });
+      const gap = 2, edge = size/2+gap;
+      const overlap = (x,y,[bx,by,bw,bh]) => Math.max(0,Math.min(x+edge,bx+bw)-Math.max(x-edge,bx))*
+        Math.max(0,Math.min(y+edge,by+bh)-Math.max(y-edge,by));
+      const point = (x,y) => ({x,y,penalty:occupied.reduce((sum,box) => sum+100*overlap(x,y,box),0)});
+      const grid = [], step = size/4;
+      for (let y=edge; y<=h-edge; y+=step) for (let x=edge; x<=w-edge; x+=step) grid.push(point(x,y));
+      const anchors = pieces.map(({el,hit}) => {
+        const [x,y,sw,sh] = relative(el.getBoundingClientRect());
+        const ax = x+sw/2, ay = y+sh*.45;
+        const choices = [...grid];
+        function add(cx,cy) {
+          if (cx >= edge && cx <= w-edge && cy >= edge && cy <= h-edge) choices.push(point(cx,cy));
+        }
+        add(ax,ay);
+        // Edge-aligned candidates can fit into gaps that a sampled grid misses.
+        for (const [x,y,bw,bh] of occupied) {
+          add(ax,y-edge); add(ax,y+bh+edge); add(x-edge,ay); add(x+bw+edge,ay);
+        }
+        if (!choices.length) choices.push(point(ax,ay));
+        return {hit,ax,ay,sw,choices:choices.map(({x,y,penalty}) => ({x,y,score:penalty+Math.hypot(x-ax,(y-ay)*1.12)}))
+          .sort((a,b)=>a.score-b.score)};
+      });
+      const nearest = anchors.slice().sort((a,b)=>a.choices[0].score-b.choices[0].score);
+      // Try each piece first, so a less constrained piece doesn't claim the only nearby
+      // gap for its neighbor. Prefer a few short offsets over one long detour.
+      let best = Infinity, placements = [];
+      for (const first of nearest) {
+        const placed = [];
+        let score = 0;
+        for (const a of [first,...nearest.filter(other => other !== first)]) {
+          const found = a.choices.find(q => placed.every(p => Math.abs(p.x-q.x) >= size+gap || Math.abs(p.y-q.y) >= size+gap));
+          const q = found || a.choices[0];
+          score += (q.score + (found ? 0 : 10000))**2;
+          placed.push({...q,...a});
+        }
+        if (score < best) { best = score; placements = placed; }
+      }
+      for (const {hit,ax,ay,sw,x,y} of placements) {
+        hit.style.left = x+'px'; hit.style.top = y+'px'; hit.style.width = hit.style.height = size+'px';
+        hit.classList.toggle('prop-near',Math.hypot(ax-x,ay-y) < Math.max(13,sw*.26));
+      }
+    }
+    let frame = 0;
+    function schedule() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; arrange(); }); }
+    // Other room modules (including the trail clue and dock) can mount after scenery.
+    // Don't jump to fill a gap when a temporary control leaves, possibly on pointerdown.
+    const observer = new MutationObserver(records => {
+      if (records.some(r => r.type === 'attributes' ? r.target.matches('button:not(.prop-play):not([hidden])') :
+        [...r.addedNodes].some(el => el.nodeType === 1 && el.matches('button:not(.prop-play),nav')))) schedule();
+    });
+    const resize = () => { clearAction?.(); schedule(); };
+    const caption = new ResizeObserver(schedule);
+    caption.observe(screen.querySelector('.bubble'));
+    observer.observe(screen,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    window.addEventListener('resize',resize);
+    arrange(); schedule();
+    cleanup(() => {
+      observer.disconnect(); caption.disconnect();
+      window.removeEventListener('resize',resize); cancelAnimationFrame(frame);
+      screen.removeEventListener('click',outside,true); unarm?.(); clearAction?.();
+    });
+  }
+
   // The tap targets sit over the scenery itself; images and effects never take over the room UI.
   window.sceneryPlay = ctx => {
     const {screen,button,after,cleanup,sound,busy} = ctx;
     const p = memory.profile(), room = p.room;
     if (excluded(p)) return;
-    furnish(screen,p);
+    const pieces = furnish(screen,p);
     const layer = document.createElement('div'); layer.className = 'scenery-play'; screen.append(layer);
     const flip = room === 'bedroom' && !!p.bedroom?.flip;
     const active = () => layer.isConnected && !busy?.() && memory.profile() === p && p.room === room && !excluded(p);
@@ -334,5 +595,6 @@
       case 'dreams': settle([155,297,142,77],'Pat the clouds',['moon','star','cloud']); break;
       case 'space': settle([128,142,139,93],'Knock on the planet',['star','moon','rocket']); break;
     }
+    if (pieces.length) furniturePlay(ctx,layer,pieces,active);
   };
 })();

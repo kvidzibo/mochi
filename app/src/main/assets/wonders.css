@@ -24,3 +24,58 @@
   .w-tray{bottom:9vh}
   .w-tray button,.w-door{padding:1vw;border-width:1vw}
 }
+
+/* Small scenery pieces, not a new dock. Only the pieces themselves take touches. */
+.room .jr-room{position:absolute;inset:0;pointer-events:none;z-index:2}
+.room:has(.search[aria-pressed=true]) .jr-room{display:none}
+.jr-piece{position:absolute;left:68%;top:23%;translate:-50% -50%;pointer-events:auto;
+  width:clamp(44px,13.8vh,8.8vw);height:clamp(44px,13.8vh,8.8vw);padding:.25vh;
+  border-radius:35%;touch-action:manipulation;isolation:isolate}
+.jr-piece::before{content:'';position:absolute;z-index:-1;inset:74% 7% 9%;border-radius:50%;background:#633e3a42;filter:blur(.27vh)}
+.jr-piece.jr-link::before{inset:84% 26% 3%}
+.jr-piece span,.jr-nook span{pointer-events:none}
+.jr-figure,.jr-sign{display:block;width:100%;height:100%;filter:drop-shadow(0 .35vh .35vh #69422d55)}
+.jr-room svg,.jr-interior svg{display:block;width:100%;height:100%}
+.jr-badge,.jr-wink,.jr-cargo{position:absolute;z-index:1}
+.jr-badge{width:44%;height:44%;right:-2%;top:0;padding:6%;border:1px solid #fffdf2;
+  border-radius:50%;background:#fff1c5;box-shadow:0 .36vh .3vh #60412c44}
+.jr-wink{width:27%;height:27%;right:-1%;top:2%;filter:drop-shadow(0 0 .65vh #fff6bc)}
+.jr-cargo{width:43%;height:43%;left:0;bottom:3%;filter:drop-shadow(0 .35vh .25vh #69422d55)}
+.jr-cargo.jr-cover{width:46%;height:46%;left:0;bottom:5%;rotate:-26deg}
+.jr-cargo+.jr-badge{width:39%;height:39%}
+.jr-landmark,.jr-arrow{position:absolute;top:16%;left:11%;width:39%;height:39%}
+.jr-arrow{left:53%;width:26%}
+.jr-piece:focus-visible,.jr-interior button:focus-visible{outline:3px solid #24565f;outline-offset:1px}
+
+.jr-arriving,.jr-reunion{position:absolute;pointer-events:none;left:50%;translate:-50% 0;bottom:14%;width:35vh;height:35vh;z-index:3;filter:drop-shadow(0 .6vh .3vh #6a453845)}
+.jr-arriving{left:calc(50% - 17.5vh);translate:none}
+.jr-arriving svg{width:100%;height:100%;transform:scaleX(-1)}
+.jr-reunion{height:23vh;bottom:17%}
+.jr-reunion svg{position:absolute;bottom:0;right:10%;width:65%}
+.jr-reunion svg:nth-child(2){left:4%;width:38%;height:58%;animation:jr-nuzzle .9s ease-out}
+.jr-reunion svg:last-child{left:20%;top:0;width:25%;height:40%}
+@keyframes jr-nuzzle{0%{translate:-130% 0}55%{translate:-42% -23%;rotate:-15deg}80%{rotate:12deg}}
+
+/* The landmark opens to a close-up of three nooks, each with a little reveal and response. */
+#board.jr-interior{inset:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 57%,#fff9df4a,#173c4f83)}
+.jr-cutaway{position:absolute;left:50%;top:49%;width:min(90vw,154vh);aspect-ratio:620/248;
+  transform:translate(-50%,-50%);filter:drop-shadow(0 1.1vh 1.3vh #29444765);pointer-events:none}
+.jr-walls{position:absolute;inset:0}
+.jr-cutaway .jr-guest,.jr-cutaway button{position:absolute;translate:-50% -50%;aspect-ratio:1;padding:0}
+.jr-cutaway button{pointer-events:auto;min-width:44px;min-height:44px;border-radius:50%;touch-action:manipulation;
+  background:#fff0ba;border:2px solid #fffef2;box-shadow:0 .4vh .4vh #4e473659;padding:1.1%}
+.jr-guest{width:18%;left:38%;top:72%;filter:drop-shadow(0 .5vh .3vh #4f3e366d)}
+.jr-host{width:13%;left:64%;top:64%}
+.jr-find{width:12%;left:51%;top:49%;filter:drop-shadow(0 0 1.1vh #fff6bd)}
+.jr-cutaway .jr-found{background:#c6f3d9;border-color:#edfff4}
+.jr-nooks{position:absolute;bottom:max(4.5vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;
+  align-items:center;gap:min(2.7vh,3.7vw);padding:.65vh 1.3vh;border-radius:9vh;border:.45vh solid #fff3ca;background:#9e7258;box-shadow:var(--shadow)}
+.jr-nook{position:relative;width:max(44px,min(13vh,20vw));height:max(44px,min(13vh,20vw));padding:1.1vh;
+  border:2px solid #f8d999;border-radius:48% 48% 30% 30%;background:#ffeac6;touch-action:manipulation}
+.jr-nook[aria-pressed=true]{background:#c6f3d9;border-color:#fffdf4}
+.jr-nook .jr-badge{top:-5%;right:-7%;width:39%;height:39%}
+@media(max-aspect-ratio:1/1){
+  .jr-piece{width:max(44px,12vw);height:max(44px,12vw)}
+  .jr-cutaway{top:47%}
+  .jr-nooks{bottom:19%}
+}
