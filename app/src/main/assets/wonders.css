@@ -11,7 +11,7 @@
 .w-tray{position:absolute;bottom:2.5vh;left:50%;transform:translateX(-50%);display:flex;gap:min(3vh,3vw)}
 .w-tray button,.w-door{width:min(17vh,19vw);aspect-ratio:1;padding:1.5vh;background:#fff8e7;border:.9vh solid white;border-radius:50%;box-shadow:var(--shadow)}
 .w-tray button[aria-pressed=true]{border-color:#39a990;background:#dbfff1}
-.w-door{position:absolute;right:2%;top:22%;width:min(13vh,14vw);background:#ffe58e;border-color:#fff8cd;z-index:1}
+.w-door{position:absolute;right:2%;top:22%;width:max(44px,min(13vh,14vw));background:#ffe58e;border-color:#fff8cd;z-index:1}
 .w-rider{position:absolute;top:7%;width:35%;height:35%;background:#ffefc4;border-radius:50%}
 .w-snowman{position:absolute;bottom:36%;left:12%;width:77%;height:77%}
 .w-wear{position:absolute;width:43%;height:43%;left:9%;top:7%}

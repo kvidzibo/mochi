@@ -39,6 +39,7 @@
 :is(.room,.ks-photo) .scenery-furniture svg{display:block;width:100%;height:100%}
 .scenery-pad{position:absolute;transform:translate(-50%,-90%);width:var(--piece);height:var(--piece);border-radius:3vh;touch-action:none;isolation:isolate}
 .scenery-pad.scenery-wide{width:var(--wide);height:var(--wide)}
+@media(max-aspect-ratio:9/5){.scenery-work{bottom:8%}}
 .scenery-pad::before{content:'';position:absolute;left:2%;right:2%;bottom:0;height:33%;border:.65vh dashed #fff4d8;border-radius:50%;background:#438d7d53;box-shadow:0 .5vh .25vh #845e3838;z-index:-1}
 .scenery-pad.scenery-empty svg{display:none}
 .scenery-pad:not(.scenery-empty) svg{filter:drop-shadow(0 .5vh .35vh #85533355)}

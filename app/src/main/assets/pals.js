@@ -30,6 +30,12 @@
   const shine = (x, y) => group(`translate(${x} ${y}) rotate(-30)`,
     dot(0, 0, 7, 3, '#ffffff99') + dot(10, 1, 2, 2, '#ffffffbb'));
 
+  // SMIL isn't stopped by CSS. Retire existing loops if Android changes its
+  // motion setting while the room is on screen. New poses read the setting below.
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener('change', e => {
+    if (e.matches) document.querySelectorAll('svg animateTransform').forEach(el=>el.remove());
+  });
+
   window.pal = function pal(name, excited = false, mood = 'happy') {
     const [top, bottom, cream, accent] = coats[name] || coats.Pip;
     const id = `pal${++serial}`;

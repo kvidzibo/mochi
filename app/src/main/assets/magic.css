@@ -16,11 +16,11 @@ nav .magic{background:linear-gradient(#fffcfb,#e0d3ff);border-color:#fff9fd;padd
 .room .sky-play{left:3%;top:21%;height:13vh;width:13vh}
 .room .sky-1{filter:drop-shadow(0 0 2vh #ffd360);transition:translate .7s}
 .room .sky-1.flutter{translate:11vh -2vh}
-.room .room-camera,.room .room-drawing{position:absolute;top:auto;bottom:5%;width:13vh;height:13vh}
+.room .room-camera,.room .room-drawing{position:absolute;top:auto;bottom:5%;width:max(44px,13vh);height:max(44px,13vh)}
 .room-camera{left:calc(max(3vw,env(safe-area-inset-left)) + 17.5vh);background:linear-gradient(#fcffff,#c8eeef)}
 .room-drawing{right:calc(max(3vw,env(safe-area-inset-right)) + 17.5vh);z-index:2}
 @media(max-aspect-ratio:3/2){
-  .room .room-camera,.room .room-drawing{bottom:21%;width:12vh;min-width:0;height:12vh}
+  .room .room-camera,.room .room-drawing{bottom:21%;width:max(44px,12vh);min-width:0;height:max(44px,12vh)}
   .room-camera{left:max(4vw,env(safe-area-inset-left))}.room-drawing{right:max(4vw,env(safe-area-inset-right))}
 }
 .room .sprout-plot,.room .wall-painting{z-index:1}

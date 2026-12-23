@@ -158,11 +158,18 @@ test('a drawing from an old quest follows only its owner, and respects hiding an
   const picture = [...src].reduce((key,c)=>(Math.imul(31,key)+c.charCodeAt(0))|0,0);
   p.quests = {drawing:{step:2,move:'wings',picture}};
   assert.ok(doodleFriend(p).includes(src));
+  const original = doodleIdentity(p);
+  p.quests.drawing.friend = {move:'boots',picture:null};
+  assert.ok(doodleFriend(p,original).includes(src));
+  assert.ok(!doodleFriend(p).includes(src));
+  assert.equal(doodleFriend(memory.child('Two'),original),'');
+  delete p.quests.drawing.friend;
   assert.equal(doodleFriend(memory.child('Two')),'');
   p.places.push('garden');
   assert.equal(doodleFriend(p),'');
   p.places = []; p.pictures = [];
   assert.equal(doodleFriend(p),'');
+  assert.equal(doodleFriend(p,original),'');
 });
 
 test('automatic demonstrations neither raise nor lower confidence', () => {

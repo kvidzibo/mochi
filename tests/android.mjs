@@ -88,7 +88,7 @@ try {
     assert.equal(await js('memory.profile().sharedMoments.Mimi.kind'),'gift');
     assert.equal(await js('memory.profile().scrapbook[0].place'),'bedroom');
     assert.ok(await js('memory.profile().scrapbook[0].favourite'));
-    assert.ok(await js('!!document.querySelector(".room-drawing")'));
+    assert.ok(await js('!!document.querySelector(".room-drawing image")'));
     assert.deepEqual(await js('memory.profile().practice'),['apple']);
     assert.equal(await js('memory.profile().trips.morning'),1);
     assert.deepEqual(await js('memory.profile().melody'),[[0,0],[1,2],[2,1]]);
@@ -128,6 +128,7 @@ try {
     await js('memory.profile().motion=true'); await press('More toys'); await press('More toys');
     await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     assert.deepEqual(await following(),['none','none']);
+    assert.equal(await js('document.querySelectorAll(".visitor animateTransform").length'),0);
     await call('Emulation.setEmulatedMedia',{features:[]});
     // A pre-0.6 three-slot room stays intact until the child rearranges it.
     await js('memory.profile().furnishings={bedroom:[1,0,0]}');
@@ -217,6 +218,14 @@ try {
     await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:two});
     await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:two.map(p=>({...p,y:p.y+42}))});
     await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    // Check both trails away from the initial touch points, before the stamp.
+    assert.deepEqual(await js(`(()=>{
+      const c=document.querySelector('.st-canvas'), b=c.getBoundingClientRect();
+      return [.25,.65].map(u=>{
+        const [r,g,blue]=c.getContext('2d').getImageData(u*c.width,(.4+28/b.height)*c.height,1,1).data;
+        return r>190 && g<150 && blue<150;
+      });
+    })()`),[true,true]);
     await press('flower'); await tap('.st-canvas');
     await screen('paint'); await press('Done');
     assert.ok(await js('memory.profile().pictures[0].startsWith("data:image/jpeg")'));

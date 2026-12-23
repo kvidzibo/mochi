@@ -452,11 +452,15 @@
     return q && own(limbs,q.move) && Object.hasOwn(q,'picture') && ((q.step === 0 && q.done > 0) || q.step >= 2)
       ? {move:q.move,picture:q.picture} : null;
   }
-  window.doodleFriend = p => {
-    if (!p || drawingRooms.some(room=>p.places?.includes(room))) return '';
-    const q = p.quests?.drawing;
+  // An album remembers which drawing it saw, not a copy of the drawing itself.
+  window.doodleIdentity = p => {
+    const q = p?.quests?.drawing;
     const friend = q && (Object.hasOwn(q,'friend') ? q.friend : legacyFriend(q));
-    if (!friend || !own(limbs,friend.move)) return '';
+    if (!friend || !own(limbs,friend.move)) return;
+    return {move:friend.move,picture:friend.picture};
+  };
+  window.doodleFriend = (p,friend = doodleIdentity(p)) => {
+    if (!p || !friend || !own(limbs,friend.move) || drawingRooms.some(room=>p.places?.includes(room))) return '';
     const src = chosenPicture(p,friend.picture);
     return friend.picture === null || src ? livingArt(friend.move,src) : '';
   };

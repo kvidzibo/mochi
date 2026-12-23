@@ -372,6 +372,7 @@
         e[0] === 'toy' ? toys.has(e[1]) : e[0] === 'doodle' && e[1] === 'Drawing friend'));
     return {place:shot.place, weather:inside(shot.weather, 4) ? shot.weather : 0, outfit:outfits.includes(shot.outfit) ? shot.outfit : '',
       scarf:validScarf(shot.scarf) ? {color:shot.scarf.color, accent:shot.scarf.accent, pattern:shot.scarf.pattern, worn:!!shot.scarf.worn} : null,
+      doodle:items.some(e=>e[0] === 'doodle') ? shot.doodle || doodleIdentity(p) : undefined,
       furniture:Array.isArray(shot.furniture) ? shot.furniture.slice(0,6) : undefined,
       bedroom:shot.place === 'bedroom' ? bedStyle(shot.bedroom) : undefined,
       play:typeof shot.play === 'string' && Object.hasOwn(gestures, shot.play) ? shot.play : undefined,
@@ -380,7 +381,7 @@
   function actorArt([kind, name], shot, joy, p = memory.profile()) {
     if (kind === 'mochi') return pet(name, shot.outfit, shot);
     if (kind === 'pal') return name === 'Dragon' ? dragonArt(p) : pal(name, joy);
-    if (kind === 'doodle') return window.doodleFriend?.(p) || '';
+    if (kind === 'doodle') return doodleFriend(p,shot.doodle);
     return toyArt(name, toyOf(p, name)?.icon);
   }
   function setPlace(el, item) {
@@ -417,14 +418,14 @@
     if (buddy) items.push(placeAt(buddy, 'pal', p.companion || 'Dragon'));
     const local = allowedPlaces(p).find(place => place.id === p.room).friend;
     const visitor = screen.querySelector('.visitor') || [...screen.querySelectorAll('.toy:not([data-item])')].find(el => el.getAttribute('aria-label') === local);
-    if (visitor && local !== p.companion) items.push(placeAt(visitor.querySelector('.peek') || visitor, 'pal', local));
+    if (visitor) items.push(placeAt(visitor.querySelector('.peek') || visitor, 'pal', local));
     const drawing = screen.querySelector('.room-drawing');
     if (drawing) items.push(placeAt(drawing,'doodle','Drawing friend'));
     const present = screen.querySelector('.living-invite[data-item]');
     if (present) items.push(placeAt(present,'toy',present.dataset.item));
     const toys = [...screen.querySelectorAll('.toy[data-item]')];
     if (hero.dataset.play === 'fetch') {
-      const prop = screen.querySelector('.living-carry, .living-rolled');
+      const prop = screen.querySelector('.living-carry') || screen.querySelector('.living-invite');
       const kind = toys.find(el => rolling.includes(el.dataset.item))?.dataset.item || 'ball';
       if (prop) items.push(placeAt(prop, 'toy', kind));
     }
@@ -582,7 +583,8 @@
         tray.replaceChildren();
         for (const [kind, name] of choices) {
           const same = e => e[0] === kind && e[1] === name;
-          const b = button(tray, '', name, actorArt([kind, name], shot), () => {
+          const b = button(tray, '', name, kind === 'doodle' ? doodle : actorArt([kind, name], shot), () => {
+            if (kind === 'doodle') shot.doodle = doodleIdentity(p);
             if (shot.items.some(same)) { shot.items = shot.items.filter(e => !same(e)); ctx.sound('pop'); }
             else {
               const guests = shot.items.filter(e => e[0] !== 'mochi');

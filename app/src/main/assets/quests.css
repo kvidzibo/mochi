@@ -20,7 +20,8 @@
 .quest .framed{background:#fffdf4;border:1.2vh solid #d99556;border-radius:3vh;overflow:hidden}
 .quest .card-look{background:#fffcf0;border:.75vh solid white;padding:1.5vh;box-shadow:var(--shadow)}
 .quest button.quest-chip{border-radius:50%;padding:1.4vh;background:#fff7dc;border:.75vh solid #fffceb;box-shadow:0 .8vh #bf8767}
-.quest .quest-chip[aria-pressed=true]{background:#fff0a4;outline:.65vh solid #419781;outline-offset:.15vh}
+.quest .quest-chip[aria-pressed]{max-width:9.4vw;max-height:9.4vw}
+.quest .quest-chip[aria-pressed=true]{background:#fff0a4;border-color:#419781}
 .quest button.quest-drag{touch-action:none;cursor:grab}
 .quest button.quest-drag.dragging{cursor:grabbing;z-index:4;animation:none;transition:none}
 .quest .ring-earned{opacity:.28}
