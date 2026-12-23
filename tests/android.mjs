@@ -164,7 +164,12 @@ try {
     await press('Go to Star lantern room'); await screen('inside-castle');
     await press('Secret door to Dreamland');
     assert.equal(await js('memory.profile().room'),'dreams');
-    await press('Magic and adventures'); await press('Mochi’s playground');
+    await press('Magic and adventures'); await press('Upside down');
+    await press('Catch star 1');
+    assert.equal(await js('document.querySelector("#line").textContent'),'One star caught!');
+    await press('Catch star 2');
+    assert.equal(await js('document.querySelector("#line").textContent'),'Two stars caught!');
+    await press('Back'); await press('Mochi’s playground');
     await press('Splash and pour'); await press('Blow bubbles'); await screen('splash');
     await press('Back'); await press('Back');
     await press('World map'); await press('Next page'); await press('Bedroom');

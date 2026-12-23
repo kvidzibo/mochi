@@ -515,7 +515,7 @@
         s.gravity=i;
         if(s.collected.length===4) s.collected=[];
         if(!s.collected.includes(i)) s.collected.push(i);
-        reply(`${counts[s.collected.length]} stars caught!`,s.collected.length===4?'yay':'boing');
+        reply(`${counts[s.collected.length]} ${s.collected.length===1?'star':'stars'} caught!`,s.collected.length===4?'yay':'boing');
         const [nx,ny]=corners[i];
         travelArt(stage.querySelector('[aria-label="Flip gravity"]'),[[x-nx,y-ny],[0,0,i>=2?180:0]]);
       }
