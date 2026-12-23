@@ -2,6 +2,7 @@
   const profile = memory.profile;
   let audio, fx, air, noise, clip, utterance, room, weather, nextPhrase, voiceTimer;
   let touched = false, muted = false, speaking = false;
+  let lastTick = -Infinity, tune;
   const effects = new Set(), ambience = new Set();
   const lastTap = new Map();
   const volume = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
@@ -30,6 +31,12 @@
   }
   document.addEventListener('pointerdown', event => {
     if (!event.isTrusted) return;
+    // Direct play only; never vibrate for ambient events or while a child is resting.
+    if (profile().haptics && !muted && event.target.closest('.room button:not(.round,.bubble),#board button') &&
+        performance.now() - lastTick > 220) {
+      window.MochiVoice?.tap?.();
+      lastTick = performance.now();
+    }
     touched = true;
     unlock();
   }, {passive:true, capture:true});
@@ -98,6 +105,9 @@
   }
 
   const tones = {
+    wood: [[320,226,.13,0,'triangle',.059,.005],[675,565,.065,0,'sine',.025,.004]],
+    fabric: [[1050,420,.26,0,'noise',.043,.075],[390,330,.22,.08,'sine',.018,.045]],
+    leaves: [[1800,3300,.18,0,'noise',.035,.045],[2400,980,.26,.12,'noise',.029,.055]],
     pop: [[350,790,.11]], bell: [[784,784,.38],[1175,1175,.42,.05]],
     drum: [[360,164,.23,0,'sine',.085,.005,200],[1700,850,.07,0,'noise',.06,.004]],
     bassDrum: [[265,92,.34,0,'triangle',.076,.005,120],[670,230,.09,0,'noise',.04,.007]],
@@ -153,10 +163,23 @@
     const root = weather === 1 || room === 'space' ? pitch/2 : pitch;
     return [chime(root,0),chime(root*pick([.75,1.25,1.5]),.57),chime(root/2,1.1)];
   }
+  // Leave quiet gaps between phrases. The next one answers the last room interaction.
+  function mood(name) {
+    if (!room) return;
+    tune = ['sleepy','calm','love'].includes(name) ? 'soft' :
+      ['laugh','dance','silly','proud'].includes(name) ? 'bounce' : 'hello';
+  }
+  function melody() {
+    const soft = weather === 1 || tune === 'soft', lively = !soft && tune === 'bounce';
+    const notes = soft ? [392,330,262] : lively ? [523,659,784,659,880] : [392,523,587,523];
+    const beat = soft ? .79 : lively ? .28 : .45;
+    tune = null;
+    return notes.map((pitch,i) => [pitch,pitch,beat*1.45,i*beat,'sine',.015,.06]);
+  }
   function schedule(delay = 650) {
     if (!room || !audio || !profile().ambience || !soundLevel()) return;
     nextPhrase = setTimeout(() => {
-      play(phrase(), true);
+      play(tune && profile().effects ? melody() : phrase(), true);
       schedule(8000 + Math.random() * 11000);
     }, delay);
   }
@@ -169,6 +192,7 @@
   }
   function environment(id, sky = 0) {
     quietRoom();
+    tune = null;
     room = id;
     weather = sky;
     schedule();
@@ -240,5 +264,5 @@
       ambience.clear();
     } else unlock();
   }
-  window.sounds = {sound, note, say, recording, pause, stop, environment};
+  window.sounds = {sound, note, say, recording, pause, stop, environment, mood};
 })();

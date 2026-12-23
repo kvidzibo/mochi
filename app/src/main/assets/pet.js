@@ -99,8 +99,37 @@
         </g></g>`;
     }
 
+    function costumeBack() {
+      if (outfit !== 'bee') return '';
+      return both(() => `<path d="M160 287C130 224 68 208 47 243C22 286 94 319 147 316Z" fill="#c2eff3" stroke="#648c9d"/>
+        <path d="M65 246Q111 253 143 294" fill="none" stroke="#fff"/>`);
+    }
+    function costumeBody() {
+      if (outfit !== 'bee') return '';
+      return `<path d="M133 274Q200 302 267 274L274 324Q200 351 126 324Z" fill="${paint('gold')}"/>
+        <path d="M131 293Q200 318 269 293L271 309Q200 334 129 309Z" stroke="none" fill="#634249"/>`;
+    }
+
     function accessory() {
       switch (outfit) {
+        case 'bee': return `<g fill="${paint('gold')}">
+          <path d="M174 71Q169 43 151 22M226 71Q231 43 249 22" fill="none"/>
+          <circle cx="150" cy="21" r="12"/><circle cx="250" cy="21" r="12"/>
+          <path d="M156 73Q200 52 244 73L242 87Q200 69 158 87Z"/></g>`;
+        case 'moon wizard': return `<g stroke="#553e79">
+          <path d="M139 85Q154 34 204 12Q238 1 271 17L235 35L257 86Z" fill="#9d80d6"/>
+          <path d="M216 26Q199 39 215 54Q191 56 190 40Q190 26 216 26Z" fill="#ffde7c" stroke-width="3"/>
+          <path d="M118 88Q190 67 259 79Q280 81 287 92Q299 108 260 105Q191 93 124 110Q99 112 118 88Z" fill="#7660b4"/>
+          <path d="M138 93Q186 83 239 88" stroke="#c4a7f6" fill="none" stroke-width="5"/></g>`;
+        case 'sea explorer': return `<g stroke="#34657f">
+          <path d="M286 150Q315 135 320 105V91H339V120Q338 155 301 174Z" fill="#ffc85c"/>
+          <path d="M98 150L56 143M301 150L343 143" stroke="#4d75a0" stroke-width="13"/>
+          <path d="M86 155Q88 129 124 128Q157 126 177 144Q201 126 223 144Q241 127 274 128Q310 128 314 155L307 182Q298 205 269 203Q230 200 220 168Q200 155 178 168Q166 201 130 203Q95 204 89 180Z" fill="#99edec" fill-opacity=".28" stroke-width="9"/>
+          <path d="M109 151L124 144M250 151L265 144" stroke="#fff" stroke-width="5"/></g>`;
+        case 'flower': return `<g transform="translate(291 69) rotate(13)">
+          <path d="M-12 6Q-46 15 -48 41Q-20 45 -6 19M12 6Q46 15 48 41Q20 45 6 19" fill="#69b795" stroke="#446e5e"/>
+          <path d="M-13 -9C-29 -47 12 -51 15 -16C46 -36 62 0 26 10C50 45 15 55 1 25C-26 54 -50 23 -24 9C-60 -5 -39 -36 -13 -9Z" fill="#ff9bc6" stroke="#a75370"/>
+          <circle r="16" fill="#ffc65d" stroke="#a75370"/><path d="M-5 -3l1 -1M5 0l1 -1M-1 7h1" stroke="#c78435" stroke-width="3"/></g>`;
         case 'bow': return `<g transform="translate(300 88) rotate(24)" stroke="#963f43">
           <path d="M0 0 Q-63 -66 -53 6 Q-49 47 0 6 Q52 46 55 2 Q59 -63 0 0Z" fill="${paint('berry')}"/>
           <path d="M-28 -5 L0 3 L27 -5" fill="none" stroke="#c64f52"/>
@@ -118,7 +147,8 @@
       }
     }
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" id="${id}" viewBox="0 0 400 400" width="100%" height="100%">
+    const expressionName = ['happy','laugh','love','wave','silly','surprised','sleepy','proud','dance','calm','sick','sneeze','curious','scared','sad','hungry'].includes(mood) ? mood : 'happy';
+    return `<svg xmlns="http://www.w3.org/2000/svg" id="${id}" data-expression="${expressionName}" viewBox="0 0 400 400" width="100%" height="100%">
       <defs>
         ${gradient('fur', '#fffdf1', '#ffe3b6')}
         ${gradient('orange', '#ffbf65', '#f69348')}
@@ -148,8 +178,10 @@
           <path d="${tail}" stroke="${ginger}" stroke-width="41" stroke-dasharray="12 24" stroke-linecap="butt"/>
           <path d="${tail}" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="-91" stroke="${cream}" stroke-width="41"/>
         </g>
+        ${costumeBack()}
         <path d="M144 229 C81 318 120 378 200 378 C280 378 319 318 256 229Z" fill="${paint('fur')}"/>
         <ellipse cx="200" cy="330" rx="48" ry="39" fill="#fff9e8" stroke="none"/>
+        ${costumeBody()}
         ${both(legs)}
         ${outfit === 'scarf' ? `<path d="M246 262 Q296 283 297 344 L254 353 Q260 298 226 274Z" fill="${paint('berry')}"/>
           <path d="M259 333 l33 -7" stroke="#ffd38b" stroke-width="10"/>` : ''}

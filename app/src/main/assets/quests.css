@@ -18,11 +18,14 @@
 .quest .warm1 svg{filter:drop-shadow(0 0 2vh #ffd56b)}
 .quest .warm2 svg{filter:drop-shadow(0 0 4vh #ffb647) saturate(1.3)}
 .quest .framed{background:#fffdf4;border:1.2vh solid #d99556;border-radius:3vh;overflow:hidden}
-.quest .quest-item img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .quest .card-look{background:#fffcf0;border:.75vh solid white;padding:1.5vh;box-shadow:var(--shadow)}
-.quest .creature>*{position:absolute;inset:0}
-.quest .creature>.canvas{inset:16% 20% 24%;border:.7vh solid #fffdf4;border-radius:2.5vh;background:#fffdf4;overflow:hidden}
-.quest .creature>svg:last-child{inset:16% 20% 24%;width:60%;height:60%}
+.quest button.quest-chip{border-radius:50%;padding:1.4vh;background:#fff7dc;border:.75vh solid #fffceb;box-shadow:0 .8vh #bf8767}
+.quest .quest-chip[aria-pressed=true]{background:#fff0a4;outline:.65vh solid #419781;outline-offset:.15vh}
+.quest button.quest-drag{touch-action:none;cursor:grab}
+.quest button.quest-drag.dragging{cursor:grabbing;z-index:4;animation:none;transition:none}
+.quest .ring-earned{opacity:.28}
+.quest .cloud-sliding{animation:cloud-slide .9s ease-out both;transition:none}
+@keyframes cloud-slide{0%{translate:-20vw -16vh;rotate:-13deg}37%{translate:-11vw -28vh;rotate:0deg}73%{translate:-3vw -12vh;rotate:14deg}100%{translate:0;rotate:0deg}}
 .quest .river{width:42%;height:35%}
 .quest .river svg{height:100%}
 .quest .dot{border:1vh dashed #fffdf4;border-radius:50%;background:color-mix(in srgb,var(--paint) 55%,#fff)}

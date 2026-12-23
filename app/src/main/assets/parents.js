@@ -87,6 +87,7 @@
     check(root,'Gentle room sounds',p.ambience,v=>p.ambience=v);
     volume(root,'Sounds volume',p.soundVolume,v=>p.soundVolume=v,()=>sounds.sound('bell'));
     check(root,'Animations',p.motion,v=>p.motion=v);
+    check(root,'Gentle taps (haptics)',!!p.haptics,v=>p.haptics=v);
     check(root,'Spanish names on a second tap',p.spanish,v=>p.spanish=v);
     const voices = ['English','Spanish'].filter((n,i)=>window.MochiVoice?.available(i===1));
     el(root,'p',voices.length ? `Offline speech: ${voices.join(', ')}. Use Android’s text-to-speech settings to add voices.` : 'No offline voice detected. Install an English voice in Android’s text-to-speech settings and reopen Mochi for spoken directions.');

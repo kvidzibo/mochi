@@ -16,7 +16,7 @@
   const cloud = (x,y,s) => at(x,y,path('M-56 0 C-78 0-68-25-46-22 C-42-49-14-54 0-37 C19-70 55-44 50-25 C79-29 92 0 66 0Z',white),s);
   const hill = (x,y,w,h,color) => path(`M${x-w} ${y}q${w} ${-2*h} ${2*w} 0Z`,color);
   const crescent = (x,y,s) => at(x,y,path('M8-26 A27 27 0 1 0 26 9 Q-9 12 8-26Z','#fff1ae'),s);
-  const stars = (n,h) => repeat(n,i => star((i*257+32)%1000,(i*i*17+83*i+25)%h,i%5?2.5:6,cream));
+  const stars = (n,h) => '<g class="scene-stars">'+repeat(n,i => star((i*257+32)%1000,(i*i*17+83*i+25)%h,i%5?2.5:6,cream))+'</g>';
   const rainbow = (x,y,r) => at(x,y,repeat(5,i => {
     const size = 155-18*i;
     return line(`M${-size} 0a${size} ${size} 0 0 1 ${size*2} 0`,palette[i],18);
@@ -50,8 +50,10 @@
     const sky = () => box(0,0,1000,540,0,paint('sky')) + (dark ? stars(38,185)+crescent(826,74,1.4) :
       (rainy || snowy ? '' : oval(823,81,118,118,paint('light')) + oval(823,81,40,40,'#ffe081')) +
       fade(rainy?.61:.86,cloud(126,98,1.23)+cloud(333,130,.63)+cloud(729,106,.87)+cloud(963,65,.83)));
-    const precipitation = () => snowy ? repeat(96,i => oval((143*i+63)%1000,(i*i*13+i*67+29)%367,2+i%3,2+i%3,white,.85)) :
+    const drops = () => snowy ? repeat(96,i => oval((143*i+63)%1000,(i*i*13+i*67+29)%367,2+i%3,2+i%3,white,.85)) :
       rainy ? repeat(80,i => at((i*151+31)%1000,(i*i*11+i*89+4)%331,line('M0 0l-4 11',white,2.5,.65))) : '';
+
+    const precipitation = () => snowy || rainy ? `<g class="${snowy ? 'scene-snow' : 'scene-rain'}">${drops()}</g>` : '';
 
     function plant(x,y,s=1,pot=berry) {
       return at(x,y,oval(0,-1,32,5,brown,.14) + repeat(5,i => at(0,-19,

@@ -7,6 +7,13 @@ button:active{scale:.92}button:focus-visible{outline:.7vh solid #4f92c6;outline-
 button svg{pointer-events:none;display:block;width:100%;height:100%}
 #screen,#scene{position:absolute;inset:0;overflow:hidden;touch-action:none}
 #scene>svg{width:100%;height:100%;display:block}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.quiet):has(main.room) #scene .scene-rain{animation:scene-fall 1.6s linear infinite}
+  body:not(.quiet):has(main.room) #scene .scene-snow{animation:scene-fall 5s ease-in-out infinite}
+  body:not(.quiet):has(main.room) #scene .scene-stars{animation:scene-glow 3.5s ease-in-out alternate infinite}
+}
+@keyframes scene-fall{0%{transform:translate(6px,-25px);opacity:0}18%,80%{opacity:1}100%{transform:translate(-9px,38px);opacity:0}}
+@keyframes scene-glow{to{opacity:.5}}
 #scene[data-season="1"]{filter:hue-rotate(-12deg) saturate(1.1)}
 #scene[data-season="2"]{filter:sepia(.25) saturate(1.25)}
 #scene[data-season="3"]{filter:hue-rotate(15deg) brightness(1.04)}
@@ -29,7 +36,7 @@ button svg{pointer-events:none;display:block;width:100%;height:100%}
 .hero>svg{filter:drop-shadow(0 .6vh .2vh #aa622c33)}
 .toy{position:absolute;width:min(20vh,15vw);height:min(20vh,15vw);font:normal min(15vh,11.5vw)/1 sans-serif;display:grid;place-items:center;z-index:2;touch-action:none;transform-origin:bottom center;filter:drop-shadow(0 .55vh .25vh #8d481f40)}
 .toy>svg{overflow:visible}.toy.ghost{pointer-events:none;z-index:20;transform:translate(-50%,-50%) scale(1.08)}
-.toy:not(.ghost):after{content:'✦';position:absolute;right:0;top:-4%;font-size:4.5vh;line-height:1;color:#fffadd;text-shadow:0 0 .5vh #e8911a;animation:shine 3.6s infinite ease-in-out}
+.toy:not(.ghost):after{pointer-events:none;content:'✦';position:absolute;right:0;top:-4%;font-size:4.5vh;line-height:1;color:#fffadd;text-shadow:0 0 .5vh #e8911a;animation:shine 3.6s infinite ease-in-out}
 .toy.spot0{left:5%;bottom:31%}.toy.spot1{right:65%;bottom:17%}.toy.spot2{left:65%;bottom:17%}.toy.spot3{right:5%;bottom:32%}
 .toy.spot1:after,.toy.spot3:after{animation-delay:-1.5s}
 nav{position:absolute;display:flex;gap:2.8vh;bottom:3.8vh;left:50%;transform:translateX(-50%);align-items:flex-end}

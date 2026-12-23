@@ -43,7 +43,7 @@
     const sad = mood === 'sad';
     const wide = mood === 'surprised';
     const joy = excited && !asleep && !sad;
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const still = window.memory?.profile().motion === false || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const motion = (type, values, seconds, timing = '') => still ? '' :
       `<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${seconds}s" ${timing} repeatCount="indefinite"/>`;
     const swing = (x, y, a, b, seconds) => motion('rotate', `${a} ${x} ${y};${b} ${x} ${y};${a} ${x} ${y}`, seconds);

@@ -1,5 +1,5 @@
-// Things a child makes and keeps: a patterned scarf, living paintings, a friends' orchestra and a photo album.
-// Saved per player as small recipes: scarf {color,pattern,accent,worn} and scrapbook [{place,weather,outfit,scarf,items}].
+// Things a child makes and keeps: costumes, living paintings, a friends' orchestra and a photo album.
+// Photos are local player recipes, never screenshots or copies of drawings.
 (() => {
   'use strict';
   const PHOTOS = 12, FRIENDS = 6;
@@ -23,7 +23,8 @@
     undo: svg('<path d="M44 16L12 44L44 72V56Q74 54 88 76Q88 32 44 30Z" fill="#ffc24b"/>'),
     edit: svg('<path d="M20 65L66 17L84 35L37 81L14 87Z" fill="#ffc24b"/><path d="M56 27L74 45M20 65L37 81" fill="none"/>'),
     more: svg('<path d="M36 20L67 50L36 80" fill="none" stroke-width="12"/>'),
-    none: svg('<path d="M20 33Q50 48 80 33L85 52Q50 70 15 52ZM62 57L78 54L82 86H62Z" fill="#dfe7e4"/><path d="M14 86L86 14" stroke="#ef6f6c" stroke-width="9"/>')
+    none: svg('<path d="M20 33Q50 48 80 33L85 52Q50 70 15 52ZM62 57L78 54L82 86H62Z" fill="#dfe7e4"/><path d="M14 86L86 14" stroke="#ef6f6c" stroke-width="9"/>'),
+    hanger: svg('<path d="M41 24C41 10 61 9 62 23Q62 29 54 34Q50 36 50 42" fill="none"/><path d="M50 42L11 68Q4 76 17 78H83Q96 76 89 68Z" fill="#ffc46b"/><path d="M51 57L56 65L65 66L59 72L60 81L51 77L43 81L44 72L37 66L47 65Z" fill="#ffed9a" stroke="#b4794e" stroke-width="3"/>')
   };
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const inside = (n, size) => Number.isInteger(n) && n >= 0 && n < size;
@@ -55,7 +56,34 @@
     return false;
   }
 
-  // ---- Scarf ----
+  // ---- Dressing up ----
+  const costumes = [['bee','Buzz, buzz!'],['moon wizard','A little moon magic!'],['sea explorer','Ready for a splash!'],['flower','I’m in bloom!']];
+  const outfits = ['scarf','bow','hat','crown', ...costumes.map(([name]) => name)];
+  function dressUp(ctx) {
+    const p = memory.profile(), [left, stage, right] = layout(ctx, 'ks-shop ks-dress');
+    let outfit = p.outfit;
+    const model = button(stage, 'ks-model', 'Mochi', '', () => { ctx.sound('purr'); draw('love'); });
+    const row = add(stage, 'ks-row');
+    const choices = costumes.map(([name, line], i) => {
+      const b = button(i < 2 ? left : right, 'ks-costume', name, pet('happy', name, {}), () => wear(name, line));
+      b.style.setProperty('--cloth', ['#ffdf85','#ded0fa','#b7eceb','#ffcbe2'][i]);
+      return b;
+    });
+    button(row, '', 'Surprise costume', icon.dice, () => wear(...pick(costumes.filter(([name]) => name !== outfit))));
+    button(row, '', 'Take costume off', icon.none, () => wear('', 'Just me!'));
+    button(row, 'ks-done', 'Wear it in my room', icon.done, () => ctx.home('Let’s play!'));
+    function wear(name, line) {
+      outfit = name;
+      ctx.sound('pop'); ctx.say(line); draw(name ? 'proud' : 'happy');
+      keep(ctx, 'outfit', outfit);
+    }
+    function draw(mood) {
+      model.innerHTML = pet(mood, outfit, p);
+      choices.forEach((b, i) => b.setAttribute('aria-pressed', costumes[i][0] === outfit));
+    }
+    draw('happy'); ctx.say('What shall I dress up as?');
+  }
+
   const patterns = [
     ['Stripes', c => `<path d="M-10 10L10 -10M0 40L40 0M30 50L50 30" stroke="${c}" stroke-width="13"/>`],
     ['Dots', c => `<g fill="${c}"><circle cx="10" cy="10" r="7"/><circle cx="30" cy="30" r="7"/></g>`],
@@ -92,7 +120,6 @@
       s = {...s, worn:true, ...part};
       if (s.accent === s.color) s.accent = (s.color + 1) % 6;
       ctx.sound('pop'); ctx.say(line); draw(pick(['love','laugh','proud']));
-      if (p.outfit === 'scarf') p.outfit = '';
       keep(ctx, 'scarf', s);
     };
     const cloth = colors.map((c, i) => {
@@ -111,8 +138,10 @@
       change({color, pattern:Math.floor(Math.random() * 6), accent:(color + 1 + Math.floor(Math.random() * 5)) % 6}, 'Ta-da! A surprise scarf!');
     });
     button(row, '', 'Take scarf off', icon.none, () => {
-      if (p.outfit === 'scarf') p.outfit = '';
-      s = {...s, worn:false}; draw('happy'); ctx.sound('boing'); ctx.say('Scarf off!'); keep(ctx, 'scarf', s);
+      const before = p.outfit;
+      if (before === 'scarf') p.outfit = '';
+      s = {...s, worn:false}; draw('happy'); ctx.sound('boing'); ctx.say('Scarf off!');
+      if (!keep(ctx, 'scarf', s)) p.outfit = before;
     });
     button(row, 'ks-done', 'Done', icon.done, () => ctx.finish(s.worn ? 'I love the scarf you made!' : 'Come make a scarf again soon!'));
     function draw(mood) {
@@ -312,41 +341,164 @@
   }
 
   // ---- Camera and scrapbook ----
-  const moods = ['happy','laugh','love','wave','silly','surprised','sleepy','proud','dance'];
+  const moods = ['happy','laugh','love','wave','silly','surprised','sleepy','proud','dance','calm','sick','sneeze','curious','scared','sad','hungry'];
   const weather = ['sun','sun','rain','snow'];
+  const rolling = ['ball','train','toy car','sled','frisbee'];
   const slots = [[17,94],[83,94],[33,74],[67,74],[12,68],[88,68],[50,64]];
-  const toyOf = name => window.places.flatMap(place => place.items).find(item => item.name === name);
-  const palNames = () => [...new Set(window.places.map(place => place.friend))];
+  const allowedPlaces = p => window.places.filter(place => !(p.places || []).includes(place.id));
+  const palNames = p => [...new Set([...allowedPlaces(p).map(place => place.friend), ...(p.littlePet ? ['Dragon'] : [])])];
+  const toyOf = (p, name) => allowedPlaces(p).flatMap(place => place.items).find(item => item.name === name);
   const percent = n => Number.isFinite(n) && n >= 0 && n <= 100;
-  // Recipes are [kind, name, x, y] items on a known place. Anything unfamiliar is left out.
-  function clean(shot) {
-    if (!shot || !window.places.some(place => place.id === shot.place) || !Array.isArray(shot.items)) return null;
+  const gestures = {
+    fetch:['wave','boing','Let’s roll it back!'], peekaboo:['laugh','pop','Peekaboo!'],
+    gift:['love','hug','A present for you!'], remember:['love','bell','Just like before!'],
+    invite:['wave','bell','Come and play!'],
+    seek:['curious','pop','What’s over there?'], surprise:['surprised','pop','Surprise!'],
+    roam:['curious','boing','Off we go!'], kiss:['love','hug','A little kiss!'], cuddle:['love','hug','Snuggle time!'],
+    tumble:['silly','boing','Tumble and roll!'], 'tail chase':['silly','boing','Round and round!'],
+    flop:['proud','boing','Plop!'], nap:['sleepy','purr','Shh…'], sneeze:['sneeze','pop','Ah-choo!'],
+    dance:['dance','bell','Let’s dance!'], wave:['wave','bell','Hello again!']
+  };
+  const shots = p => Array.isArray(p.scrapbook) ? p.scrapbook : [];
+  const bedStyle = b => b && typeof b === 'object' ? {
+    flip:b.flip === true, ...Object.fromEntries(['wall','rug','quilt'].filter(k => inside(b[k], 4)).map(k => [k,b[k]]))
+  } : undefined;
+  // Old photos use 4 entries per actor; live shots also include its size relative to screen height.
+  function clean(shot, p) {
+    if (!shot || !allowedPlaces(p).some(place => place.id === shot.place) || !Array.isArray(shot.items)) return null;
+    const toys = new Set(allowedPlaces(p).flatMap(place => place.items.map(item => item.name))), pals = palNames(p);
     const items = shot.items.filter(e => Array.isArray(e) && percent(e[2]) && percent(e[3]) &&
-      (e[0] === 'mochi' ? moods.includes(e[1]) : e[0] === 'pal' ? palNames().includes(e[1]) : e[0] === 'toy' && toyOf(e[1])));
-    return {place:shot.place, weather:inside(shot.weather, 4) ? shot.weather : 0, outfit:typeof shot.outfit === 'string' ? shot.outfit : '',
-      scarf:validScarf(shot.scarf) ? {...shot.scarf} : null, items:items.slice(0, FRIENDS + 1).map(e => e.slice(0, 4))};
+      (e[0] === 'mochi' ? moods.includes(e[1]) : e[0] === 'pal' ? pals.includes(e[1]) :
+        e[0] === 'toy' ? toys.has(e[1]) : e[0] === 'doodle' && e[1] === 'Drawing friend'));
+    return {place:shot.place, weather:inside(shot.weather, 4) ? shot.weather : 0, outfit:outfits.includes(shot.outfit) ? shot.outfit : '',
+      scarf:validScarf(shot.scarf) ? {color:shot.scarf.color, accent:shot.scarf.accent, pattern:shot.scarf.pattern, worn:!!shot.scarf.worn} : null,
+      furniture:Array.isArray(shot.furniture) ? shot.furniture.slice(0,6) : undefined,
+      bedroom:shot.place === 'bedroom' ? bedStyle(shot.bedroom) : undefined,
+      play:typeof shot.play === 'string' && Object.hasOwn(gestures, shot.play) ? shot.play : undefined,
+      items:items.slice(0, FRIENDS + 3).map(e => percent(e[4]) && e[4] >= 8 ? e.slice(0, 5) : e.slice(0, 4))};
   }
-  const actorArt = ([kind, name], shot, joy) => kind === 'mochi' ? pet(name, shot.outfit, shot) : kind === 'pal' ? pal(name, joy) : toyArt(name, toyOf(name).icon);
-  function setPlace(el, item) { el.style.left = `${item[2]}%`; el.style.top = `${item[3]}%`; el.style.zIndex = Math.round(item[3]); }
+  function actorArt([kind, name], shot, joy, p = memory.profile()) {
+    if (kind === 'mochi') return pet(name, shot.outfit, shot);
+    if (kind === 'pal') return name === 'Dragon' ? dragonArt(p) : pal(name, joy);
+    if (kind === 'doodle') return window.doodleFriend?.(p) || '';
+    return toyArt(name, toyOf(p, name)?.icon);
+  }
+  function setPlace(el, item) {
+    el.style.left = `${item[2]}%`; el.style.top = `${item[3]}%`; el.style.zIndex = Math.round(item[3]);
+    if (item[4]) el.style.setProperty('--actor-size', `${item[4]}cqh`);
+  }
   function photo(parent, shot, tap) {
-    const view = add(parent, 'ks-photo', `<div class="ks-scenery">${scenery(shot.place, shot.weather === 1, weather[shot.weather])}</div>`);
+    const view = add(parent, 'ks-photo', `<div class="ks-scenery">${scenery(shot.place, shot.weather === 1, weather[shot.weather], shot.bedroom)}</div>`);
+    if (shot.furniture) roomFurniture.furnish(view,{room:shot.place,bedroom:shot.bedroom},shot.furniture);
     const actors = shot.items.map(item => {
       const cls = `ks-actor ks-${item[0]}`, art = actorArt(item, shot);
+      if (!art) return null;
       const el = tap ? button(view, cls, item[0] === 'mochi' ? 'Mochi' : item[1], art, () => tap(item, el)) : add(view, cls, art);
       setPlace(el, item);
       return el;
     });
     return {view, actors};
   }
-  function camera(ctx) {
-    const p = memory.profile();
-    const allowed = window.places.filter(place => !(p.places || []).includes(place.id));
-    if (!allowed.length) allowed.push(window.places[0]);
+
+  const live = new WeakMap();
+  function roomRecipe({screen}, p) {
+    const hero = screen.querySelector('#mochi');
+    if (!hero || !allowedPlaces(p).some(place => place.id === p.room)) return null;
+    const box = screen.getBoundingClientRect();
+    if (!box.width || !box.height) return null;
+    const pct = n => Math.max(0, Math.min(100, Math.round(n * 100)));
+    const placeAt = (el, kind, name) => {
+      const r = el.getBoundingClientRect();
+      return [kind, name, pct((r.left + r.width / 2 - box.left) / box.width), pct((r.bottom - box.top) / box.height), pct(r.height / box.height)];
+    };
+    const mood = [hero.dataset.mood, hero.firstElementChild?.dataset.expression].find(m => moods.includes(m)) || 'happy';
+    const items = [placeAt(hero, 'mochi', mood)];
+    const buddy = screen.querySelector('.sidekick');
+    if (buddy) items.push(placeAt(buddy, 'pal', p.companion || 'Dragon'));
+    const local = allowedPlaces(p).find(place => place.id === p.room).friend;
+    const visitor = screen.querySelector('.visitor') || [...screen.querySelectorAll('.toy:not([data-item])')].find(el => el.getAttribute('aria-label') === local);
+    if (visitor && local !== p.companion) items.push(placeAt(visitor.querySelector('.peek') || visitor, 'pal', local));
+    const drawing = screen.querySelector('.room-drawing');
+    if (drawing) items.push(placeAt(drawing,'doodle','Drawing friend'));
+    const present = screen.querySelector('.living-invite[data-item]');
+    if (present) items.push(placeAt(present,'toy',present.dataset.item));
+    const toys = [...screen.querySelectorAll('.toy[data-item]')];
+    if (hero.dataset.play === 'fetch') {
+      const prop = screen.querySelector('.living-carry, .living-rolled');
+      const kind = toys.find(el => rolling.includes(el.dataset.item))?.dataset.item || 'ball';
+      if (prop) items.push(placeAt(prop, 'toy', kind));
+    }
+    for (const el of toys) items.push(placeAt(el, 'toy', el.dataset.item));
+    return clean({place:p.room, weather:p.weather, outfit:p.outfit, scarf:p.scarf, bedroom:p.bedroom,
+      furniture:roomFurniture.layout(p), play:hero.dataset.play, items}, p);
+  }
+  function liveState(ctx) {
+    if (live.has(ctx.screen)) return live.get(ctx.screen);
+    const state = {player:memory.profile(), frame:null, stop:null, staged:null, celebrated:false};
+    live.set(ctx.screen, state);
+    ctx.cleanup(() => { state.stop?.(); state.frame?.remove(); live.delete(ctx.screen); });
+    return state;
+  }
+  window.snapMoment = ctx => {
+    const state = liveState(ctx), p = memory.profile();
+    const shot = state.player === p && (state.staged || roomRecipe(ctx, p));
+    state.staged = null;
+    if (ctx.busy?.() || !shot || shot.place !== p.room || p.places?.includes(p.room)) return;
+    const list = shots(p);
+    if (list.length >= PHOTOS) {
+      ctx.activity({play:board => camera(board, 'Your album is full! Put one photo in the bin.')}, ctx.playroom);
+      return;
+    }
+    if (!keep(ctx, 'scrapbook', [shot, ...list])) return;
+    state.stop?.(); state.frame?.remove();
+    state.frame = add(ctx.screen, 'ks-print-out ks-live-print');
+    photo(state.frame, shot);
+    const cheer = !state.celebrated && Math.random() < .25;
+    if (cheer) { state.celebrated = true; confetti(state.frame); }
+    ctx.sound(cheer ? 'yay' : 'bell'); ctx.say(cheer ? 'Hooray! A new memory!' : 'Click! It’s in your album!');
+    state.stop = ctx.after(() => { state.frame?.remove(); state.frame = null; }, 1500);
+  };
+  // The room's pointer handlers reset independent play. Sample before those handlers, save only on click.
+  window.snapMoment.prepare = (ctx, control) => {
+    const state = liveState(ctx);
+    let expire, pointer;
+    function stage(event) {
+      if (!control.contains(event.target) || state.player !== memory.profile() || (event.type === 'pointerdown' && !event.isPrimary)) return;
+      expire?.();
+      state.staged = roomRecipe(ctx, state.player);
+      pointer = event.pointerId;
+    }
+    function keyboard(event) { if (!event.detail) stage(event); }
+    function release(event) {
+      if (event.pointerId !== pointer) return;
+      pointer = null;
+      if (event.type === 'pointercancel') state.staged = null;
+      else expire = ctx.after(() => { state.staged = null; }, 550);
+    }
+    window.addEventListener('pointerdown', stage, true);
+    window.addEventListener('click', keyboard, true);
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointercancel', release, true);
+    ctx.cleanup(() => {
+      expire?.();
+      window.removeEventListener('pointerdown', stage, true);
+      window.removeEventListener('click', keyboard, true);
+      window.removeEventListener('pointerup', release, true);
+      window.removeEventListener('pointercancel', release, true);
+    });
+  };
+
+  function confetti(parent) {
+    const fringe = add(parent, 'ks-confetti', Array.from({length:12}, (_, i) => `<i style="--x:${8 + (i * 31) % 85}%;--y:${7 + (i * 19) % 67}%;--c:${colors[i % 6]};--tilt:${i * 29}deg"></i>`).join(''));
+    fringe.setAttribute('aria-hidden', 'true');
+    return fringe;
+  }
+  function camera(ctx, opening) {
+    const p = memory.profile(), allowed = allowedPlaces(p);
     const home = allowed.find(place => place.id === p.room) || allowed[0];
-    const fresh = () => ({place:home.id, weather:inside(p.weather, 4) ? p.weather : 0, outfit:p.outfit || '', scarf:validScarf(p.scarf) ? {...p.scarf} : null,
-      items:[['mochi','happy',50,94],['pal',home.friend,17,94]]});
-    const shots = () => Array.isArray(p.scrapbook) ? p.scrapbook : [];
-    let shot = fresh(), page = 0, show = 0;
+    const fresh = () => home && clean({place:home.id, weather:p.weather, outfit:p.outfit, scarf:p.scarf, bedroom:p.bedroom,
+      items:[['mochi','happy',50,94],['pal',home.friend,17,94]]}, p);
+    let shot = fresh(), page = 0, show = 0, celebrated = false;
 
     function react(item, el) {
       if (item[0] === 'mochi') {
@@ -354,18 +506,20 @@
         el.innerHTML = actorArt(item, shot); ctx.sound('cat');
       } else {
         if (item[0] === 'pal') el.innerHTML = actorArt(item, shot, true);
-        ctx.sound(item[0] === 'pal' ? 'hug' : 'boing'); ctx.say(`${item[1][0].toUpperCase()}${item[1].slice(1)}!`);
+        ctx.sound(item[0] === 'pal' || item[0] === 'doodle' ? 'hug' : 'boing'); ctx.say(`${item[1][0].toUpperCase()}${item[1].slice(1)}!`);
       }
       replay(el, 'ks-hop');
     }
     function build(line) {
+      if (!shot) return;
       show++;
       const [left, middle, right] = layout(ctx, 'ks-camera');
       const stage = add(middle, 'ks-set'), tray = add(middle, 'ks-row ks-tray');
       const where = () => allowed.findIndex(place => place.id === shot.place);
       button(left, '', 'Change place', toyArt('map', '🗺️'), () => {
         const next = allowed[(where() + 1) % allowed.length];
-        shot.place = next.id; page = 0; ctx.sound('bell'); ctx.say(`${next.name}!`); draw(); fill();
+        shot.place = next.id; shot.furniture = undefined; shot.bedroom = next.id === 'bedroom' ? bedStyle(p.bedroom) : undefined;
+        page = 0; ctx.sound('bell'); ctx.say(`${next.name}!`); draw(); fill();
       });
       const sky = button(left, '', 'Change the weather', '', () => {
         shot.weather = (shot.weather + 1) % 4; ctx.sound('pop'); ctx.say(['Sunshine!','Night time!','Rain!','Snow!'][shot.weather]); draw();
@@ -374,11 +528,14 @@
         shot.items = shot.items.filter(e => e[0] === 'mochi'); ctx.sound('water'); draw(); fill();
       });
       button(right, 'ks-shutter', 'Take a photo', icon.shutter, () => {
-        if (shots().length >= PHOTOS) return album('Your album is full! Put one in the bin.');
-        if (!keep(ctx, 'scrapbook', [clean(shot), ...shots()])) return;
+        const recipe = clean(shot, p), list = shots(p);
+        if (!recipe) return;
+        if (list.length >= PHOTOS) return album('Your album is full! Put one in the bin.');
+        if (!keep(ctx, 'scrapbook', [recipe, ...list])) return;
         ctx.sound('bell'); ctx.say('Click! It’s in your album!');
+        ctx.root.querySelector('.ks-print-out')?.remove();
         const print = add(ctx.root, 'ks-print-out');
-        photo(print, shot);
+        photo(print, recipe);
         ctx.after(() => print.remove(), 1500);
       });
       button(right, '', 'My album', icon.album, () => album());
@@ -390,6 +547,7 @@
         let dragged = false;
         const {view, actors} = photo(stage, shot, (item, el) => { if (!dragged) react(item, el); dragged = false; });
         actors.forEach((el, i) => {
+          if (!el) return;
           const item = shot.items[i];
           let start = null;
           const put = (x, y) => {
@@ -416,9 +574,11 @@
         });
       }
       function fill() {
-        const pals = palNames(), toys = allowed[Math.max(0, where())].items, pages = Math.ceil(Math.max(pals.length / 3, toys.length / 5));
-        const choices = [...Array.from({length:3}, (_, i) => ['pal', pals[(page * 3 + i) % pals.length]]),
-          ...Array.from({length:5}, (_, i) => ['toy', toys[(page * 5 + i) % toys.length].name])];
+        const pals = palNames(p), toys = allowed[Math.max(0, where())].items, doodle = window.doodleFriend?.(p);
+        const perPage = doodle ? 4 : 5, pages = Math.ceil(Math.max(pals.length / 3, toys.length / perPage));
+        const choices = [...Array.from({length:Math.min(3, pals.length)}, (_, i) => ['pal', pals[(page * 3 + i) % pals.length]]),
+          ...Array.from({length:Math.min(perPage, toys.length)}, (_, i) => ['toy', toys[(page * perPage + i) % toys.length].name])];
+        if (doodle) choices.unshift(['doodle', 'Drawing friend']);
         tray.replaceChildren();
         for (const [kind, name] of choices) {
           const same = e => e[0] === kind && e[1] === name;
@@ -446,57 +606,118 @@
       show++;
       ctx.root.className = 'ks ks-album'; ctx.root.replaceChildren();
       const shelf = add(ctx.root, 'ks-shelf'), row = add(ctx.root, 'ks-row');
-      const all = shots(), pages = Math.max(1, Math.ceil(all.length / 3));
+      const all = shots(p), pages = Math.max(1, Math.ceil(all.length / 3));
       at = Math.min(at, pages - 1);
       all.slice(at * 3, at * 3 + 3).forEach((raw, i) => {
-        const index = at * 3 + i, recipe = clean(raw), card = add(shelf, 'ks-card');
-        // Keep the photo manageable without showing places a grown-up has since hidden.
-        if (recipe && p.places.includes(recipe.place)) recipe.place = home.id;
-        const open = button(card, 'ks-open', `Photo ${index + 1}`, '', () => recipe ? watch(recipe, at) : ctx.say('This photo is too sleepy to open.'));
-        if (recipe) photo(open, recipe);
+        const index = at * 3 + i, recipe = clean(raw, p), card = add(shelf, 'ks-card');
+        // Hide the whole recipe, not just the scenery, if the room is no longer allowed.
+        if (recipe) {
+          photo(button(card, 'ks-open', `Photo ${index + 1}`, '', () => watch(raw, at)), recipe);
+          if (raw.favourite) add(card,'ks-star',toyArt('star'));
+        } else add(card, 'ks-closed', icon.album);
         button(card, 'ks-bin', `Put photo ${index + 1} in the bin`, icon.bin, () => {
-          if (!keep(ctx, 'scrapbook', shots().filter(other => other !== raw))) return;
+          if (!keep(ctx, 'scrapbook', shots(p).filter((_, n) => n !== index))) return;
           ctx.sound('pop'); album('Bye-bye, photo! Tap the arrow to bring it back.', at, {raw, index});
         });
       });
-      if (!all.length) button(shelf, 'ks-empty', 'Take a photo', icon.shutter, () => build());
-      button(row, '', 'Back to the camera', icon.shutter, () => build());
+      function openCamera() { shot = fresh(); page = 0; build(); }
+      if (home && !all.length) button(shelf, 'ks-empty', 'Take a photo', icon.shutter, openCamera);
+      if (home && all.length) button(row, '', 'Back to the camera', icon.shutter, openCamera);
       if (removed) button(row, 'ks-undo', 'Bring photo back', icon.undo, () => {
-        const list = shots().slice();
+        const list = shots(p).slice();
         list.splice(removed.index, 0, removed.raw);
         if (keep(ctx, 'scrapbook', list)) { ctx.sound('yay'); album('Here it is again!', at); }
       });
       if (pages > 1) button(row, '', 'More photos', icon.more, () => { ctx.sound('pop'); album('More memories!', (at + 1) % pages); });
-      ctx.say(line || (all.length ? 'Tap a photo to see it play!' : 'No photos yet. Let’s take one!'));
+      button(row, 'ks-done', 'Back to Mochi', icon.done, () => ctx.home());
+      ctx.say(line || (all.length ? 'Tap a photo to see it play!' : home ? 'No photos yet. Let’s take one!' : 'No photos yet.'));
     }
     function watch(recipe, at) {
-      shot = recipe;
+      shot = clean(recipe, p);
+      if (!shot) return album('', at);
+      show++;
       const [left, middle, right] = layout(ctx, 'ks-camera ks-watch');
-      const {actors} = photo(add(middle, 'ks-set'), shot, react);
-      const perform = () => {
+      const stage = add(middle, 'ks-set');
+      const friend = shot.items.find(e => e[0] === 'pal')?.[1] || allowed.find(place => place.id === shot.place).friend;
+      function draw(scene) { stage.replaceChildren(); return photo(stage, scene, react); }
+      function perform() {
         const id = ++show;
-        shot.items.forEach((item, i) => ctx.after(() => {
-          if (id !== show) return;
-          if (item[0] === 'pal') actors[i].innerHTML = actorArt(item, shot, true);
-          replay(actors[i], 'ks-hop'); ctx.note(7 + i * 2, .4);
-        }, 500 + i * 480));
-        ctx.after(() => { if (id === show) ctx.sound('yay'); }, 700 + shot.items.length * 480);
-      };
+        const scene = clean(shot, p);
+        if (!scene) return album('', at);
+        if (!scene.items.some(e => e[0] === 'pal')) scene.items.push(['pal', friend, 76, 90, 29]);
+        const {view, actors} = draw(scene);
+        const cat = scene.items.findIndex(e => e[0] === 'mochi');
+        const guest = scene.items.findIndex(e => e[0] === 'pal');
+        const toy = scene.items.findIndex(e => e[0] === 'toy' && rolling.includes(e[1]));
+        const [mood, noise, line] = gestures[scene.play] || [scene.items[cat]?.[1] || 'happy','bell','Let’s do it again!'];
+        const later = (ms, fn) => ctx.after(() => { if (id === show) fn(); }, ms);
+        const spotlight = el => {
+          if (!el) return;
+          replay(el, 'ks-hop'); el.classList.add('ks-glow');
+          later(650, () => el.classList.remove('ks-glow'));
+        };
+        ctx.say(`${friend}: ${line}`);
+        later(180, () => {
+          if (actors[guest]) actors[guest].innerHTML = actorArt(scene.items[guest], scene, true);
+          spotlight(actors[guest]); ctx.sound(noise);
+          if (scene.play === 'peekaboo' && actors[cat]) actors[cat].classList.add('ks-peeking');
+        });
+        later(850, () => {
+          if (scene.play === 'fetch' && actors[toy]) {
+            const move = [...scene.items[toy]];
+            move[2] = Math.max(10, Math.min(90, scene.items[guest][2] * .65 + (scene.items[cat]?.[2] ?? 50) * .35));
+            move[3] = Math.min(96, Math.max(move[3], scene.items[guest][3]));
+            actors[toy].classList.add('ks-roll'); setPlace(actors[toy], move); spotlight(actors[toy]);
+          }
+          if (actors[cat]) {
+            actors[cat].classList.remove('ks-peeking');
+            actors[cat].innerHTML = actorArt(['mochi',mood], scene);
+            spotlight(actors[cat]);
+            if (scene.play === 'tumble' || scene.play === 'tail chase') replay(actors[cat], 'ks-tumble');
+            if (scene.play === 'dance') spotlight(actors[guest]);
+          }
+          ctx.sound(scene.play === 'fetch' ? 'boing' : 'bell');
+        });
+        later(1540, () => {
+          scene.items.forEach((e, i) => { if (e[0] === 'doodle') spotlight(actors[i]); });
+          if (!celebrated && (recipe.favourite || Math.random() < 1/3)) {
+            celebrated = true;
+            const flags = confetti(view);
+            const parade = add(view, 'ks-parade');
+            parade.setAttribute('aria-hidden','true');
+            // Use only this child's available friends. A still group portrait works without motion.
+            const guests = [...new Set([friend,...palNames(p)])].slice(0,3);
+            for (const name of guests) add(parade,'',actorArt(['pal',name],scene,true));
+            ctx.sound('yay');
+            later(2900, () => { flags.remove(); parade.remove(); });
+          }
+        });
+      }
+      draw(shot);
       button(left, '', 'My album', icon.album, () => album('', at));
-      button(right, 'ks-shutter', 'Play the photo', icon.play, () => { ctx.sound('pop'); perform(); });
-      button(right, '', 'Change this picture', icon.edit, () => {
-        shot = clean(shot); build('Let’s make a new one from this!');
+      const star = button(left, 'ks-favourite', 'Favourite photo', toyArt('star'), () => {
+        const updated = {...recipe, favourite:!recipe.favourite};
+        if (!keep(ctx,'scrapbook',shots(p).map(raw=>raw === recipe ? updated : raw))) return;
+        recipe = updated;
+        star.setAttribute('aria-pressed',String(recipe.favourite));
+        ctx.sound('bell'); ctx.say(recipe.favourite ? 'One of our favourites!' : 'Still here in our album!');
       });
-      ctx.say('I remember this!'); perform();
+      star.setAttribute('aria-pressed',String(!!recipe.favourite));
+      button(right, 'ks-shutter', 'Recreate with friends', icon.play, perform);
+      button(right, '', 'Change this picture', icon.edit, () => {
+        shot = clean(shot, p); page = 0; build('Let’s make a new one from this!');
+      });
+      ctx.say(`${friend} remembers! Tap play to do it again.`);
     }
     ctx.cleanup(() => { show++; });
-    build();
+    album(opening);
   }
 
   const scarfIcon = `<svg aria-hidden="true" viewBox="85 225 235 160">${'<defs>' + fabric('ks-icon', {color:3, pattern:3, accent:1}) + '</defs>'}
     <g fill="url(#ks-icon)" stroke="#744333" stroke-width="6" stroke-linejoin="round"><path d="M241 270Q292 284 297 361L245 371Q256 307 220 283Z"/><path d="M116 236Q200 260 284 236Q309 277 269 293Q200 319 131 293Q91 277 116 236Z"/></g></svg>`;
   window.keepsakeGames = [
     {name:'Make a scarf', icon:scarfIcon, play:scarfShop},
+    {name:'Dress up Mochi', icon:icon.hanger, play:dressUp},
     {name:'Living pictures', icon:icon.paint, play:alive},
     {name:'Friends’ orchestra', icon:toyArt('violin','🎻'), play:orchestra},
     {name:'My photo album', icon:icon.album, play:camera}

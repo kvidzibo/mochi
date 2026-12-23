@@ -66,6 +66,7 @@
     backdrop = signature;
     scene.innerHTML = scenery(room, weather === 1, ['sun','sun','rain','snow'][weather], bedroom);
     scene.dataset.season = season;
+    trailSky(profile());
   }
   function button(parent, cls, label, html, tap) {
     const el = document.createElement('button');
@@ -182,12 +183,14 @@
     animate(hero, 'pop');
     if (emoji) burst(emoji, hero);
     sound(effect);
+    sounds.mood(mood);
     moodTimer = after(() => { hero.innerHTML = pet('happy', profile().outfit); }, 3400);
   }
   function kitty() {
     const hero = button(screen, 'hero', 'Mochi', pet('happy', profile().outfit));
     hero.id = 'mochi';
     let rubs = 0, lastX = 0, pointer;
+    let closeup;
     hero.onpointerdown = e => {
       if (pointer != null) return;
       hero.setPointerCapture(e.pointerId);
@@ -213,6 +216,10 @@
         x > .75 ? ['tail','My tail wiggles!','silly','boing'] :
         y > .84 ? ['paws','High five! Touch my paws.','wave','pop'] : ['belly','My belly is ticklish!','laugh','cat'];
       learn(part, 'seen'); react(mood,'💛',effect); say(line);
+      if (part === 'cheeks' || part === 'nose') {
+        closeup?.cancel();
+        closeup = glimpse(hero,[{scale:1},{scale:1.27,offset:.28},{scale:1.27,offset:.68},{scale:1}],1550);
+      }
     };
     hero.onclick = e => { if (!e.detail) { say('Meow!'); react('happy','💕','cat'); } };
   }
@@ -400,9 +407,28 @@
     p.visits[p.room] = (p.visits[p.room] || 0)+1;
     save(); page = 0;
   }
+  // Arrival and close-ups never own the room: any touch skips and still plays.
+  function glimpse(el, frames, duration) {
+    if (!profile().motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animation = el.animate(frames,{duration,easing:'ease-in-out'});
+    const skip = () => animation.cancel();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    screen.addEventListener('pointerdown',skip,true);
+    reduced.addEventListener('change',skip);
+    animation.onfinish = animation.oncancel = () => {
+      screen.removeEventListener('pointerdown',skip,true);
+      reduced.removeEventListener('change',skip);
+    };
+    return animation;
+  }
   function travel(place) {
     enter(place.id);
     sound('bell'); playroom(place.intro);
+    if (!screen.classList.contains('room')) return;
+    for (const actor of screen.querySelectorAll('#mochi,.sidekick')) {
+      glimpse(actor,[{translate:'-30vw 0',scale:.65},{translate:'-15vw -5vh',scale:.82},
+        {translate:'-6vw 0',scale:.92},{translate:'0 0',scale:1}],850);
+    }
   }
   function worldMap() {
     const p = profile();

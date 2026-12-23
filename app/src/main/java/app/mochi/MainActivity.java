@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -171,6 +172,11 @@ public final class MainActivity extends Activity {
             if (text != null && text.length() < 500 && Float.isFinite(volume)) {
                 runOnUiThread(() -> speak(text, es, volume));
             }
+        }
+        @JavascriptInterface public void tap() {
+            runOnUiThread(() -> {
+                if (active && game.hasWindowFocus()) game.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            });
         }
         @JavascriptInterface public boolean available(boolean es) { return es ? spanish != null : english != null; }
         @JavascriptInterface public void stop() { runOnUiThread(MainActivity.this::silence); }

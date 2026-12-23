@@ -29,7 +29,7 @@
     house: '<path class="paint" d="M15 45H85V94H15Z"/><path d="M5 48L50 10L95 48Z" fill="#fff8e8"/><path d="M41 94V65H60V94" fill="#fff8e8"/>',
     fish: '<path class="paint" d="M8 50Q38 12 70 45L93 25V76L70 56Q38 88 8 50Z"/><circle cx="29" cy="45" r="4" fill="#613728"/><path d="M48 35Q58 50 48 66" fill="none"/>'
   };
-  const doodle = svg('<rect x="2" y="2" width="96" height="96" rx="6" fill="#fffdf4" stroke="none"/><g fill="none" stroke-width="5"><path d="M22 74Q14 28 50 26Q86 28 78 74Q50 88 22 74Z" stroke="#a07bce" fill="#e3d5fb"/><path d="M34 29L27 11M66 29L73 11" stroke="#ef7275"/><path d="M31 58L40 66L50 58L60 66L69 58" stroke="#55bca2"/></g>');
+  const doodle = '<rect x="2" y="2" width="96" height="96" rx="6" fill="#fffdf4" stroke="none"/><g fill="none" stroke-width="5"><path d="M22 74Q14 28 50 26Q86 28 78 74Q50 88 22 74Z" stroke="#a07bce" fill="#e3d5fb"/><path d="M34 29L27 11M66 29L73 11" stroke="#ef7275"/><path d="M31 58L40 66L50 58L60 66L69 58" stroke="#55bca2"/></g>';
   const limbs = {
     wings: '<g fill="#ffd56b"><path d="M27 50C-8 8-16 65 2 72Q16 78 27 66Z"/><path d="M93 50C128 8 136 65 118 72Q104 78 93 66Z"/></g>',
     wheels: '<g fill="#5b7780"><circle cx="37" cy="108" r="14"/><circle cx="83" cy="108" r="14"/></g><g fill="#ffd56b"><circle cx="37" cy="108" r="5"/><circle cx="83" cy="108" r="5"/></g>',
@@ -43,6 +43,7 @@
   function quest(id, name, icon, rooms, scenes) {
     return {name, icon, rooms, play(ctx) {
       const p = memory.profile();
+      if (rooms.some(room=>p.places.includes(room))) return;
       p.quests ??= {};
       const q = p.quests[id] ??= {step:0, done:0};
       const finds = p.quests.finds ??= [];
@@ -53,8 +54,17 @@
       root.onpointermove = e => {
         if (e.buttons) document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-swipe]:not(:disabled)')?.click();
       };
+      let sceneEvents;
+      ctx.cleanup?.(()=>{ root.onpointermove = null; sceneEvents?.abort(); });
+      const skipHidden = () => {
+        while (scenes[q.step] && p.places.includes(scenes[q.step][0])) q.step++;
+      };
       function draw() {
-        if (!(q.step >= 0 && q.step < scenes.length)) q.step = 0;
+        sceneEvents?.abort();
+        sceneEvents = new AbortController();
+        if (!Number.isInteger(q.step) || q.step < 0 || q.step >= scenes.length) q.step = 0;
+        skipHidden();
+        if (!scenes[q.step]) q.step = 0;
         const [place, secret, scene] = scenes[q.step];
         let busy = false, line = '';
         root.innerHTML = `<div class="quest-scene">${scenery(place,false,'sun',p.bedroom)}</div>
@@ -76,6 +86,41 @@
             return el;
           },
           swipe(el) { el.dataset.swipe = ''; return el; },
+          move(el,x,y) { el.style.left = `${x}%`; el.style.bottom = `${y}%`; },
+          // Optional drag: drop onto a pictured destination; every destination is a tap target too.
+          drag(el, drop) {
+            let pointer = null, start, moved = false;
+            const tap = el.onclick;
+            el.classList.add('quest-drag');
+            el.onclick = e => { if (!moved || !e.detail) tap(e); moved = false; };
+            el.onpointerdown = e => {
+              if (busy || pointer !== null || e.button !== 0) return;
+              pointer = e.pointerId; start = [e.clientX,e.clientY]; moved = false;
+              el.classList.remove('cloud-sliding');
+            };
+            const reset = () => {
+              pointer = null; el.style.translate = ''; el.classList.remove('dragging');
+            };
+            const listen = (type,fn) => root.addEventListener(type,fn,{signal:sceneEvents.signal});
+            listen('pointermove',e=>{
+              if (e.pointerId !== pointer || busy) return;
+              if (!moved && Math.hypot(e.clientX-start[0],e.clientY-start[1]) < 10) return;
+              moved = true; el.classList.add('dragging');
+              el.style.translate = `${e.clientX-start[0]}px ${e.clientY-start[1]}px`;
+            });
+            listen('pointercancel',e=>{ if (e.pointerId === pointer) reset(); });
+            listen('pointerleave',e=>{ if (e.pointerId === pointer) reset(); });
+            listen('pointerup',e=>{
+              if (e.pointerId !== pointer) return;
+              reset();
+              if (moved && !busy) {
+                el.style.pointerEvents = 'none';
+                const destination = document.elementFromPoint(e.clientX,e.clientY);
+                el.style.pointerEvents = '';
+                drop(destination,e.clientX,e.clientY);
+              }
+            });
+          },
           bounce(el) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); },
           mochi(mood) { hero.innerHTML = pet(mood,p.outfit); },
           // Save first: leaving during the happy ending of a scene still counts.
@@ -84,7 +129,8 @@
             busy = true;
             s.mochi('proud'); ctx.say(text); ctx.sound('yay');
             q.step++;
-            if (q.step === scenes.length) { q.step = 0; q.done++; }
+            skipHidden();
+            if (q.step === scenes.length) { q.step = 0; q.done = (q.done || 0) + 1; }
             memory.save();
             ctx.after(last || draw, Math.max(2500,text.length*75));
           }
@@ -108,6 +154,34 @@
   const goHome = (ctx, text) => () => ctx.home ? ctx.home(text) : ctx.finish(text);
 
   const cosy = {scarf:'A soft, warm scarf!','teddy bear':'A big teddy hug!',lamp:'A warm, golden light!'};
+  const scales = {mint:['#91d9ac','#559c7d'], peach:['#ffb38d','#db806c'], lilac:['#c4adf2','#9075bd']};
+  const charms = {star:'#ffda70', heart:'#f48f9c', circle:'#97dcde'};
+  const own = (obj,key) => typeof key === 'string' && Object.hasOwn(obj,key);
+  function hatchling(look) {
+    const [skin,wing] = own(scales,look?.skin) ? scales[look.skin] : scales.mint;
+    const charm = own(charms,look?.charm) ? `<g transform="translate(57 73) scale(.23)" fill="${charms[look.charm]}" stroke-width="7">${shapes[look.charm]}</g>` : '';
+    return svg(`<ellipse cx="61" cy="101" rx="48" ry="6" fill="#684338" opacity=".13" stroke="none"/>
+      <path d="M43 87Q17 100 6 71Q14 77 20 64Q20 84 45 73Z" fill="${skin}"/>
+      <path d="M42 77Q18 68 14 45Q36 45 52 67M76 73Q95 42 116 45Q114 64 97 75Q95 65 87 79" fill="${wing}"/>
+      <ellipse cx="63" cy="79" rx="29" ry="23" fill="${skin}"/>
+      <ellipse cx="69" cy="83" rx="17" ry="15" fill="#fff0bf" stroke="none"/>
+      <path d="M37 83Q27 91 38 99Q51 106 56 96M83 83Q100 90 90 99Q81 106 72 98" fill="${skin}"/>
+      <path d="M43 29Q30 15 38 5Q51 9 57 25M72 26Q80 7 91 8Q95 18 85 33" fill="#ffdd8c"/>
+      <path d="M29 46Q32 23 61 22Q90 22 96 49Q112 51 108 66Q103 81 65 78Q28 79 29 46Z" fill="${skin}"/>
+      <path d="M69 25L63 19L57 25" fill="${wing}"/>
+      <g stroke="none"><ellipse cx="48" cy="49" rx="6" ry="8" fill="#54362f"/><ellipse cx="77" cy="47" rx="6" ry="8" fill="#54362f"/>
+      <circle cx="50" cy="46" r="2" fill="white"/><circle cx="79" cy="44" r="2" fill="white"/><ellipse cx="40" cy="60" rx="7" ry="4" fill="#ff9c9c"/>
+      <ellipse cx="85" cy="59" rx="7" ry="4" fill="#ff9c9c"/><ellipse cx="98" cy="56" rx="3" ry="2" fill="#714438"/></g>
+      <path d="M69 62Q77 71 86 64" fill="none"/>${charm}`,'0 0 122 108');
+  }
+  window.dragonArt = p => p?.quests?.egg?.look ? hatchling(p.quests.egg.look) : toy('dragon');
+  const magicFlame = svg('<path d="M46 89Q8 81 20 52Q23 43 33 37Q28 57 41 56Q44 25 69 9Q61 33 78 49Q102 80 71 89Z" fill="#ff9b68"/><path d="M45 87Q31 78 48 63L57 48Q55 60 67 70Q78 87 62 90Z" fill="#ffdf80" stroke="none"/><path d="M12 30L17 23M91 33L97 25" stroke="#fff3b7" stroke-width="7"/>');
+  const oven = hot => svg(`<rect x="6" y="10" width="88" height="82" rx="15" fill="#efa878"/><path d="M7 31H93"/><circle cx="26" cy="21" r="4" fill="#ffe5ad"/><circle cx="74" cy="21" r="4" fill="#ffe5ad"/>
+    <path d="M19 78V57Q19 39 50 39Q81 39 81 57V78Z" fill="${hot ? '#ffbb69' : '#976b66'}"/><path d="M27 82H73" stroke="#ffe6bc" stroke-width="6"/>`);
+  const bread = warmth => svg(`<path d="M20 70C6 44 25 21 50 21S94 44 80 70L74 83H26Z" fill="${['#ffe9b8','#ffd78b','#f7ba6b','#de9662'][warmth]}"/><path d="M33 42L40 53M47 35L54 47M61 36L68 48" stroke="#fff0cc" stroke-width="6"/>`);
+  const ribbon = svg('<path d="M13 66Q47 61 46 25Q72 22 89 39Q76 66 40 75L20 89L22 73Z" fill="#fff3bc"/><path d="M48 30Q66 29 80 40M43 45Q63 42 74 51" fill="none" stroke="#ef9b83" stroke-width="5"/>');
+  const home = svg('<path d="M16 41L50 13L84 41V85H16Z" fill="#f9b687"/><path d="M9 45L50 9L91 45" fill="none" stroke="#395d60" stroke-width="8"/><path d="M41 85V60Q51 51 61 60V85" fill="#fff3ba"/><circle cx="50" cy="35" r="7" fill="#a2d9ce"/>');
+  const ring = fill => svg(`<circle cx="50" cy="50" r="39" fill="#fffdf3af" stroke="#fffdf4" stroke-width="10"/><circle cx="50" cy="50" r="39" fill="none" stroke="${fill}" stroke-width="7" stroke-dasharray="8 9"/><g fill="${fill}" stroke="none" transform="translate(24 24) scale(.52)">${shapes.star}</g>`);
   const eggQuest = quest('egg','The mystery egg',egg(2),['forest','lounge','bedroom'],[
     ['forest',['owl',91,56,'You found a sleepy owl! Hoo-hoo!'],s=>{
       const hide = Math.floor(Math.random()*3), others = shuffle(['hedgehog','squirrel']);
@@ -147,21 +221,86 @@
       s.add('Knock on the egg',egg(),57,9,54,el=>{
         taps++; el.innerHTML = egg(taps); s.bounce(el); s.ctx.note(taps*2);
         if (taps < 4) return s.ctx.say(['Crick!','Crack! Somebody is inside!','Two little eyes! One more knock!'][taps-1]);
-        el.disabled = true; el.innerHTML = toy('dragon');
+        el.disabled = true; el.innerHTML = window.dragonArt(s.p);
         s.p.littlePet = '🐉';
         s.next('A baby dragon! Hello, little dragon!');
       },'goal');
     }],
     ['bedroom',['slippers',92,7,'You found two tiny slippers!'],s=>{
-      const dragon = s.put(toy('dragon'),57,31,42);
-      if (s.q.cosy) s.put(toy(s.q.cosy),74,31,18);
+      const dragon = s.put(window.dragonArt(s.p),57,31,42);
+      if (own(cosy,s.q.cosy)) s.put(toy(s.q.cosy),74,31,18);
       s.ask('Baby dragon is hungry! Pick a snack.');
-      [['strawberry','❤️','Yum! A puff of hearts!'],['cookie','⭐','Crunch! A puff of stars!'],['juice','🫧','Slurp! A puff of bubbles!']]
+      [['strawberry','heart','Yum! A puff of hearts!'],['cookie','star','Crunch! A puff of stars!'],['juice','circle','Slurp! A puff of bubbles!']]
         .forEach(([snack,puff,text],i)=>s.add(snack,toy(snack),40+i*17,5,22,el=>{
           el.disabled = true; s.q.snack = snack; s.bounce(dragon);
-          for (let n=0; n<3; n++) s.put(puff,68+n*8,48+n%2*10,11,'puff');
-          s.next(text,goHome(s.ctx,'Baby dragon lives with us now!'));
+          for (let n=0; n<3; n++) s.put(shape(puff,charms[puff]),68+n*8,48+n%2*10,11,'puff');
+          s.next(text);
         },'goal'));
+    }],
+    ['bedroom',['slippers',94,60,'You found two tiny slippers!'],s=>{
+      const dragon = s.put(hatchling(s.q.look),61,26,49);
+      const buttons = [];
+      s.ask('Dress your dragon! Try colors and charms.');
+      const choose = (key,value) => {
+        s.q.look = {...s.q.look,[key]:value};
+        dragon.innerHTML = hatchling(s.q.look); s.bounce(dragon);
+        buttons.forEach(([kind,name,el])=>el.setAttribute('aria-pressed',String(s.q.look[kind] === name)));
+        s.ctx.sound('pop'); memory.save();
+      };
+      Object.keys(scales).forEach((skin,i)=>{
+        buttons.push(['skin',skin,s.add(`${skin} scales`,hatchling({skin}),36+i*10,5,17,()=>choose('skin',skin),'quest-chip')]);
+      });
+      Object.entries(charms).forEach(([charm,fill],i)=>{
+        buttons.push(['charm',charm,s.add(`${charm} charm`,shape(charm,fill),69+i*10,5,17,()=>choose('charm',charm),'quest-chip')]);
+      });
+      buttons.forEach(([kind,name,el])=>el.setAttribute('aria-pressed',String((s.q.look?.[kind] || (kind === 'skin' ? 'mint' : '')) === name)));
+      s.add('Go with your dragon',art('next'),86,29,19,()=>{
+        s.q.look ??= {skin:'mint'};
+        s.next('Come on, little dragon!');
+      },'quest-chip goal');
+    }],
+    ['kitchen',['spoon',94,6,'You found a little spoon!'],s=>{
+      let heat = 0, cancelPuff;
+      const dragon = s.add('Puff with baby dragon',window.dragonArt(s.p),42,14,39,puff,'glide goal');
+      const stove = s.put(oven(false),76,9,54);
+      const flame = s.put('',58,29,24);
+      const loaf = s.add('Warm the bread',bread(0),76,19,27,puff,'goal');
+      s.ask('Baby dragon can warm the bread. Puff, puff!');
+      s.drag(dragon,(_,x,y)=>{
+        const b = stove.getBoundingClientRect();
+        if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) puff();
+      });
+      function puff() {
+        if (heat >= 3) return;
+        heat++;
+        stove.innerHTML = oven(true); loaf.innerHTML = bread(heat);
+        flame.innerHTML = magicFlame; s.bounce(dragon); s.bounce(flame);
+        cancelPuff?.(); cancelPuff = s.ctx.after(()=>{ flame.innerHTML = ''; },670);
+        s.ctx.note(heat*2);
+        if (heat < 3) return s.ctx.say('A little warmer! Puff again!');
+        loaf.disabled = true; loaf.classList.add('glide');
+        s.move(loaf,25,5);
+        s.next('Golden bread! Mochi gets a piece too.');
+      }
+    }],
+    ['forest',['owl',92,57,'Hoo-hoo! Owl is watching you fly!'],s=>{
+      let count = 0;
+      const stations = new Map();
+      const dragon = s.add('Fly baby dragon',window.dragonArt(s.p),36,17,32,()=>{
+        const first = stations.values().next().value;
+        if (first) first.fly();
+      },'glide');
+      s.ask('Fly through the star rings with baby dragon!');
+      s.drag(dragon,target=>stations.get(target?.closest('button'))?.fly());
+      [[55,47,'#ed9b7c'],[69,12,'#ac88e2'],[83,38,'#67bd9e']].forEach(([x,y,fill],i)=>{
+        const el = s.add(`Fly through ring ${i+1}`,ring(fill),x,y,22,()=>stations.get(el)?.fly(),'goal');
+        stations.set(el,{fly() {
+          stations.delete(el); el.disabled = true; el.classList.add('ring-earned');
+          s.move(dragon,x,y); s.bounce(dragon); s.ctx.note(++count*2);
+          if (count === 3) s.next('You flew together!',goHome(s.ctx,'Baby dragon lives with us now!'));
+          else s.ctx.say('Whoosh! Find another star ring!');
+        }});
+      });
     }]
   ]);
 
@@ -225,7 +364,7 @@
         s.bounce(el);
         if (kind < 2) return s.ctx.say('Little cloud is sad. How can we help?');
         el.disabled = true; s.p.cloud = true;
-        s.next('Little cloud wants to come home!',goHome(s.ctx,'Little cloud lives with us now!'));
+        s.next('Little cloud wants to play with us!');
       },'glide');
       s.ask('Little cloud is sad. How can we help?');
       [['teddy bear','A big, soft hug!','hug'],['music note','A happy little song!','bell'],['tulip','Tickle, tickle! Hee hee!','pop']].forEach(([name,text,noise],i)=>
@@ -238,48 +377,116 @@
           friend.classList.add('goal','glow');
           s.ask('A smile! Now tap little cloud!');
         },'goal'));
+    }],
+    ['dreams',['fairy',93,61,'You found a cloud fairy!'],s=>{
+      const slide = svg('<path d="M9 66Q7 19 50 18Q87 17 92 68" fill="none" stroke="#f4949a" stroke-width="15"/><path d="M19 69Q14 31 50 30Q76 29 82 70" fill="none" stroke="#ffdc80" stroke-width="12"/><path d="M26 71Q23 42 50 40Q70 39 73 72" fill="none" stroke="#75cdbd" stroke-width="11"/><path d="M4 78Q1 66 19 69Q25 55 35 67Q50 66 48 80ZM58 84Q55 70 70 72Q76 57 87 70Q99 69 99 84Z" fill="#fff9ec"/>');
+      const puddle = svg('<ellipse cx="50" cy="72" rx="45" ry="16" fill="#8ed7f7"/><path d="M26 69Q35 76 48 70M61 73Q69 78 79 72M43 56Q48 40 54 34M60 55Q73 44 82 45" fill="none" stroke="#f4feff" stroke-width="5"/>');
+      const garden = fill => svg(`<path d="M18 77Q19 62 38 70Q46 61 54 72Q76 62 82 78Q97 78 94 89H8Q2 79 18 77Z" fill="#fff9ec"/>
+        ${fill ? `<g transform="translate(20 3) scale(.66)" fill="${fill}">${pale.flower}</g><circle cx="78" cy="47" r="5" fill="#b3ddfa" stroke="none"/>`
+          : '<path d="M50 76V44M50 64Q34 68 26 52Q42 50 50 64ZM50 59Q56 48 70 45Q68 60 50 65Z" fill="#84cba0" stroke="#4d9d72" stroke-width="5"/><path d="M38 40Q36 26 50 23Q64 26 62 40Q57 55 50 52Q43 55 38 40Z" fill="#dec3e9"/>'}`);
+      let watered = 0, cancelWeather;
+      const cloudFriend = s.add('Bounce with little cloud',cloud(tint(s.q),'happy'),60,36,37,el=>{
+        s.bounce(el); s.ctx.sound('boing'); s.ctx.say('Boing! A cloud cuddle!');
+      },'glide');
+      const weather = s.put('',59,25,16);
+      const playground = new Map();
+      function play(x,y,text,noises) {
+        cloudFriend.classList.remove('cloud-sliding');
+        s.move(cloudFriend,x,y); s.bounce(cloudFriend); s.ctx.sound(noises); s.ctx.say(text);
+      }
+      function station(label,html,x,act) {
+        const el = s.add(label,html,x,6,25,act,'goal'); playground.set(el,act);
+      }
+      station('Slide down the rainbow',slide,39,()=>{
+        play(49,17,'Wheee! Down the rainbow!', 'boing');
+        cloudFriend.classList.add('cloud-sliding');
+      });
+      station('Splash in the cloud puddle',puddle,59,el=>{
+        play(59,20,'Splish, splash!', 'water'); s.bounce(el);
+      });
+      station('Water the cloud flower',garden(),79,el=>{
+        const hues = ['#ffd874','#f2a0b7','#bca3ec'];
+        el.innerHTML = garden(hues[watered++ % hues.length]);
+        s.move(weather,78,22); weather.innerHTML = svg('<path d="M24 20Q3 45 24 49Q44 47 24 20ZM69 27Q49 51 69 55Q89 52 69 27ZM46 53Q27 79 46 82Q65 79 46 53Z" fill="#8ed7f7"/>');
+        s.bounce(el); s.bounce(weather);
+        cancelWeather?.(); cancelWeather = s.ctx.after(()=>{ weather.innerHTML = ''; },1100);
+        play(78,31,'Drip, drop! The flower bloomed!', 'water');
+      });
+      s.drag(cloudFriend,target=>{
+        const el = target?.closest('button'); playground.get(el)?.(el);
+      });
+      s.add('Take little cloud home',home,93,26,17,()=>{
+        s.p.cloud = true;
+        s.next('Bye-bye, cloud playground!',goHome(s.ctx,'Little cloud lives with us now!'));
+      },'quest-chip');
+      s.ask('A cloud playground! Slide, splash, or make a flower grow.');
     }]
   ]);
 
-  // The child's saved painting is looked up by position, never copied into quest progress.
-  function drawing(el, src) {
-    if (!src) { el.innerHTML = doodle; return; }
-    const img = document.createElement('img');
-    img.alt = ''; img.src = src;
-    el.replaceChildren(img);
-  }
-  // The gallery can be reordered between scenes. Recognize a picture without keeping a copy after deletion.
+  const drawingRooms = ['playroom','garden','dreams'];
+  // Studio saves raster data locally. Reject everything that could break out of a quoted SVG attribute
+  // or load a remote resource, even if the profile did not come from the studio.
+  const isPicture = src => typeof src === 'string' && src.length <= 36000 &&
+    /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+={0,2}$/i.test(src);
+  const gallery = p => Array.isArray(p?.pictures) ? p.pictures.filter(isPicture) : [];
   function pictureKey(src) {
     let key = 0;
     for (let i=0;i<src.length;i++) key = (Math.imul(31,key)+src.charCodeAt(i))|0;
     return key;
   }
-  function creature(s, x, y, size) {
-    const move = Object.hasOwn(limbs,s.q.move) ? s.q.move : '';
-    const el = s.put(`${move ? limb(move) : ''}<div class="canvas"></div>${svg(face(false,45))}`,x,y,size,'creature glide '+move);
-    drawing(el.querySelector('.canvas'),s.p.pictures.find(src=>pictureKey(src)===s.q.picture));
-    return el;
+  // Keep only a reference, not a copy: reordering the gallery is safe, and deletion removes the art.
+  function pictureRef(src) {
+    let reverse = 0;
+    for (let i=src.length-1;i>=0;i--) reverse = (Math.imul(37,reverse)+src.charCodeAt(i))|0;
+    return `${src.length}:${pictureKey(src)}:${reverse}`;
+  }
+  function chosenPicture(p,key) {
+    return key == null ? '' : gallery(p).find(src=>Number.isInteger(key) ? pictureKey(src) === key : pictureRef(src) === key);
+  }
+  const drawing = (src,x,y,w,h) => `<image x="${x}" y="${y}" width="${w}" height="${h}" href="${src}"/>`;
+  function livingArt(move,src) {
+    const paper = src ? `<rect width="100" height="100" rx="8" fill="#fff9e9"/><rect x="5" y="5" width="90" height="78" rx="4" fill="white" stroke="none"/>${drawing(src,5,5,90,78)}` : doodle;
+    return svg(`${own(limbs,move) ? limbs[move] : ''}<g transform="translate(24 20) scale(.72)">${paper}${face(false,src ? 82 : 47)}</g>`,'-14 0 148 122');
+  }
+  function legacyFriend(q) {
+    return q && own(limbs,q.move) && Object.hasOwn(q,'picture') && ((q.step === 0 && q.done > 0) || q.step >= 2)
+      ? {move:q.move,picture:q.picture} : null;
+  }
+  window.doodleFriend = p => {
+    if (!p || drawingRooms.some(room=>p.places?.includes(room))) return '';
+    const q = p.quests?.drawing;
+    const friend = q && (Object.hasOwn(q,'friend') ? q.friend : legacyFriend(q));
+    if (!friend || !own(limbs,friend.move)) return '';
+    const src = chosenPicture(p,friend.picture);
+    return friend.picture === null || src ? livingArt(friend.move,src) : '';
+  };
+  function creature(s,x,y,size) {
+    return s.put(livingArt(s.q.move,chosenPicture(s.p,s.q.picture)),x,y,size,'glide');
   }
   const colors = {red:'#f27569',blue:'#75a7ec',yellow:'#ffcb5c'};
-  const drawingQuest = quest('drawing','My drawing wakes up',svg(limbs.wings+`<svg x="24" y="20" width="72" height="72" viewBox="0 0 100 100">${doodle}${face(false,45)}</svg>`,'-14 0 148 122'),['playroom','garden','dreams'],[
+  const drawingQuest = quest('drawing','My drawing wakes up',livingArt('wings'),drawingRooms,[
     ['playroom',['crayon',93,60,'You found the magic crayon!'],s=>{
       s.ask('Which drawing shall we wake up?');
-      const sources = [...(s.p.pictures || []).slice(0,6).map((src,i)=>[src,i]),[null,-1]];
-      sources.forEach(([src,i],n)=>{
+      const sources = [...gallery(s.p).slice(0,6),null];
+      sources.forEach((src,n)=>{
         const few = sources.length < 4;
-        const el = s.add(src ? `My drawing ${i+1}` : 'Crayon friend','',few ? 61+(n-(sources.length-1)/2)*20 : 38+n%4*16,few ? 22 : n < 4 ? 41 : 9,few ? 34 : 25,()=>{
-          s.q.picture = src ? pictureKey(src) : null; s.bounce(el); s.next('Blink, blink! It is waking up!');
-        },'framed goal');
-        drawing(el,src);
+        const el = s.add(src ? `My drawing ${n+1}` : 'Crayon friend',svg(src ? drawing(src,0,0,100,100) : doodle),
+          few ? 61+(n-(sources.length-1)/2)*20 : 38+n%4*16,few ? 22 : n < 4 ? 41 : 9,few ? 34 : 25,()=>{
+            if (!Object.hasOwn(s.q,'friend')) s.q.friend = legacyFriend(s.q);
+            s.q.picture = src ? pictureRef(src) : null; s.q.move = '';
+            s.bounce(el); s.next('Blink, blink! It is waking up!');
+          },'framed goal');
       });
     }],
     ['playroom',['robot',93,60,'You found a shy robot!'],s=>{
-      s.q.move = '';
       const friend = creature(s,60,33,36);
       s.ask('How will your drawing move?');
       [['wings','Flap, flap! It can fly!'],['wheels','Vroom! It can roll!'],['boots','Stomp, stomp! It can walk!']].forEach(([name,text],i)=>
         s.add(name,limb(name,name === 'wings' ? '-14 0 148 100' : '18 65 84 84'),40+i*20,5,23,()=>{
-          s.q.move = name; friend.remove(); s.bounce(creature(s,60,33,36)); s.next(text);
+          s.q.move = name;
+          const src = chosenPicture(s.p,s.q.picture);
+          s.q.friend = {move:name,picture:src ? pictureRef(src) : (s.q.picture ?? null)};
+          friend.remove(); s.bounce(creature(s,60,33,36)); s.next(text);
         },'card-look goal'));
     }],
     ['garden',['bee',91,56,'Bzzz! You found a busy bee!'],s=>{
@@ -308,7 +515,7 @@
         el.style.setProperty('--paint',colors[brush]); s.bounce(el); painted.add(name); el.classList.remove('goal','glow'); s.ctx.note(painted.size*2);
         (s.q.colors ??= {})[name] = brush;
         if (painted.size < 3) return s.ctx.say(`A ${brush} ${name}!`);
-        s.next('So many colors! You did it!',()=>s.ctx.finish('Your drawing had a big adventure!'));
+        s.next('So many colors! You did it!');
       },'goal'));
       const choose = name => {
         brush = name;
@@ -320,6 +527,25 @@
         },'pot');
       });
       choose(brush);
+    }],
+    ['garden',['bee',94,60,'Bzzz! A bee came to the show!'],s=>{
+      const friend = s.add('Play with your drawing',window.doodleFriend(s.p) || livingArt(s.q.move),61,32,38,el=>{
+        s.bounce(el); s.ctx.note(7);
+      },'glide');
+      const spots = new Map();
+      const captions = {flower:['Visit the flowers','Sniff, sniff! Hello, flower!','pop'],house:['Knock on the door','Knock, knock! Anybody home?', 'bell'],fish:['Splash with fish','Splish, splash! Hello, fish!', 'water']};
+      Object.entries(pale).forEach(([name,body],i)=>{
+        const x = 40+i*20, [label,text,noise] = captions[name];
+        const el = s.add(label,svg(body),x,6,25,()=>spots.get(el)(),'goal');
+        const brush = s.q.colors?.[name];
+        el.style.setProperty('--paint',own(colors,brush) ? colors[brush] : '#ffcd7a');
+        spots.set(el,()=>{ s.move(friend,x,28); s.bounce(friend); s.bounce(el); s.ctx.sound(noise); s.ctx.say(text); });
+      });
+      s.drag(friend,target=>spots.get(target?.closest('button'))?.());
+      s.add('Take your drawing home',home,91,31,17,()=>{
+        s.next('Come along, little drawing!',goHome(s.ctx,'Your drawing can play at home and join stories!'));
+      },'quest-chip');
+      s.ask('Look what your drawing made! Let’s play.');
     }]
   ]);
 

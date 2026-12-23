@@ -7,7 +7,7 @@ global.localStorage = {getItem: () => saved, setItem: (_, v) => { saved = v; }};
 global.window = global;
 for (const script of ['world','words','scenery','pet','puzzles','studio','creative','learning',
   'home-art','wild-art','town-art','dream-art','art','pals','visits','garden','decorate','discoveries','safari-art','explore','feelings','trips',
-  'concert','phrases','story-workshop','story-art','tales']) {
+  'concert','phrases','story-workshop','story-art','tales','quests','wonders','scenery-play','trails','keepsakes']) {
   require(path.resolve(__dirname, '../app/src/main/assets', script+'.js'));
 }
 
@@ -129,6 +129,40 @@ test('trips lead to a co-play activity and respect hidden places', () => {
   }
   p.places = ['garden','farm','kitchen','music'];
   assert.deepEqual(littleTrips.routes(activities,p).map(route=>route.id),['faces','sleep']);
+});
+
+test('the wand extends every place, preserves old furnishings and honours motion settings', () => {
+  const games = places.map(place=>wonderGame(place.id));
+  assert.equal(new Set(games.map(game=>game.name)).size,20);
+  for (const game of [...games,...questGames,...keepsakeGames,trailGame,decorations]) {
+    assert.match(game.icon,/^<svg/);
+    assert.equal(typeof game.play,'function');
+  }
+  const p = memory.child('One');
+  p.furnishings = {bedroom:[1,2,5]};
+  assert.deepEqual(roomFurniture.layout(p),['lamp','balloon','bed',null,null,null]);
+  assert.deepEqual(p.furnishings.bedroom,[1,2,5]);
+  assert.ok(!memory.child('Two').haptics);
+  assert.ok(roomFurniture.layout(memory.child('Two')).every(item=>!item));
+  const player = memory.profile();
+  const before = player.motion;
+  try {
+    player.motion = false;
+    assert.doesNotMatch(pal('Pip',true),/animateTransform/);
+  } finally { player.motion = before; }
+});
+
+test('a drawing from an old quest follows only its owner, and respects hiding and deletion', () => {
+  const p = memory.child('One'), src = 'data:image/jpeg;base64,YWJj';
+  p.pictures = [src];
+  const picture = [...src].reduce((key,c)=>(Math.imul(31,key)+c.charCodeAt(0))|0,0);
+  p.quests = {drawing:{step:2,move:'wings',picture}};
+  assert.ok(doodleFriend(p).includes(src));
+  assert.equal(doodleFriend(memory.child('Two')),'');
+  p.places.push('garden');
+  assert.equal(doodleFriend(p),'');
+  p.places = []; p.pictures = [];
+  assert.equal(doodleFriend(p),'');
 });
 
 test('automatic demonstrations neither raise nor lower confidence', () => {

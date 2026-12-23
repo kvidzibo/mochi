@@ -1,0 +1,47 @@
+/* The wildlife trail is tucked behind Adventures; only a pinned stop decorates a room. */
+.room .trail-clue{position:absolute;z-index:2;right:max(3.6%,env(safe-area-inset-right));top:17.5%;width:clamp(48px,16vh,12vw);height:clamp(48px,16vh,12vw);padding:1vh;border:.65vh solid #fffdf0;border-radius:42%;background:#fff1cb;box-shadow:var(--shadow)}
+.room:has([aria-label="Shake the tree"]) .trail-clue{right:16%;top:40%}
+.room .trail-clue.trail-ready{background:#a8dfbc;border-radius:46% 46% 34% 34%;border-color:#fff6ce}
+.room .trail-clue[hidden],.room:has(.search[aria-pressed=true]) .trail-clue{display:none}
+.trail-clue>span,.trail-tile-sign>span,.trail-next-stop>span{position:absolute;width:49%;aspect-ratio:1;right:-9%;bottom:-6%;padding:.3vh;border-radius:50%;background:#fffae9;box-shadow:0 .45vh .65vh #66483144;pointer-events:none}
+.trail-clue>span svg,.trail-tile-sign svg,.trail-next-stop>span svg,.trail-stamp svg,.trail-patch svg{width:100%;height:100%;display:block}
+#board.trail-map,#board.trail-habitat{inset:0}
+.trail-map{background:radial-gradient(ellipse at 50% 85%,#f7e8bb,#d4edcb 52%,#91d5be)}
+.trail-route{display:flex;align-items:center;justify-content:center;gap:4.5vw;position:absolute;inset:24% 5% 7%}
+.trail-route::before{content:'';position:absolute;inset:50% 13% auto;border-top:1.3vh dotted #8d9e72;pointer-events:none}
+.trail-tile{position:relative;width:min(25vw,53vh);height:min(43vh,26vw);border:.9vh solid #fffced;border-radius:4.5vh;background:#d7ecc6;box-shadow:var(--shadow);overflow:hidden}
+.trail-tile>svg{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+.trail-tile.trail-next{border-color:#ffe491;box-shadow:0 0 0 .55vh #fffce7,var(--shadow)}
+.trail-tile.trail-future{opacity:.62;filter:saturate(.73)}
+.trail-tile-sign,.trail-stamp{position:absolute;bottom:8%;width:37%;aspect-ratio:1;left:9%;padding:5%;border-radius:50%;background:#fffae9;box-shadow:var(--shadow);pointer-events:none}
+.trail-stamp{left:auto;right:7%;bottom:8%;width:30%;background:#fff7bf}
+.trail-tile-sign>span{width:62%;right:-17%;bottom:-3%;padding:6%}
+.trail-landscape,.trail-landscape>svg,.trail-props{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.trail-hills{fill:#8dbf87}.trail-ground{fill:#bddb91}
+.trail-season-1 .trail-hills{fill:#85bd83}.trail-season-1 .trail-ground{fill:#a2d884}
+.trail-season-2 .trail-hills{fill:#cba36f}.trail-season-2 .trail-ground{fill:#eac080}
+.trail-season-3 .trail-hills{fill:#c5dce6}.trail-season-3 .trail-ground{fill:#edf8f3}
+.trail-patch,.trail-tend,.trail-neighbor,.trail-next-stop{position:absolute;transform:translate(-50%,-50%)}
+.trail-bed-0{left:31%;top:71%}.trail-bed-1{left:63%;top:70%}
+.trail-pond .trail-bed-1{left:67%;top:53%}
+.trail-grove .trail-bed-0{top:76%}.trail-grove .trail-bed-1{top:78%}
+.trail-meadow .trail-bed-0{top:73%}.trail-meadow .trail-bed-1{top:64%}
+.trail-patch{width:min(26vw,35vh);height:32vh;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 .75vh .4vh #36594d49)}
+.trail-patch svg+svg{margin-left:-27%;scale:.76;translate:0 11%}
+.trail-grove .trail-patch.trail-bed-1{filter:drop-shadow(0 0 2vh #ffd7978c)}
+.trail-tend,.trail-next-stop{pointer-events:auto;width:max(50px,19vh);height:max(50px,19vh);border:.8vh solid #fff9e4;border-radius:45%;padding:2vh;background:#fff0be;box-shadow:var(--shadow)}
+.trail-tend{outline:.55vh dashed #fffbe2;outline-offset:.75vh}
+.trail-neighbor{left:48%;top:63%;width:max(56px,min(25vh,23vw));height:max(56px,min(25vh,23vw));pointer-events:auto;filter:drop-shadow(0 .8vh .45vh #343e423d)}
+.trail-grove .trail-neighbor{top:53%}
+.trail-next-stop{left:86%;top:78%;background:#c9ecd1}
+.trail-next-stop>span{width:53%}
+@media(prefers-reduced-motion:no-preference){
+  .trail-ready,.trail-tend{animation:trail-unfold .34s ease-out}
+  .trail-neighbor>svg,.trail-neighbor.trail-hello>svg{animation:trail-hello .46s ease-out}
+  @keyframes trail-unfold{from{scale:.84;opacity:.6}to{scale:1;opacity:1}}
+  @keyframes trail-hello{from,to{transform:none}45%{transform:translateY(-9%) rotate(7deg)}}
+}
+EOF
+node --check app/src/main/assets/trails.js; node --test tests/content.cjs; node - <<'EOF'
+global.window=global;for(const s of ['home-art','wild-art','town-art','dream-art','art'])require('./app/src/main/assets/'+s+'.js'); for (const name of ['sun','moon','rain','snowflake','puddle','leaf','sprout','frog','duck','snail','mushroom','hedgehog','owl','sunflower','tulip','butterfly','bee','ladybug','squirrel','tractor','sandcastle','bathtub','tree','slide','sled','kite','bed','map','door','nest']) if (!toyArt(name).startsWith('<svg')) console.log('Not found:',name);
+EOF

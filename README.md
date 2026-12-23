@@ -1,10 +1,21 @@
 # Mochi’s Little World
 
-A landscape Android phone game for playing together. Version 0.5 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. Watch where it rolls and tap the eyes under the bed to play catch with Mimi. No account, ads, purchases, Internet permission or server.
+A landscape Android phone game for playing together. Version 0.6 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. Watch where it rolls and tap the eyes under the bed to play catch with Mimi. No account, ads, purchases, Internet permission or server.
 
 ## Play
 
 Mochi looks toward your finger, plays peekaboo and sometimes invites you to play with favourite toys. Tap a surprise, or ignore it and keep playing. At night, in rain or in snow, look for an extra toy near the top left.
+
+### 0.6 playable milestones
+
+| Milestone | How to play |
+| --- | --- |
+| Companions | Wait for a picture invitation. Roll the toy again, or find Mochi peeking over the scenery. Hug a travel buddy, give them a present, then open theirs. They remember a shared game. |
+| Rooms | Tap small glints on curtains, cupboards, trees or water. Build a tower on the beach or in the playroom. Under **Dress the room**, tap a piece then a spot, or move an existing piece to another spot or the basket. |
+| Rides and routes | Use the first wand card. Go inside the bedroom fort, tree village, sandcastle or whale city. Try the farm’s cardboard rides, station tracks, bakery belt and zoo reunions. The marble ramps, park design and planet are saved until you reset that set. |
+| Adventures and wildlife | Dress a hatchling, puff-warm bread, fly through rings and visit the cloud playground. Wake a painting and give it wings, wheels or boots; it can join the room, story workshop and photos. In **Little wildlife trail**, follow the picture, tap the weather clue and open the door. Grow the habitat to find a seasonal visitor and the next clue. |
+| Dress-up and memories | Try a costume in **Make and remember**. Tap the room camera during play. Choose a photo in the album, star a favourite and tap play to see a friend recreate it. Watch for a little parade. |
+| Gentle feedback | Tap to skip an arrival or nose/cheek close-up. Turn on **Gentle room sounds** for a musical answer to play, or **Gentle taps** for optional Android touch feedback. Both are off by default. |
 
 ### The magic wand
 
@@ -53,6 +64,6 @@ node --test tests/content.cjs
 android-local test bash tests/android.sh
 ```
 
-Without the local wrapper use `./gradlew assembleDebug assembleDebugAndroidTest lintDebug`. Output: `app/build/outputs/apk/debug/app-debug.apk`. The smoke test requires Node 22+, an isolated `android-local` emulator and both debug APKs. It checks fullscreen recovery after edge swipes and persistent system bar reveals. It drives Android and the WebView by touch, using its debug-only developer socket to inspect state. It checks story creation and replay, composing music, early phrases, decoration, drawing, a personalized word round, an animal habitat, a trip checkpoint, a three-step visitor interaction, the garden-to-cake path, muted family cues, assisted answers, pauses and cold-start persistence and writes local screenshots to `build/screens/`. The debug APK is for local testing, not store distribution.
+Without the local wrapper use `./gradlew assembleDebug assembleDebugAndroidTest lintDebug`. Output: `app/build/outputs/apk/debug/app-debug.apk`. The smoke test requires Node 22+, an isolated `android-local` emulator and both debug APKs. It checks fullscreen recovery after edge swipes and persistent system bar reveals. It drives Android and the WebView by touch, using its debug-only developer socket to inspect state. It checks legacy furniture, room interactions, gift exchange, photo replay, a multi-room wildlife clue, the fort interior, reduced motion, two-finger painting, an awakened drawing, story creation and replay, composing music, early phrases, decoration, drawing, a personalized word round, an animal habitat, a trip checkpoint, a three-step visitor interaction, the garden-to-cake path, muted family cues, assisted answers, pauses and cold-start persistence and writes local screenshots to `build/screens/`. The debug APK is for local testing, not store distribution.
 
 Quicksand Bold is bundled under the SIL Open Font License; see `app/src/main/assets/Quicksand-LICENSE.txt`.

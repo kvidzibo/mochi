@@ -79,18 +79,28 @@
     const night = theme.id==='bedroom';
     root.classList.add('storybook');
     root.innerHTML = `<div class="sb-land">${scenery(theme.id,night,'sun',p.bedroom)}</div>
-      <div class="sb-path"></div><div class="sb-friend"></div><div class="sb-stage"></div>`;
+      <div class="sb-path"></div><div class="sb-friend"></div><div class="sb-doodle"></div><div class="sb-stage"></div>`;
     const path = root.querySelector('.sb-path'), stage = root.querySelector('.sb-stage');
+    const doodle = root.querySelector('.sb-doodle');
     function control(parent,cls,label,icon,onTap) {
       const button = document.createElement('button');
       button.setAttribute('aria-label',label); button.className = cls; button.innerHTML = icon;
       button.onclick = onTap;
       parent.append(button);
+      return button;
     }
     function draw(index) {
-      stage.replaceChildren(); path.replaceChildren();
+      stage.replaceChildren(); path.replaceChildren(); doodle.replaceChildren();
       const {prompt,options,word,line} = page(theme,choices,index);
       root.querySelector('.sb-friend').innerHTML = pal(theme.buddy,!!word,night && index===2 && word?'sleepy':'happy');
+      // The current companion comes along, even when rereading an older book. Books never store its art.
+      const guest = window.doodleFriend?.(p);
+      if (guest) {
+        const actor = control(doodle,'sb-guest','Play with your drawing',guest,()=>{
+          actor.classList.remove('sb-moving'); void actor.offsetWidth; actor.classList.add('sb-moving');
+          ctx.sound('pop'); ctx.say('Your drawing came to read with us!');
+        });
+      }
       // Picture trail: revisit a spread at any time without changing the book.
       for (let i=0;i<theme.pages.length;i++) {
         const item = theme.pages[i][1][choices[i]];

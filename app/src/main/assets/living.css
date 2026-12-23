@@ -1,29 +1,28 @@
-/* Mochi's eyes, hiding places and visiting surprises. Controls always sit above these. */
-.hero.living-hiding{translate:var(--hide-x) 0;scale:.56;clip-path:inset(-20% -20% 0);transition:translate .8s ease-in-out,scale .8s ease-in-out}
-.hero.living-hiding:focus-visible{outline-offset:-1.5vh}
-.hero.living-hiding>svg{transform:translateY(5%)}
-.living-cover{position:absolute;z-index:1;pointer-events:none;bottom:19.4%;left:calc(50% - 16vh + var(--hide-x));width:32vh;height:15vh;filter:drop-shadow(0 .6vh .3vh #8a422144)}
-.living-cover svg{display:block;width:100%;height:100%}
-.living-bit{position:absolute;z-index:1;pointer-events:none;left:calc(50% + 18vh);bottom:61vh;font-size:9vh;line-height:1}
-.living-invite,.living-gift{position:absolute;z-index:1;width:max(17vh,52px);height:max(17vh,52px)}
-.living-invite{left:calc(50% + 17vh);bottom:57vh;padding:2.6vh;background:#fffef6;border:.7vh solid #ffd67e;border-radius:50%;box-shadow:0 .7vh 1.2vh #72412638}
-.living-invite:before,.living-invite:after{content:'';position:absolute;border-radius:50%;background:#fffef6;box-shadow:0 .4vh .6vh #72412638}
-.living-invite:before{width:3.4vh;height:3.4vh;left:-1.4vh;bottom:-.8vh}
-.living-invite:after{width:2vh;height:2vh;left:-3.8vh;bottom:-2.6vh}
-.living-gift{left:calc(50% + 15vh);bottom:50vh;filter:drop-shadow(0 .6vh .3vh #65381944)}
-@media(max-aspect-ratio:8/5){.hero.living-hiding{scale:.5}}
+/* Temporary room play. Toys, navigation and the camera keep their own hit targets. */
+.hero.living-walk,.room .sidekick.living-walk{translate:var(--walk-x) var(--walk-y);scale:var(--walk-scale,1);transform-origin:center}
+.room .hero.living-hiding{clip-path:inset(-3% -3% var(--peek) -3%);z-index:1}
+.hero.living-hiding:before{display:none}
+.hero.living-hiding:focus-visible{outline:0}
+.hero.living-hiding:focus-visible:after{content:'';position:absolute;inset:0 0 50%;border:.9vh solid #4f92c6;border-radius:30%;pointer-events:none}
+.room .furnishing.living-foreground{z-index:1}
+.living-bit{position:absolute;z-index:1;pointer-events:none;font-size:7vh;line-height:1}
+.living-carry{position:absolute;pointer-events:none;left:42%;top:49%;width:25%;aspect-ratio:1}
+.room .sidekick .living-carry{left:31%;top:56%;width:40%;bottom:auto;right:auto}
+.living-invite{position:absolute;z-index:2;width:max(14.5vh,50px);height:max(14.5vh,50px);translate:-50% -50%;padding:1.5vh;background:#fffef6;border:.65vh solid #ffd67e;border-radius:50%;box-shadow:0 .65vh 1.2vh #72412638}
+.living-invite:not(.living-rolled):before{content:'';position:absolute;pointer-events:none;border-radius:50%;background:#fffef6;box-shadow:0 .35vh .6vh #72412638;width:2.4vh;height:2.4vh;left:-.9vh;bottom:.3vh}
+.living-rolled{background:#fff3b42e;box-shadow:none;border-color:#fffaf0b0;padding:.5vh}
+.living-return:not(:focus-visible){opacity:0}
+.living-received{background:#fff0d8;border-color:#edb9cc}
 @media(prefers-reduced-motion:no-preference){
+  body:not(.quiet) .hero,.room .sidekick{transition:translate .63s ease-in-out,scale .19s ease-in-out}
+  .hero.living-walk,.room .sidekick.living-walk{transition-duration:.63s}
   body:not(.quiet) .hero .mochi-gaze{transform:translate(calc(var(--look-x,0)*8px),calc(var(--look-y,0)*6px));transition:transform .22s ease-out}
   body:not(.quiet) .hero .mochi-gaze.mirrored{transform:translate(calc(var(--look-x,0)*-8px),calc(var(--look-y,0)*6px))}
   body:not(.quiet) .hero .mochi-head{transform-origin:200px 260px;rotate:calc(var(--look-x,0)*3deg);transition:rotate .35s ease-out}
-  .hero.living-hiding>svg{animation:living-peek 3.6s ease-in-out .7s infinite}
-  .living-cover{animation:living-arrive .4s ease-out}
-  .living-bit{animation:living-rise 1.7s ease-out both}
-  .living-invite{animation:living-arrive .45s ease-out,living-bob 1.8s ease-in-out .45s infinite alternate}
-  .living-gift{animation:living-visit 11s linear both}
+  .hero.living-hiding>svg{animation:living-peek 3s ease-in-out .7s 3}
+  .living-bit{animation:living-rise 1.5s ease-out both}
+  .living-invite{animation:living-arrive .37s ease-out}
 }
-@keyframes living-peek{0%,45%,100%{transform:translateY(36%)}60%,88%{transform:translateY(3%)}}
-@keyframes living-arrive{from{opacity:0;transform:scale(.3)}70%{transform:scale(1.08)}}
-@keyframes living-bob{to{transform:translateY(-1.5vh) rotate(3deg)}}
-@keyframes living-rise{0%{opacity:0;transform:translateY(5vh) scale(.4)}25%,65%{opacity:1}100%{opacity:0;transform:translateY(-4vh) rotate(12deg)}}
-@keyframes living-visit{0%{opacity:0;transform:translate(5vh,18vh) rotate(-8deg)}10%{opacity:1}25%{transform:translate(0,9vh) rotate(7deg)}45%{transform:translate(5vh,4vh) rotate(-6deg)}65%{transform:translate(-1vh,0) rotate(6deg)}88%{opacity:1;transform:translate(4vh,-3vh) rotate(-5deg)}100%{opacity:0;transform:translate(3vh,-10vh)}}
+@keyframes living-peek{0%,100%{transform:none}42%,58%{transform:translateY(10%)}}
+@keyframes living-arrive{from{opacity:0;scale:.66}70%{scale:1.06}}
+@keyframes living-rise{0%{opacity:0;transform:translateY(3vh) scale(.55)}25%,65%{opacity:1}100%{opacity:0;transform:translateY(-3vh) rotate(12deg)}}

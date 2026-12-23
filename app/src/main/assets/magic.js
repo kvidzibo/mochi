@@ -2,7 +2,7 @@
 (() => {
   const toy = name => toyArt(name);
   const buddies = [...friends.map(f=>f.name),'Dragon'];
-  const face = (name,joy) => name === 'Dragon' ? toy('dragon') : pal(name,joy);
+  const face = (name,joy) => name === 'Dragon' ? dragonArt(memory.profile()) : pal(name,joy);
   function companions(p) {
     return buddies.filter(name=>name !== 'Dragon' || p.littlePet).map(name=>({name,icon:face(name,true)}));
   }
@@ -57,6 +57,7 @@
     const p = memory.profile();
     const wonder = wonderGame(p.room);
     const quests = questGames.filter(q=>q.rooms.every(id=>!p.places.includes(id)));
+    quests.push(trailGame);
     const solo = {name:'Just Mochi',icon:pet('happy',p.outfit)};
     function chooseBuddy() {
       catalog('Who’s coming with us?', [solo,...companions(p)],entry=>{
@@ -87,39 +88,21 @@
         } else { react('love','💕','hug'); say(`A big cuddle for ${buddy}!`); }
       });
     }
-    furnish(screen,p);
+    const camera = button(screen,'round room-camera','Take a photo',toy('camera'),()=>snapMoment(ctx));
+    snapMoment.prepare(ctx,camera);
+    const drawing = doodleFriend(p);
+    if (drawing) {
+      let turn = 0;
+      const friend = button(screen,'room-drawing','Play with your drawing',drawing,()=>{
+        const [mood,symbol,line] = [['wave','💛','Hello, little drawing!'],['silly','✨','We can twirl together!'],['love','💕','A hug for our little friend!']][turn++%3];
+        react(mood,symbol,'hug'); say(line);
+        if (p.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          friend.firstElementChild.animate([{transform:'none'},{transform:'translateY(-40%) rotate(-18deg)'},{transform:'none'}],{duration:720});
+        }
+      });
+    }
+    sceneryPlay(ctx);
+    trailRoom(ctx);
     livingRoom({...ctx,hero:screen.querySelector('#mochi')});
   };
-
-  // Three movable sets of room furnishings. Only indices are stored, never rendered markup.
-  const choices = [['lamp','plant pot','tree','sunflower','palm tree'],['sofa','bed','television','radio','tent'],['basket','robot','teddy bear','train','balloon']];
-  function furnish(parent,p) {
-    const row = p.furnishings?.[p.room];
-    if (!row) return;
-    row.forEach((n,i)=>{
-      if (!n) return;
-      const prop = document.createElement('span');
-      prop.className = 'furnishing f-'+i;
-      prop.innerHTML = toy(choices[i][n-1]);
-      parent.append(prop);
-    });
-  }
-  const decorations = {name:'Dress the room',icon:toy('sofa'),play({root,say,sound,home}) {
-    const p = memory.profile();
-    p.furnishings ??= {};
-    const row = p.furnishings[p.room] ??= [0,0,0];
-    root.classList.add('furnish');
-    const draw = ()=>{
-      root.replaceChildren(); furnish(root,p);
-      function add(label,html,tap) {
-        const b = document.createElement('button'); b.setAttribute('aria-label',label);
-        b.innerHTML = html; b.onclick = tap; root.append(b);
-      }
-      choices.forEach((list,i)=>add(['Change plant or light','Change furniture','Change toy'][i],toy(list[row[i]%list.length]),()=>{
-        row[i] = (row[i]+1)%(list.length+1); memory.save(); sound('pop'); draw(); say(list[row[i]-1] || 'All clear!');
-      }));
-      add('Done',art('next'),()=>home('Just the way we like it!'));
-    };
-    draw(); say('Tap to decorate this place!');
-  }};
 })();
