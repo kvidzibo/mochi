@@ -41,7 +41,3 @@
   @keyframes trail-unfold{from{scale:.84;opacity:.6}to{scale:1;opacity:1}}
   @keyframes trail-hello{from,to{transform:none}45%{transform:translateY(-9%) rotate(7deg)}}
 }
-EOF
-node --check app/src/main/assets/trails.js; node --test tests/content.cjs; node - <<'EOF'
-global.window=global;for(const s of ['home-art','wild-art','town-art','dream-art','art'])require('./app/src/main/assets/'+s+'.js'); for (const name of ['sun','moon','rain','snowflake','puddle','leaf','sprout','frog','duck','snail','mushroom','hedgehog','owl','sunflower','tulip','butterfly','bee','ladybug','squirrel','tractor','sandcastle','bathtub','tree','slide','sled','kite','bed','map','door','nest']) if (!toyArt(name).startsWith('<svg')) console.log('Not found:',name);
-EOF
