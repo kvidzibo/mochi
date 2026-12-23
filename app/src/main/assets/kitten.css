@@ -8,6 +8,23 @@
 .hero > .kitten-art .kitten-ear { transform-origin: 94px 101px; }
 .hero > .kitten-art .kitten-nose { transform-origin: 200px 190px; }
 .hero > .kitten-art .kitten-yawn { transform-origin: 200px 218px; }
+.hero > .kitten-art .kitten-cheek { transform-origin: 80px 204px; }
+.hero > .kitten-art .kitten-fluff {
+  fill: none;
+  stroke: #d39b66;
+  stroke-width: 3;
+  opacity: .34;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* A little extra color and fur detail also acknowledge a touch without motion. */
+.hero[data-touch="ear-left"] > .kitten-art .kitten-ear.left .kitten-ear-color,
+.hero[data-touch="ear-right"] > .kitten-art .kitten-ear.right .kitten-ear-color { stroke: #cf6953; }
+.hero[data-touch="cheek-left"] > .kitten-art .kitten-cheek.left .kitten-fluff,
+.hero[data-touch="cheek-right"] > .kitten-art .kitten-cheek.right .kitten-fluff,
+.hero:is([data-touch="fur"], [data-action="pet"]) > .kitten-art .kitten-fluff { opacity: .85; }
 
 /* Keep these readable poses even when animation is disabled. */
 .hero:is([data-action="pet"], [data-action="curl"], [data-action="tickle"]) > .kitten-art .kitten-eye,
@@ -156,14 +173,44 @@
     transition: transform 120ms ease-out;
   }
 
-  body:not(.quiet) .hero > .kitten-art {
-    /* Same topology as the SVG silhouette: only the left ear's tip folds. */
-    --kitten-ear-fold: path('M50 126 Q35 84 54 42 C60 21 73 24 94 32 Q125 42 153 62 Q200 51 247 62 Q269 35 300 20 C319 11 330 13 338 34 Q357 84 350 126 Q368 150 368 172 Q377 175 366 188 Q377 192 360 205 C342 246 283 267 200 267 C117 267 58 246 40 205 Q23 192 34 188 Q23 175 32 172 Q32 150 50 126Z');
+  body:not(.quiet) .hero:not([data-touch]):is(:not([data-action]), [data-action=""]) > .kitten-art .kitten-silhouette { animation: kitten-ear-idle 8.3s infinite; }
+  body:not(.quiet) .hero:not([data-touch]):is(:not([data-action]), [data-action=""]) > .kitten-art .kitten-ear.left { animation: kitten-ear-inner-idle 8.3s infinite; }
+  body:not(.quiet) .hero:not([data-touch])[data-action="ear"] > .kitten-art .kitten-silhouette { animation: kitten-ear-tap 440ms both; }
+  body:not(.quiet) .hero:not([data-touch])[data-action="ear"] > .kitten-art .kitten-ear.left { animation: kitten-ear-inner-tap 440ms both; }
+
+  .hero[data-touch="ear-left"] > .kitten-art .kitten-silhouette { --kitten-contact: var(--kitten-ear-left); }
+  .hero[data-touch="ear-right"] > .kitten-art .kitten-silhouette { --kitten-contact: var(--kitten-ear-right); }
+  .hero[data-touch="cheek-left"] > .kitten-art .kitten-silhouette { --kitten-contact: var(--kitten-cheek-left); }
+  .hero[data-touch="cheek-right"] > .kitten-art .kitten-silhouette { --kitten-contact: var(--kitten-cheek-right); }
+  .hero[data-touch="ear-left"] > .kitten-art .kitten-ear.left,
+  .hero[data-touch="ear-right"] > .kitten-art .kitten-ear.right { --kitten-deflect: rotate(-15deg) scaleY(.91); }
+  .hero[data-touch="cheek-left"] > .kitten-art .kitten-cheek.left,
+  .hero[data-touch="cheek-right"] > .kitten-art .kitten-cheek.right { --kitten-deflect: translate(10px, -2px) scale(.85, 1.1); }
+  body:not(.quiet) .hero[data-touch="fur"] > .kitten-art .kitten-fluff {
+    --kitten-deflect: translateY(3px) scale(1.12, .8);
   }
-  body:not(.quiet) .hero:is(:not([data-action]), [data-action=""]) > .kitten-art .kitten-silhouette { animation: kitten-ear-idle 8.3s infinite; }
-  body:not(.quiet) .hero:is(:not([data-action]), [data-action=""]) > .kitten-art .kitten-ear { animation: kitten-ear-inner-idle 8.3s infinite; }
-  body:not(.quiet) .hero[data-action="ear"] > .kitten-art .kitten-silhouette { animation: kitten-ear-tap 440ms both; }
-  body:not(.quiet) .hero[data-action="ear"] > .kitten-art .kitten-ear { animation: kitten-ear-inner-tap 440ms both; }
+  body:not(.quiet) .hero[data-touch]:not([data-action="pet"], [data-touch-release]) > .kitten-art .kitten-silhouette {
+    d: var(--kitten-contact, var(--kitten-face-rest));
+    transition: d 95ms ease-out;
+  }
+  body:not(.quiet) .hero[data-touch]:not([data-action="pet"], [data-touch-release]) > .kitten-art :is(.kitten-ear, .kitten-cheek, .kitten-fluff) {
+    transform: var(--kitten-deflect, none);
+    transition: transform 95ms ease-out;
+  }
+  body:not(.quiet) .hero[data-touch-release]:not([data-touch="fur"]) > .kitten-art .kitten-silhouette {
+    animation: kitten-touch-outline 420ms both;
+  }
+  body:not(.quiet) .hero[data-touch-release] > .kitten-art :is(.kitten-ear, .kitten-cheek, .kitten-fluff) {
+    animation: kitten-touch-spring 420ms both;
+  }
+  body:not(.quiet) .hero[data-action="pet"] > .kitten-art .kitten-fluff {
+    transform: translateX(calc(6px * clamp(-1, var(--stroke, 0), 1))) scale(1.18, 1.16);
+    transition: transform 150ms ease-out;
+  }
+  /* The right-side detail is drawn inside mirrored groups. */
+  body:not(.quiet) .hero[data-action="pet"] > .kitten-art :is(.kitten-cheek.right, .kitten-fore.right) .kitten-fluff {
+    transform: translateX(calc(-6px * clamp(-1, var(--stroke, 0), 1))) scale(1.18, 1.16);
+  }
 }
 
 /* Diagonal footfalls, with a suspension beat between contacts. */
@@ -365,16 +412,25 @@
   35%, 54%, 75% { transform: none; }
 }
 @keyframes kitten-ear-idle {
-  0%, 91%, 94%, 97%, 100% { d: var(--kitten-ear-open); }
-  92%, 95% { d: var(--kitten-ear-fold); }
+  0%, 91%, 94%, 97%, 100% { d: var(--kitten-face-rest); }
+  92%, 95% { d: var(--kitten-ear-left); }
 }
 @keyframes kitten-ear-inner-idle {
   0%, 91%, 94%, 97%, 100% { transform: none; }
   92%, 95% { transform: rotate(-15deg) scaleY(.91); }
 }
 @keyframes kitten-ear-tap {
-  0%, 44%, 100% { d: var(--kitten-ear-open); }
-  19%, 63% { d: var(--kitten-ear-fold); }
+  0%, 44%, 100% { d: var(--kitten-face-rest); }
+  19%, 63% { d: var(--kitten-ear-left); }
+}
+/* Spring just past the resting shape, then settle. */
+@keyframes kitten-touch-outline {
+  0% { d: var(--kitten-contact); animation-timing-function: cubic-bezier(.12,1.7,.45,1); }
+  100% { d: var(--kitten-face-rest); }
+}
+@keyframes kitten-touch-spring {
+  0% { transform: var(--kitten-deflect, none); animation-timing-function: cubic-bezier(.12,1.7,.45,1); }
+  100% { transform: none; }
 }
 @keyframes kitten-ear-inner-tap {
   0%, 44%, 100% { transform: none; }

@@ -63,6 +63,10 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   const points = selector => js(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}),(el,id)=>{
     const {x,y,width,height}=el.getBoundingClientRect(); return {id,x:x+width/2,y:y+height/2};
   })`);
+  // The system bar checks can outlast the one-time cue. Start a fresh page session.
+  await js('document.documentElement.dataset.beforeReload = ""');
+  await call('Page.reload');
+  await waitFor('html:not([data-before-reload]) .hero[data-play="gentle stroke"] .living-stroke');
   // Real room touches: hold, pet, chase across empty scenery, and throw without packing.
   const [cat] = await points('.hero'), [ball] = await points('.toy[data-item="ball"]');
   const [left,right] = await js(`[.32,.74].map(f=>{
@@ -73,6 +77,23 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   })`);
   assert.ok(left && right);
   assert.ok(await js(`[...document.querySelectorAll('.hero .kitten-silhouette')].every(el=>el.getBBox().width>300)`));
+  const faceTouch = async (x,y) => {
+    const point = await js(`(()=>{const b=document.querySelector('.hero').getBoundingClientRect();
+      return {x:b.left+b.width*${x},y:b.top+b.height*${y}};})()`);
+    await touch('touchStart',[point]);
+  };
+  await wait(500);
+  await screen('stroke-demo');
+  await faceTouch(.8,.14);
+  assert.ok(!await has('.living-stroke'));
+  await waitFor('.hero[data-touch="ear-right"]');
+  await touch('touchEnd');
+  await waitFor('.hero:not([data-touch])');
+  await faceTouch(.18,.49);
+  await waitFor('.hero[data-touch="cheek-left"]');
+  await screen('cheek');
+  await touch('touchEnd');
+  await waitFor('.hero:not([data-touch])');
   await touch('touchStart',[cat]); await waitFor('.hero[data-action="sniff"]');
   await touch('touchMove',[{x:cat.x+cat.y*.34,y:cat.y,id:0}]);
   await waitFor('.hero[data-action="pet"]'); await touch('touchEnd');

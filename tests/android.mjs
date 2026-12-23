@@ -52,7 +52,11 @@ async function tap(selector, hold=50) {
   await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await wait(200);
 }
-const press = name=>tap(`[aria-label="${name}"]`);
+const press = async name => {
+  const selector = `[aria-label="${name}"]`;
+  if (await js(`!!document.querySelector('nav:not(.expanded) ${selector}:not(.launcher)')`)) await tap('.launcher');
+  await tap(selector);
+};
 async function until(expression) {
   for (let i=0;i<50;i++) {
     if (await js(expression)) return;
@@ -116,6 +120,16 @@ try {
   } else {
     assert.equal(await state(),'room');
     await screen('bedroom');
+    const dockSize = () => js('[...document.querySelectorAll("nav button")].filter(b=>b.offsetWidth).length');
+    assert.equal(await dockSize(),1);
+    await press('Open activities');
+    assert.equal(await dockSize(),5);
+    await screen('activities');
+    assert.equal(await js('mochiBack()'),true);
+    assert.equal(await dockSize(),1);
+    await press('Open activities');
+    await press('Hear again');
+    assert.equal(await dockSize(),1);
     // Touch an empty patch of floor. Both motion preferences must stop tracking, not just easing.
     const following = async () => {
       const point = await js('({x:innerWidth*.22,y:innerHeight*.87})');

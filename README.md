@@ -1,6 +1,6 @@
 # Mochi’s Little World
 
-A landscape Android phone game for playing together. Version 0.8 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. Watch where it rolls and tap the eyes under the bed to play catch with Mimi. No account, ads, purchases, Internet permission or server.
+A landscape Android phone game for playing together. Version 0.9 starts in Mochi’s bedroom. Tap the kitten’s nose, ears or belly, stroke its head, or tap the teddy and then the ball. Watch where it rolls and tap the eyes under the bed to play catch with Mimi. No account, ads, purchases, Internet permission or server.
 
 ![Mochi greets you in the bedroom beside a teddy bear, a ball and an open book.](docs/screenshots/bedroom.webp)
 
@@ -11,7 +11,14 @@ Mochi looks toward your finger, plays peekaboo and sometimes invites you to play
 <img src="docs/screenshots/forest.webp" width="49%" alt="Mochi with a reunited owl family in the snowy forest.">
 <img src="docs/screenshots/my-little-band.webp" width="49%" alt="My little band: choose animal sounds and tap the keys to make a song.">
 
-### New in 0.8: play with movement
+### New in 0.9
+
+- Tap the **four pictures** at the bottom centre to open stories, music, games, trips and the magic wand. Tap back in the room to keep playing, or use Android Back to close the row.
+- Tap a cheek or an ear and watch that side squish or wobble. Stroke Mochi to ruffle the fur.
+- When you pause, a little hand can show how to stroke Mochi or tap an ear. Join in whenever you like.
+- Watch the window or the sky for a rainbow in the rain or a shooting star at night. Look for passing birds, hopping rabbits and fish on your travels.
+
+### Play with movement
 
 - **Follow my finger**: start on an empty part of the room and slide your finger around. Mochi follows as closely as the toys and buttons allow. Flick and lift for a pounce, or pause for a sniff.
 - **Gentle pats**: hold a finger on Mochi’s face, stroke from side to side, or tap an ear. When Mochi rolls over, tap the belly for a tickle.
@@ -42,7 +49,7 @@ Turn off **Animations** in Settings or use reduced motion to skip these animatio
 
 ### The magic wand
 
-Tap the wand in the bottom row of any room. Everything here is optional; there are no daily rewards, locked levels or pets to look after while away.
+Tap the four pictures at the bottom of any room, then the wand. Everything here is optional; there are no daily rewards, locked levels or pets to look after while away.
 
 - **First card**: each of the 20 places has a different activity. Try the three pictures, tap the scene to play, or use the round arrow to start over. Combining all three reveals a door to another available place. The set is remembered for each room.
 - **Mochi’s playground**: build and knock over towers, pour water and float toys, or drive vehicles. Tap a tray toy to add it, then tap or drag it. The broom clears the current scene; tap again to undo before adding more. Each play area saves its toys separately.

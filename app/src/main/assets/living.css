@@ -6,6 +6,8 @@
 .hero.living-hiding:focus-visible:after{content:'';position:absolute;inset:0 0 50%;border:.9vh solid #4f92c6;border-radius:30%;pointer-events:none}
 .room .furnishing.living-foreground{z-index:1}
 .living-bit{position:absolute;z-index:1;pointer-events:none;font-size:7vh;line-height:1}
+.living-stroke{display:none;position:absolute;z-index:2;pointer-events:none;left:28%;top:25%;width:16%;filter:drop-shadow(0 .35vh .28vh #60453250)}
+.living-stroke svg{display:block;width:100%;height:auto}
 .living-carry{position:absolute;pointer-events:none;left:42%;top:49%;width:25%;aspect-ratio:1}
 .room .sidekick .living-carry{left:31%;top:56%;width:40%;bottom:auto;right:auto}
 .living-invite{position:absolute;z-index:2;width:max(14.5vh,50px);height:max(14.5vh,50px);translate:-50% -50%;padding:1.5vh;background:#fffef6;border:.65vh solid #ffd67e;border-radius:50%;box-shadow:0 .65vh 1.2vh #72412638}
@@ -42,6 +44,30 @@
   .hero.living-hiding>svg{animation:living-peek 3s ease-in-out .7s 3}
   .living-bit{animation:living-rise 1.5s ease-out both}
   .living-invite{animation:living-arrive .37s ease-out}
+  body:not(.quiet) .living-stroke{display:block;animation:living-stroke-hand 2.4s ease-in-out both}
+  body:not(.quiet) .living-stroke-contact{animation:living-stroke-contact 2.4s ease-out both}
+  body:not(.quiet) .hero[data-play="gentle stroke"] > .kitten-art{animation:living-stroke-lean 2.4s ease-in-out both}
+}
+.hero[data-play="tap ear"] .living-stroke{left:17%;top:9%;animation-name:living-tap-ear}
+@keyframes living-tap-ear{
+  0%,85%,100%{opacity:0;transform:translateY(-32%)}
+  18%,48%{opacity:1;transform:translateY(-16%)}
+  27%,34%{opacity:1;transform:scale(.9)}
+}
+@keyframes living-stroke-hand{
+  0%{opacity:0;transform:translateY(-24%)}
+  18%,28%{opacity:1;transform:none}
+  68%,78%{opacity:1;transform:translateX(225%)}
+  93%,100%{opacity:0;transform:translate(225%,-24%)}
+}
+@keyframes living-stroke-contact{
+  0%,12%,79%,100%{opacity:0}
+  21%,68%{opacity:1}
+}
+@keyframes living-stroke-lean{
+  0%,20%,100%{transform:none}
+  32%{transform:translateX(-2%) rotate(-3deg)}
+  70%,83%{transform:translateX(3%) rotate(4deg)}
 }
 @keyframes living-flutter{
   0%{transform:translate(-470%,-220%) rotate(-22deg);opacity:0}

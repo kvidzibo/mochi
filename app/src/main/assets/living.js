@@ -73,6 +73,8 @@
     glide:  [880, {translate:'-3% -15%', rotate:'-8deg'}, {translate:'5% -10%', rotate:'5deg'}]
   };
 
+  // A new room shouldn't repeat a lesson the child has already seen this session.
+  const shownStrokes = new WeakSet(), shownTaps = new WeakSet();
   window.livingRoom = function livingRoom({screen,hero,button,after,cleanup,react,say,sound,busy,useToy}) {
     const p = memory.profile();
     if (p.places?.includes(p.room)) return;
@@ -86,7 +88,7 @@
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const still = () => !p.motion || motion.matches;
     const fingers = new Set(), steps = new Set();
-    let touched = performance.now(), moved = 0, nextBeat, relax;
+    let touched = performance.now(), moved = 0, nextBeat, relax, endDemo;
     let extra, hiding, prop, propButton, carried, posing, courier, beat = 0, lastIdle, stroll = 0, hideSpot = 0, throwCount = 0, hugTurn = 0;
     let quietTurn = 0, legacyBeat = 0, duet, choice, waiting, trail, pendingHug;
     const palPictures = new Map(), acting = new Map();
@@ -145,6 +147,7 @@
       for (const key of ['--walk-x','--walk-y','--walk-scale','--peek']) el?.style.removeProperty(key);
     }
     function stopPose() {
+      endDemo?.(); endDemo = null;
       carried?.remove(); carried = courier = null;
       // Don't undo a more recent normal room reaction (for example Hug).
       if (posing && hero.firstElementChild === posing) hero.innerHTML = pet('happy', p.outfit);
@@ -185,7 +188,10 @@
       // If it played, let the next due buddy or room beat have its full turn.
       if (quietTurn++ % 4 === 0 && encore.start()) return schedule(quiet);
       if (!style || beat++ % 3 !== 0 || !offerDuet()) {
-        ({idle,invite,surprise,seek,roam,nap})[beats[legacyBeat++ % beats.length]]();
+        const kind = beats[legacyBeat++ % beats.length];
+        if (kind !== 'idle' || !demonstrateGesture()) {
+          ({idle,invite,surprise,seek,roam,nap})[kind]();
+        }
       }
       schedule(quiet + Math.random()*1200);
     }
@@ -595,6 +601,37 @@
       jobs(() => { stopPose(); look(); }, at);
     }
     let idleTurn = 0, butterflyTurn = 0;
+    function demonstrateGesture() {
+      if (still() || focusedForKeys(hero)) return false;
+      const tap = shownStrokes.has(p) || !!p.words['gentle touch']?.seen;
+      if (tap && (shownTaps.has(p) || p.words.ears?.seen)) return false;
+      const b = hero.getBoundingClientRect();
+      const x = tap ? .27 : .55, y = tap ? .16 : .32;
+      if (!openAt(b.x + b.width*x, b.y + b.height*y, b.width*(tap ? .2 : .55), b.height*.24, [hero])) return false;
+      // Only the artwork moves. The target stays put and no input or learning is recorded.
+      (tap ? shownTaps : shownStrokes).add(p);
+      play(tap ? 'tap ear' : 'gentle stroke'); pose(tap ? 'curious' : 'love');
+      const hand = document.createElement('span');
+      hand.className = 'living-stroke';
+      hand.setAttribute('aria-hidden','true');
+      hand.innerHTML = `<svg viewBox="0 0 40 40" fill="none">
+        <circle class="living-stroke-contact" cx="10" cy="8" r="6" stroke="#fff7d8" stroke-width="2.4"/>
+        <path d="M22 36c-4-1-5-3-8-6l-6-6c-2-2 1-6 4-4l4 3-8-12c-3-4 2-7 5-4l8 10c0-3 4-4 6-1 1-2 5-2 6 1 2-1 5 1 5 4l-1 7c-1 5-6 10-11 9Z" fill="#fff7e5" stroke="#45776e" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>`;
+      hero.append(hand);
+      const cancel = new AbortController();
+      // Even observers such as the camera and narration can dismiss this idle beat.
+      for (const type of ['pointerdown','click','focusin']) {
+        screen.addEventListener(type,stopPose,{capture:true,signal:cancel.signal});
+      }
+      const flick = tap && after(() => action('ear',440),650);
+      const done = after(stopPose,2400);
+      endDemo = () => {
+        if (tap) { flick(); if (hero.dataset.action === 'ear') action(null); }
+        done(); cancel.abort(); hand.remove();
+      };
+      return true;
+    }
     const habits = ['stretch','roll','groom'];
     let habit = Math.floor(Math.random()*habits.length);
     function idle() {
@@ -877,6 +914,35 @@
     }
     buddy?.addEventListener('click',afterHug);
 
+    // Touch feedback lives on the button so it survives the normal tap/purr redrawing the SVG.
+    let touchPointer, endTouch;
+    function clearTouch() {
+      endTouch?.(); endTouch = null; touchPointer = null;
+      delete hero.dataset.touch;
+      delete hero.dataset.touchRelease;
+    }
+    function pressHero(event) {
+      if (touchPointer != null || event.button !== 0) return;
+      clearTouch();
+      touchPointer = event.pointerId;
+      const box = hero.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
+      const side = x < .5 ? 'left' : 'right';
+      // Match the room's tap regions; leave its nose/sneeze gesture alone.
+      if (y < .22) hero.dataset.touch = `ear-${side}`;
+      else if (y < .54 && x > .26 && x < .65) return;
+      else hero.dataset.touch = y < .62 ? `cheek-${side}` : 'fur';
+    }
+    function releaseHero(event) {
+      if (event.pointerId !== touchPointer) return;
+      touchPointer = null;
+      if (event.type !== 'pointerup' || still()) return clearTouch();
+      if (hero.dataset.action === 'pet') hero.dataset.touch = 'fur';
+      if (!hero.dataset.touch) return clearTouch();
+      hero.dataset.touchRelease = '';
+      endTouch = after(clearTouch,460);
+    }
+
     // Camera capture and replaying narration must see the moment before it is cleared.
     const observer = el => el?.matches('.bubble,.room-camera,.room-photo,.camera,[data-living-photo]');
     // Only the temporary peek and belly roll borrow Mochi's normal tap.
@@ -909,6 +975,8 @@
           else { removeExtra(false); steps.forEach(stop=>stop()); steps.clear(); }
         } else clear(false);
       }
+      if (control === hero) pressHero(event);
+      else if (touchPointer == null) clearTouch();
       look(event.clientX,event.clientY); rest();
     }
     function move(event) {
@@ -921,6 +989,7 @@
     }
     function rest() { relax?.(); relax = after(look,2500); }
     function up(event) {
+      releaseHero(event);
       if (!fingers.delete(event.pointerId)) return;
       touched = performance.now();
       if (chase?.id === event.pointerId) return releaseChase(event.type === 'pointercancel');
@@ -935,8 +1004,8 @@
       if (hiding && control === hero) { event.stopPropagation(); found(); }
       else if (!event.detail && control && control !== extra && control !== choice && !observer(control)) clear(false);
     }
-    function reset() { fingers.clear(); clear(); touched = performance.now(); }
-    const listeners = {pointerdown:down,pointermove:move,click};
+    function reset() { fingers.clear(); clearTouch(); clear(); touched = performance.now(); }
+    const listeners = {pointerdown:down,pointermove:move,lostpointercapture:releaseHero,click};
     for (const [type,fn] of Object.entries(listeners)) screen.addEventListener(type,fn,true);
     for (const type of ['pointerup','pointercancel']) window.addEventListener(type,up,true);
     window.addEventListener('resize',reset);
@@ -949,7 +1018,7 @@
       window.removeEventListener('blur',reset);
       motion.removeEventListener('change',reset);
       buddy?.removeEventListener('click',afterHug);
-      nextBeat?.(); relax?.(); clear(false); action(null);
+      nextBeat?.(); relax?.(); clearTouch(); clear(false); action(null);
     });
     schedule(quiet);
     return {action,toss};

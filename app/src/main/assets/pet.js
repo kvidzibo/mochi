@@ -15,11 +15,18 @@
       <linearGradient id="${id}-${name}" x2="0" y2="1">
         <stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/>
       </linearGradient>`;
-    const face = `M50 126 Q42 80 63 32 C71 9 83 11 104 22 Q134 37 153 62
-      Q200 51 247 62 Q269 35 300 20 C319 11 330 13 338 34 Q357 84 350 126
-      Q368 150 368 172 Q377 175 366 188 Q377 192 360 205
-      C342 246 283 267 200 267 C117 267 58 246 40 205
-      Q23 192 34 188 Q23 175 32 172 Q32 150 50 126Z`;
+    // Keep identical path commands so the clipping path and ink outline flex together.
+    const facePath = (pose = '') => `M50 126 ${pose === 'ear-left'
+      ? 'Q35 84 54 42 C60 21 73 24 94 32 Q125 42 153 62'
+      : 'Q42 80 63 32 C71 9 83 11 104 22 Q134 37 153 62'} Q200 51 247 62 ${pose === 'ear-right'
+      ? 'Q275 42 306 32 C327 24 340 21 346 42 Q365 84 350 126'
+      : 'Q269 35 300 20 C319 11 330 13 338 34 Q357 84 350 126'} ${pose === 'cheek-right'
+      ? 'Q363 150 357 170 Q364 174 351 187 Q363 191 349 203 C339 246 283 267 200 267'
+      : 'Q368 150 368 172 Q377 175 366 188 Q377 192 360 205 C342 246 283 267 200 267'} ${pose === 'cheek-left'
+      ? 'C117 267 61 246 51 203 Q37 191 49 187 Q36 174 43 170 Q37 150 50 126Z'
+      : 'C117 267 58 246 40 205 Q23 192 34 188 Q23 175 32 172 Q32 150 50 126Z'}`;
+    const face = facePath();
+    const touchShapes = ['ear-left', 'ear-right', 'cheek-left', 'cheek-right'];
     const tail = 'M255 351 C326 396 390 340 367 293 C351 260 317 270 323 302';
     const tailArt = d => `
       <path d="${d}" stroke-width="53"/><path d="${d}" stroke="#ffb457" stroke-width="41"/>
@@ -62,9 +69,12 @@
         is('curious') && !right ? 'M109 115 Q126 100 142 112' : 'M112 121 Q124 111 138 117';
       return `
         <path d="${brow}" stroke="#945031" stroke-width="6" fill="none"/>
-        <ellipse cx="86" cy="204" rx="31" ry="16" stroke="none" fill="${paint('blush')}"/>
-        <path d="M76 206 l3 -5 M87 206 l3 -5" stroke="${pink}" stroke-width="3.5"/>
-        <path d="M63 181 L17 174 M62 195 L12 201 M70 209 L32 226" stroke-width="4" fill="none"/>
+        <g class="kitten-cheek ${right ? 'right' : 'left'}">
+          <ellipse cx="86" cy="204" rx="31" ry="16" stroke="none" fill="${paint('blush')}"/>
+          <path d="M76 206 l3 -5 M87 206 l3 -5" stroke="${pink}" stroke-width="3.5"/>
+          <path d="M63 181 L17 174 M62 195 L12 201 M70 209 L32 226" stroke-width="4" fill="none"/>
+          <path class="kitten-fluff" opacity="0" d="M55 216 q8 10 18 10 m-9-6 q9 10 20 9"/>
+        </g>
         <g class="kitten-eye">${eye(right)}</g>
         <path class="kitten-lid" visibility="hidden" d="M102 166 Q128 192 155 166 M106 170 l-6 2" fill="none" stroke-width="8"/>`;
     }
@@ -86,6 +96,7 @@
     const foreleg = `
       <path d="M119 275 Q110 310 134 349 C120 373 137 389 161 388 C189 389 202 371 186 351 L179 316" fill="${paint('fur')}"/>
       <path d="M125 302 Q163 307 128 316 M130 324 Q160 327 133 337" fill="#ffba69" stroke="none"/>
+      <path class="kitten-fluff" opacity="0" d="M144 338 q6 8 15 8 m-13 1 q5 7 13 7"/>
       <path class="kitten-toes" d="M149 384 q-3 -8 2 -13 M166 385 q-3 -8 1 -14" fill="none" stroke="#dba979" stroke-width="4"/>
       <g class="kitten-pads" visibility="hidden" fill="${pink}" stroke="none">
         <ellipse cx="161" cy="367" rx="15" ry="7"/>
@@ -181,7 +192,10 @@
         @keyframes ${id}Tail {to{transform:rotate(-12deg)}}
         @keyframes ${id}Wave {to{transform:translate(-9px,-9px) rotate(12deg)}}
         @media (prefers-reduced-motion:no-preference){
-          #${id} .kitten-silhouette {--kitten-ear-open:path('${face.replace(/\s+/g,' ')}')}
+          #${id} .kitten-silhouette {
+            --kitten-face-rest:path('${face}');
+            ${touchShapes.map(name => `--kitten-${name}:path('${facePath(name)}');`).join('\n            ')}
+          }
           #${id} .mochi-blink {transform-origin:130px 168px;animation:${id}Blink 5.1s infinite}
           #${id} .mochi-head {transform-origin:200px 260px;animation:var(--kitten-head-motion, ${id}Breathe ${is('dance') ? .44 : 2.1}s ease-in-out infinite alternate)}
           #${id} .mochi-tail {transform-origin:var(--kitten-tail-origin, 308px 354px);animation:var(--kitten-tail-motion, ${id}Tail 1.55s ease-in-out infinite alternate)}
@@ -195,6 +209,7 @@
         <ellipse class="kitten-belly" cx="200" cy="330" rx="48" ry="39" fill="#fff9e8" stroke="none"/>
         ${costumeBody()}
         ${both(legs)}
+        <path class="kitten-fluff kitten-chest" opacity="0" d="M185 329 q5 10 15 10 q-3-4-3-7 q8 7 16 2 M190 350 q6 6 13 6"/>
         ${outfit === 'scarf' ? `<path d="M246 262 Q296 283 297 344 L254 353 Q260 298 226 274Z" fill="${paint('berry')}"/>
           <path d="M259 333 l33 -7" stroke="#ffd38b" stroke-width="10"/>` : ''}
         <path d="M123 240 Q200 264 277 240 Q298 273 261 281 Q200 303 139 281 Q102 273 123 240Z" fill="${paint(outfit === 'scarf' ? 'berry' : 'mint')}"/>
@@ -210,8 +225,8 @@
             <ellipse cx="200" cy="157" rx="168" ry="101" fill="${cream}"/>
             <path d="M0 0 H208 C201 110 155 134 92 144 Q46 149 22 178 H0Z M235 0 H400 V153 C362 153 305 137 278 109 Q251 83 235 0Z" fill="${paint('orange')}"/>
             <path d="M144 52 Q172 125 163 53 M174 51 Q190 100 190 51 M48 119 Q110 107 37 138 M275 70 Q265 108 302 70" fill="${ginger}"/>
-            ${both(right => `<g${right ? '' : ' class="kitten-ear"'}>
-              <path d="M66 111 Q65 74 81 40 Q106 50 131 78 Q95 85 66 111Z" fill="${paint('ear')}" stroke="#ae592f" stroke-width="4.5"/>
+            ${both(right => `<g class="kitten-ear ${right ? 'right' : 'left'}">
+              <path class="kitten-ear-color" d="M66 111 Q65 74 81 40 Q106 50 131 78 Q95 85 66 111Z" fill="${paint('ear')}" stroke="#ae592f" stroke-width="4.5"/>
               <path d="M64 107 L76 85 L79 96 L96 80 L94 95 L110 92 L75 115Z" fill="#ffda99"/>
             </g>`)}
           </g>

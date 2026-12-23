@@ -66,6 +66,9 @@ button svg{pointer-events:none;display:block;width:100%;height:100%}
 .toy.spot0{left:5%;bottom:31%}.toy.spot1{right:65%;bottom:17%}.toy.spot2{left:65%;bottom:17%}.toy.spot3{right:5%;bottom:32%}
 .toy.spot1:after,.toy.spot3:after{animation-delay:-1.5s}
 nav{position:absolute;display:flex;gap:2.8vh;bottom:3.8vh;left:50%;transform:translateX(-50%);align-items:flex-end}
+nav:not(.expanded) .round:not(.launcher),nav.expanded .round.launcher{display:none}
+nav .round.launcher{display:grid;grid-template:repeat(2,1fr)/repeat(2,1fr);width:15vh;height:15vh;padding:1.7vh;gap:.15vh;background:linear-gradient(#fffbea,#ffda79)}
+nav .launcher svg{min-width:0;min-height:0}
 nav .round{position:relative;top:auto}nav .round.games{width:15vh;height:15vh;background:linear-gradient(#fff5cc,#ffda79)}
 .round.backpack,.round.toys{top:auto;bottom:4.2vh}.backpack{left:max(3vw,env(safe-area-inset-left))}.toys{right:max(3vw,env(safe-area-inset-right))}
 .backpack.full:after{content:'✦';position:absolute;background:var(--coral);color:white;display:grid;place-items:center;top:-1vh;right:-.8vh;font-size:3.8vh;border:.55vh solid white;border-radius:50%;width:5vh;height:5vh}

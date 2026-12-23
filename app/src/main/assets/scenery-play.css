@@ -29,6 +29,46 @@
 @keyframes scenery-bounce{0%{transform:translateY(52%) scale(.82)}65%{transform:translateY(-12%) rotate(-5deg)}100%{transform:none}}
 @keyframes scenery-built{from{transform:scale(.94,.88)}to{transform:none}}
 
+/* These vignettes live inside the painted backdrop, including inside window clips. */
+@media(prefers-reduced-motion:no-preference){
+  body:not(.quiet):has(#screen.room) #scene .scene-surprise[data-arriving]{animation:var(--surprise-motion) var(--surprise-length) both}
+  body:not(.quiet):has(#screen.room) #scene [data-arriving] .scene-surprise-wing{transform-origin:5px 1px;animation:surprise-wing .32s ease-in-out infinite alternate}
+  .scene-surprise[data-surprise=rainbow]{--surprise-motion:surprise-rainbow ease-in-out}
+  .scene-surprise[data-surprise=meteor]{--surprise-motion:surprise-meteor linear}
+  .scene-surprise[data-surprise=bird]{--surprise-motion:surprise-bird linear}
+  .scene-surprise[data-surprise=rabbit]{--surprise-motion:surprise-rabbit ease-in-out}
+  .scene-surprise[data-surprise=fish]{--surprise-motion:surprise-fish linear}
+}
+body:has(#screen.room .search[aria-pressed=true]) #scene .scene-surprise{visibility:hidden}
+@keyframes surprise-rainbow{0%,100%{opacity:0}33%,66%{opacity:.75}}
+@keyframes surprise-meteor{
+  0%{opacity:0;transform:translate(-30px,-15px)}
+  26%{opacity:.92}
+  100%{opacity:0;transform:translate(205px,103px)}
+}
+@keyframes surprise-bird{
+  0%{opacity:0;transform:translate(-38px,8px)}
+  18%,76%{opacity:.92}
+  51%{transform:translate(101px,-12px)}
+  100%{opacity:0;transform:translate(239px,-55px)}
+}
+@keyframes surprise-wing{from{transform:rotate(-19deg)}to{transform:rotate(24deg)}}
+@keyframes surprise-rabbit{
+  0%{opacity:0;transform:translate(-34px)}
+  14%{transform:translate(-18px,-13px)}
+  25%,63%{opacity:.92;transform:translate(0)}
+  73%{transform:translate(19px,-15px)}
+  83%{transform:translate(35px)}
+  91%{transform:translate(54px,-12px)}
+  100%{opacity:0;transform:translate(74px)}
+}
+@keyframes surprise-fish{
+  0%{opacity:0;transform:translate(90px,17px)}
+  19%,77%{opacity:.86}
+  55%{transform:translate(-62px,-8px)}
+  100%{opacity:0;transform:translate(-191px,9px)}
+}
+
 #screen.activity:has(.scenery-layout){background:linear-gradient(#fffaf329,#fff2dc30)}
 #board.scenery-layout,.scenery-work{position:absolute;inset:0}
 .scenery-layout,.room .scenery-furniture{--piece:min(17vh,17vw);--wide:min(22vh,20vw)}

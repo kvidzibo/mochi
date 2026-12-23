@@ -23,6 +23,25 @@
     return line(`M${-size} 0a${size} ${size} 0 0 1 ${size*2} 0`,palette[i],18);
   }),r/155);
 
+  // Inert in previews and photos. The live room briefly activates one of these groups.
+  const surprise = (kind, x, y, art, scale = 1) => at(x,y,
+    `<g class="scene-surprise" data-surprise="${kind}" opacity="0" pointer-events="none">${art}</g>`,scale);
+  const meteor = path('M0 0Q-33-6-96-49Q-42-12 0-3Z','#dedafd','opacity=".46"') +
+    path('M0 0Q-18-3-56-28Q-15-8 0-3Z','#fff3cf','opacity=".84"') +
+    path('M0-7Q1-2 7 0Q1 1 0 7Q-1 1-7 0Q-1-2 0-7Z',white);
+  const songbird = path('M-8 2L-25-2Q-29 0-23 7L-9 10Z','#3d7b84') +
+    path('M-17 5Q-6-7 1-4Q3-14 14-13Q24-11 22-1Q21 12 8 15Q-8 18-17 5Z','#68b6ae','stroke="#3d7b84" stroke-width="2"') +
+    path('M22-7L29-3L22 0Z',gold) + oval(12,6,8,5,'#ffe4ae') + oval(16,-7,2,2,teal) +
+    `<g class="scene-surprise-wing">${path('M9 1Q-2-1-15-14Q-18-14-18-10Q-18 9-3 10Q5 10 9 1Z','#569591','stroke="#3d7b84" stroke-width="1.5"')}</g>`;
+  const rabbit = path('M-10-21Q-21-46-15-49Q-8-51-3-24Q-7-53 0-53Q7-53 6-24Z','#d6a785','stroke="#99664f" stroke-width="2"') +
+    line('M-11-41l4 12M0-44l2 13','#e68f89',2.3) + oval(-27,-12,8,8,cream) +
+    path('M-20-16Q-12-26-4-21Q0-29 12-27Q22-25 22-16Q29-9 21-6Q19-3 11-4Q10 1 3 1H-16Q-27 0-24-8Z','#d6a785','stroke="#99664f" stroke-width="2"') +
+    path('M2-10Q9-16 22-13Q27-8 21-6Q12-2 2-10Z',cream) + oval(14,-19,2.3,2.6,'#634635') + oval(23,-12,2.5,2.2,'#ab655a') + line('M-14 0Q-7-7-3-2','#99664f',1.6);
+  const fish = path('M15 0Q29-15 33-14L31 0L34 13Q25 12 15 4Z','#efa487','stroke="#bb746f" stroke-width="2"') +
+    path('M-7-10Q1-22 12-13L17-7Z','#f7bc8b') +
+    path('M-23 0Q-14-15 2-12Q12-11 20 1Q7 15-9 11Q-19 8-23 0Z','#ffc38d','stroke="#bb746f" stroke-width="2"') +
+    line('M2-10Q-4 1 1 10M10-7Q5 0 9 7','#fff0bd',3) + oval(-13,-2,2.3,2.7,teal) + oval(-10,4,3.7,1.8,'#eb9186');
+
   let serial = 0;
   window.scenery = function scenery(id, night = false, weather = 'sun', style = {}) {
     const prefix = `scene${++serial}-`;
@@ -48,8 +67,11 @@
     const wood = paint('wood'), paper = paint('paper'), coral = paint('coral'), velvet = paint('velvet');
     const shadow = (x,y,w,h) => oval(x,y,w,h,'#985135',.09) + oval(x,y,w*.88,h*.68,'#985135',.12);
     const ledge = (x,y,w) => box(x+3,y+5,w,16,7,brown,.14) + box(x,y,w,15,7,'#c67e50') + box(x,y,w,11,6,wood) + box(x+5,y+1,w-10,3,2,'#ffe1aa');
-    const sky = () => box(0,0,1000,540,0,paint('sky')) + (dark ? stars(38,185)+crescent(826,74,1.4) :
-      (rainy || snowy ? '' : oval(823,81,118,118,paint('light')) + oval(823,81,40,40,'#ffe081')) +
+    const sunbreak = (x,y,r) => surprise('rainbow',x,y,
+      oval(56,-r*.78,r*1.2,r,paint('light'),.49) + fade(.77,rainbow(0,0,r)));
+    const sky = () => box(0,0,1000,540,0,paint('sky')) + (dark ? stars(38,185)+crescent(826,74,1.4) +
+      surprise('meteor',539,82,meteor) :
+      (rainy ? sunbreak(625,259,195) : snowy ? '' : oval(823,81,118,118,paint('light')) + oval(823,81,40,40,'#ffe081')) +
       fade(rainy?.61:.86,cloud(126,98,1.23)+cloud(333,130,.63)+cloud(729,106,.87)+cloud(963,65,.83)));
     const drops = () => snowy ? repeat(96,i => oval((143*i+63)%1000,(i*i*13+i*67+29)%367,2+i%3,2+i%3,white,.85)) :
       rainy ? repeat(80,i => at((i*151+31)%1000,(i*i*11+i*89+4)%331,line('M0 0l-4 11',white,2.5,.65))) : '';
@@ -94,10 +116,11 @@
       return at(x,y,oval(0,88,210,202,paint('light'),dark?.17:.85) + at(3,7,line(arch,brown,30,.13)) +
         line(arch,white,26) + line(arch,'#e6b780',9) + `<clipPath id="${prefix}arch">${path(arch,white)}</clipPath><g clip-path="${paint('arch')}">` +
         box(-110,-10,220,210,0,paint('sky')) + (dark ? crescent(-37,57,.9)+at(-110,5,stars(100,119)) :
-          (rainy || snowy ? '' : oval(-38,56,51,51,paint('light')) + oval(-38,56,23,23,gold)) + cloud(44,79,.58) + cloud(-72,102,.42)) +
+          (rainy ? sunbreak(10,143,64) : snowy ? '' : oval(-38,56,51,51,paint('light')) + oval(-38,56,23,23,gold)) + cloud(44,79,.58) + cloud(-72,102,.42)) +
         hill(-62,196,168,82,'#78bbb0')+hill(79,196,152,73,'#9acc78') + hill(-60,196,171,43,'#c7dd81') +
         (dark ? box(-110,0,220,200,0,'#293764',.46) : '') + at(-115,0,precipitation()) +
-        (id === 'bedroom' && !dark && !rainy && !snowy ? windowBirds() : '') +
+        (dark ? surprise('meteor',-44,62,meteor,.43) : rainy || snowy ? '' :
+          surprise('bird',-73,126,songbird,.62) + (id === 'bedroom' ? windowBirds() : '')) +
         box(-5,9,10,188,3,white) + box(-110,105,220,10,3,white) + '</g>' +
         box(-143,4,286,7,3,brown) + oval(-145,7,9,9,wood)+oval(145,7,9,9,wood)+ledge(-132,190,264) + curtain + `<g transform="scale(-1 1)">${curtain}</g>`,s);
     }
@@ -265,6 +288,13 @@
           repeat(10,i=>at(i<5?24+68*i:707+(i-5)*70,351+i%2*20,line('M0 0V-71',jade,7)+oval(-10,-26,15,7,jade)+flower(0,-74,1.96,palette[i%5])));
       }
     }
+    function landVisitor() {
+      if (dark || rainy || snowy) return '';
+      if (['garden','farm','forest','park'].includes(id)) {
+        return surprise('rabbit',id === 'forest' ? 144 : 192,369,rabbit,.78);
+      }
+      return surprise('bird',299,141,songbird,.8);
+    }
     function coast() {
       const palm = path('M-32 0Q22-149 2-239Q52-164 3 0Z',wood) + repeat(7,i=>at(8,-218,path('M0 0Q-82-88-157 8Q-120-8-108 0L-91-12L-92-2Q-39-9 0 0',i%2?jade:'#7dbf71'),.92,26*i-35));
       return sky() + box(0,174,1000,260,0,paint('lagoon')) +
@@ -278,11 +308,12 @@
           const bubble = `<circle cx="${(i*139+45)%1000}" cy="${(i*31+12)%364}" r="${4+i%6*2}" fill="none" stroke="white" stroke-width="2.5" opacity=".45"/>`;
           return i%7===2 ? motion('sea-bubble',bubble) : bubble;
         }) +
+        (night ? '' : surprise('fish',658,128,fish,.87)) +
         path('M0 302Q251 378 478 339T1000 337V540H0Z',paint('sand')) + repeat(10,i=>at(i<5?i*45:800+45*(i-5),371+i%3*12,line('M0 0Q41-42 8-82T19-165',i%2?jade:'#2a9c95',26),.7+i%4*.25,i%2?-8:6)) +
         repeat(2,i=>at(i?896:82,380,line('M0 0V-103M0-34Q-45-31-41-76M0-60Q38-61 35-103',berry,19)+oval(1,0,69,22,'#8696bf')));
     }
     function beyond() {
-      return box(0,0,1000,540,0,paint(space?'space':'dream'))+stars(91,413) + (space ?
+      return box(0,0,1000,540,0,paint(space?'space':'dream'))+stars(91,413) + surprise('meteor',539,82,meteor) + (space ?
         at(173,150,oval(0,0,82,82,coral)+line('M-70-10C-186 5-95 30 0 28S187 2 72-9',gold,13)+line('M-45-42Q0-20 56-41','#ffb495',13),1,-18) +
         oval(842,113,64,64,velvet)+oval(823,83,20,13,white,.27)+hill(501,563,743,237,'#b6abe1')+repeat(8,i=>oval((i*143+26)%1000,402+i*47%133,42,11,'#7162ac',.26)) :
         crescent(164,127,2.48)+rainbow(836,258,155)+repeat(7,i=>cloud(173*i,367+i%2*20,2.4))+box(0,360,1000,180,0,paper)+rug(500,410,1.04));
@@ -291,7 +322,7 @@
     if (indoor) scene = room() + interiors();
     else if (space || dreams) scene = beyond();
     else if (ocean) scene = underwater();
-    else scene = (id === 'beach' ? coast() : meadow() + land() + (id === 'station' ? '' : border())) + precipitation();
+    else scene = (id === 'beach' ? coast() : meadow() + land() + (id === 'station' ? '' : border())) + landVisitor() + precipitation();
     if (night && !space && !dreams) {
       scene += box(0,0,1000,540,0,'#272864',.39) + oval(500,333,430,311,paint('light'),.23);
       if (id === 'bedroom') scene += oval(931,175,152,135,paint('light'),.76) + oval(931,175,58,51,paint('light'));
