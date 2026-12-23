@@ -34,7 +34,8 @@
 .living-pass-bit{position:absolute;z-index:3;width:max(28px,8vh);aspect-ratio:1;translate:-50% -50%;pointer-events:none;filter:drop-shadow(0 .35vh .3vh #7346303b)}
 @media(prefers-reduced-motion:no-preference){
   /* Use the same easing for travel and depth so paws stay on the floor on the way home too. */
-  body:not(.quiet) .hero,body:not(.quiet) .room .sidekick{transition:translate .63s ease-in-out,scale .63s ease-in-out}
+  body:not(.quiet) .hero{transition:translate .63s ease-in-out,scale .63s ease-in-out}
+  body:not(.quiet) .room .sidekick{transition:translate .63s ease-in-out,scale .19s ease-in-out}
   body:not(.quiet) .hero.living-follow{transition-duration:.315s;transition-timing-function:ease-out}
   .living-bit.living-butterfly{left:43%;top:34%;width:14%;height:14%;font-size:6vh;animation:living-flutter 4.3s ease-in-out both}
   .living-butterfly svg{animation:living-wings .28s ease-in-out infinite alternate}

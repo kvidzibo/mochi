@@ -181,7 +181,7 @@
     if (!hero) return;
     moodTimer?.();
     hero.innerHTML = pet(mood, profile().outfit);
-    hero.firstElementChild.classList.add('kitten-react');
+    if (hero.dataset.action !== 'pet') hero.firstElementChild.classList.add('kitten-react');
     if (emoji) burst(emoji, hero);
     sound(effect);
     if (effect === 'bell' || calls.has(effect)) living?.action('ear',440);
@@ -239,7 +239,7 @@
       learn(part, 'seen'); react(mood,'💛',effect); say(line);
       if (part === 'cheeks' || part === 'nose') {
         closeup?.cancel();
-        closeup = glimpse(hero,[{scale:1},{scale:1.27,offset:.28},{scale:1.27,offset:.68},{scale:1}],1550);
+        closeup = glimpse(hero.firstElementChild,[{scale:1},{scale:1.27,offset:.28},{scale:1.27,offset:.68},{scale:1}],1550);
       }
     };
     hero.onclick = e => { if (!e.detail) { say('Meow!'); react('happy','💕','cat'); } };

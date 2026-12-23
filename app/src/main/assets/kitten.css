@@ -55,18 +55,17 @@
     animation: kitten-breath 4.2s ease-in-out infinite;
   }
 
-  /* The feet stay planted on a tap. Let the shoulders take the weight and the bell follow. */
-  body:not(.quiet) .hero:not([data-action]) > .kitten-react .kitten-rig {
-    animation: kitten-greet .64s both;
+  /* A tap moves the drawing about its feet. Keep this one-shot independent of the
+     rig and neck, so an ear flick or sniff can't delay or replay the reaction. */
+  body:not(.quiet) .hero > .kitten-react {
+    transform-origin: bottom center;
+    animation: kitten-greet .64s;
   }
-  body:not(.quiet) .hero:not([data-action]) > .kitten-react[data-expression="sneeze"] {
-    --kitten-head-motion: none;
+  body:not(.quiet) .hero > .kitten-react[data-expression="sneeze"] {
+    animation: kitten-sneeze 1.16s;
   }
-  body:not(.quiet) .hero:not([data-action]) > .kitten-react[data-expression="sneeze"] .kitten-rig {
-    animation: kitten-sneeze 1.16s both;
-  }
-  body:not(.quiet) .hero:not([data-action]) > .kitten-react[data-expression="sneeze"] .kitten-neck {
-    animation: kitten-atchoo 1.16s both;
+  body:not(.quiet) .hero > .kitten-react[data-expression="sneeze"] .mochi-head {
+    --kitten-head-motion: kitten-atchoo 1.16s;
   }
   body:not(.quiet) .hero > .kitten-react .kitten-bell { animation: kitten-ring .78s ease-in-out; }
   body:not(.quiet) .hero > .kitten-react[data-expression="sneeze"] .kitten-bell { animation-delay: .62s; }

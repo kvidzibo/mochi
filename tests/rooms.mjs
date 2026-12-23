@@ -88,6 +88,9 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   assert.ok(!await has('.living-stroke'));
   await waitFor('.hero[data-touch="ear-right"]');
   await touch('touchEnd');
+  const reacting = name => js(`document.querySelector('.hero').getAnimations({subtree:true})
+    .some(a=>a.animationName===${JSON.stringify(name)})`);
+  assert.ok(await reacting('kitten-greet'));
   await waitFor('.hero:not([data-touch])');
   await faceTouch(.18,.49);
   await waitFor('.hero[data-touch="cheek-left"]');
@@ -115,12 +118,19 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   await waitFor('.hero:not([data-touch])');
   await faceTouch(.5,.48); await touch('touchEnd');
   await waitFor('.hero .kitten-react[data-expression="sneeze"]');
-  assert.ok(await js(`document.querySelector('.hero .kitten-neck').getAnimations()
-    .some(a=>a.animationName==='kitten-atchoo')`));
-  await wait(1600);
+  assert.ok(await reacting('kitten-atchoo'));
+  await wait(520);
+  const bottom = () => js("document.querySelector('.hero').getBoundingClientRect().bottom");
+  const zoomBottom = await bottom();
+  await wait(1080);
+  assert.ok(Math.abs(zoomBottom - await bottom()) < 1);
   await touch('touchStart',[cat]); await waitFor('.hero[data-action="sniff"]');
+  await touch('touchEnd');
+  assert.ok(!await reacting('kitten-atchoo'));
+  await touch('touchStart',[cat]);
   await touch('touchMove',[{x:cat.x+cat.y*.34,y:cat.y,id:0}]);
   await waitFor('.hero[data-action="pet"]'); await touch('touchEnd');
+  assert.ok(!await reacting('kitten-greet'));
   await wait(650);
   await touch('touchStart',[left]); await wait(60); await touch('touchMove',[right]);
   await waitFor('.hero.living-follow'); await touch('touchEnd');
