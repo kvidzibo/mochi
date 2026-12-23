@@ -107,6 +107,21 @@ try {
   } else {
     assert.equal(await state(),'room');
     await screen('bedroom');
+    // Touch an empty patch of floor. Both motion preferences must stop tracking, not just easing.
+    const following = async () => {
+      const point = await js('({x:innerWidth*.22,y:innerHeight*.87})');
+      await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+      await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await wait(450);
+      return js(`[getComputedStyle(document.querySelector('.hero .mochi-head')).rotate,
+        getComputedStyle(document.querySelector('.hero .mochi-gaze')).transform]`);
+    };
+    await js('memory.profile().motion=false'); await press('More toys');
+    assert.deepEqual(await following(),['none','none']);
+    await js('memory.profile().motion=true'); await press('More toys'); await press('More toys');
+    await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    assert.deepEqual(await following(),['none','none']);
+    await call('Emulation.setEmulatedMedia',{features:[]});
     await press('Magic and adventures'); await press('Blanket castle');
     await press('teddy bear'); await press('star'); await press('moon');
     await screen('castle');

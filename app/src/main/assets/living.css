@@ -1,7 +1,4 @@
 /* Mochi's eyes, hiding places and visiting surprises. Controls always sit above these. */
-.hero .mochi-gaze{transform:translate(calc(var(--look-x,0)*8px),calc(var(--look-y,0)*6px));transition:transform .22s ease-out}
-.hero .mochi-gaze.mirrored{transform:translate(calc(var(--look-x,0)*-8px),calc(var(--look-y,0)*6px))}
-.hero .mochi-head{rotate:calc(var(--look-x,0)*3deg);transition:rotate .35s ease-out}
 .hero.living-hiding{translate:var(--hide-x) 0;scale:.56;clip-path:inset(-20% -20% 0);transition:translate .8s ease-in-out,scale .8s ease-in-out}
 .hero.living-hiding:focus-visible{outline-offset:-1.5vh}
 .hero.living-hiding>svg{transform:translateY(5%)}
@@ -16,7 +13,9 @@
 .living-gift{left:calc(50% + 15vh);bottom:50vh;filter:drop-shadow(0 .6vh .3vh #65381944)}
 @media(max-aspect-ratio:8/5){.hero.living-hiding{scale:.5}}
 @media(prefers-reduced-motion:no-preference){
-  .hero .mochi-head{transform-origin:200px 260px}
+  body:not(.quiet) .hero .mochi-gaze{transform:translate(calc(var(--look-x,0)*8px),calc(var(--look-y,0)*6px));transition:transform .22s ease-out}
+  body:not(.quiet) .hero .mochi-gaze.mirrored{transform:translate(calc(var(--look-x,0)*-8px),calc(var(--look-y,0)*6px))}
+  body:not(.quiet) .hero .mochi-head{transform-origin:200px 260px;rotate:calc(var(--look-x,0)*3deg);transition:rotate .35s ease-out}
   .hero.living-hiding>svg{animation:living-peek 3.6s ease-in-out .7s infinite}
   .living-cover{animation:living-arrive .4s ease-out}
   .living-bit{animation:living-rise 1.7s ease-out both}
