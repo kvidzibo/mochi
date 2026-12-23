@@ -114,16 +114,29 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
       eye.querySelector('.mochi-pupil').getBBox().height>45;
   })()`));
   await screen('cheek');
-  await touch('touchEnd');
+  // A screenshot can outlast the long-press threshold. Use a fresh tap for zoom.
+  await touch('touchCancel');
+  const top = await js("document.querySelector('.hero').getBoundingClientRect().top");
+  await faceTouch(.18,.49); await touch('touchEnd');
+  await waitFor('.hero .kitten-react[data-expression="love"]');
+  await wait(660);
+  // Tap the ear tip exposed above the original button during the cheek zoom.
+  const artBox = () => js("document.querySelector('.hero > .kitten-art').getBoundingClientRect().toJSON()");
+  const zoom = await artBox();
+  const tip = {x:zoom.left+zoom.width*.21,y:zoom.top+zoom.height*.115};
+  assert.ok(tip.y < top,JSON.stringify({tip,top,zoom}));
+  await touch('touchStart',[tip]); await touch('touchEnd');
+  await waitFor('.hero .kitten-react[data-expression="wave"]');
   await waitFor('.hero:not([data-touch])');
   await faceTouch(.5,.48); await touch('touchEnd');
   await waitFor('.hero .kitten-react[data-expression="sneeze"]');
   assert.ok(await reacting('kitten-atchoo'));
   await wait(520);
-  const bottom = () => js("document.querySelector('.hero').getBoundingClientRect().bottom");
-  const zoomBottom = await bottom();
+  const enlarged = await artBox();
   await wait(1080);
-  assert.ok(Math.abs(zoomBottom - await bottom()) < 1);
+  const home = await artBox();
+  assert.ok(enlarged.width > home.width*1.2);
+  assert.ok(Math.abs(enlarged.bottom - home.bottom) < 1);
   await touch('touchStart',[cat]); await waitFor('.hero[data-action="sniff"]');
   await touch('touchEnd');
   assert.ok(!await reacting('kitten-atchoo'));

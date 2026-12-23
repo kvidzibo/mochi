@@ -113,7 +113,8 @@
   body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art .kitten-neck {
     animation: kitten-steady var(--kitten-cycle) ease-in-out infinite;
   }
-  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art .kitten-bell {
+  /* A reaction already has a single bell swing. Don't interrupt and restart it on the way home. */
+  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art:not(.kitten-react) .kitten-bell {
     animation: kitten-pendulum var(--kitten-cycle) ease-in-out infinite;
   }
   body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art .kitten-fore.right {
