@@ -2,7 +2,7 @@
 // Everything here is silent until a child responds, and every beat gives way to real play.
 (() => {
   const QUIET = 6000, BUDDY_QUIET = 4500;
-  const beats = ['invite','roam','idle','seek','surprise','roam','idle'];
+  const beats = ['idle','roam','invite','seek','surprise','nap','idle','roam','idle'];
   const pick = list => list[Math.floor(Math.random() * list.length)];
 
   // Each step: mood, milliseconds, floating symbol, body movement.
@@ -88,7 +88,7 @@
     const fingers = new Set(), steps = new Set();
     let touched = performance.now(), moved = 0, nextBeat, relax;
     let extra, hiding, prop, propButton, carried, posing, courier, beat = 0, lastIdle, stroll = 0, hideSpot = 0, throwCount = 0, hugTurn = 0;
-    let quietTurn = 0, legacyBeat = 0, duet, choice, waiting, trail;
+    let quietTurn = 0, legacyBeat = 0, duet, choice, waiting, trail, pendingHug;
     const palPictures = new Map(), acting = new Map();
     const quiet = style ? BUDDY_QUIET : QUIET;
     const encore = roomEncore({screen,hero,buddy,button,after,cleanup,react,say,sound,busy});
@@ -131,7 +131,16 @@
       screen.append(bit);
       jobs(() => bit.remove(), 1500);
     }
+    // One articulated action at a time. Changing faces replaces the inner SVG, not this clock.
+    let endAction;
+    function action(name,ms) {
+      endAction?.(); endAction = null;
+      if (!name || still()) { delete hero.dataset.action; return; }
+      hero.dataset.action = name;
+      if (ms) endAction = after(() => action(null),ms);
+    }
     function home(el) {
+      if (el === hero && el.classList.contains('living-walk')) action('walk',630);
       el?.classList.remove('living-walk','living-hiding');
       for (const key of ['--walk-x','--walk-y','--walk-scale','--peek']) el?.style.removeProperty(key);
     }
@@ -156,10 +165,11 @@
       screen.querySelectorAll('.living-bit').forEach(el => el.remove());
       removeExtra(focus);
       stopDuet();
-      stopPose(); look();
+      stopPose(); look(); stopChase(); action(null);
+      screen.classList.remove('living-toss');
       home(hero); home(buddy);
       if (hiding) hero.setAttribute('aria-label','Mochi');
-      hiding = false;
+      hiding = pendingHug = false;
       prop?.classList.remove('living-foreground'); prop = null;
       if (propButton) { propButton.hidden = false; propButton = null; }
     }
@@ -169,13 +179,13 @@
     }
     function step() {
       const wait = touched + quiet - performance.now();
-      if (busy() || encore.active() || fingers.size || extra || duet || hiding || posing ||
+      if (busy() || encore.active() || fingers.size || extra || duet || hiding || posing || hero.dataset.action ||
           screen.querySelector('.peek-game,.puppet-moment') || wait > 0) return schedule(Math.max(700, wait));
       // Encore gets first refusal, without consuming the next regular beat.
       // If it played, let the next due buddy or room beat have its full turn.
       if (quietTurn++ % 4 === 0 && encore.start()) return schedule(quiet);
       if (!style || beat++ % 3 !== 0 || !offerDuet()) {
-        ({idle,invite,surprise,seek,roam})[beats[legacyBeat++ % beats.length]]();
+        ({idle,invite,surprise,seek,roam,nap})[beats[legacyBeat++ % beats.length]]();
       }
       schedule(quiet + Math.random()*1200);
     }
@@ -198,12 +208,107 @@
       return roomSpace(w,h,ignore)([x,y]);
     }
     const point = ([x,y]) => [x*screen.clientWidth,y*screen.clientHeight];
-    function walk(el, [x,y], scale = 1) {
+    function walk(el, [x,y], scale = 1, gait = 'walk') {
+      if (el === hero) action(gait,gait === 'jump' ? 800 : el.classList.contains('living-follow') ? 340 : 630);
       el.style.setProperty('--walk-x', (x-el.offsetLeft-el.offsetWidth/2)+'px');
       el.style.setProperty('--walk-y', (y-el.offsetTop-el.offsetHeight/2)+'px');
       el.style.setProperty('--walk-scale', scale);
       el.classList.add('living-walk');
     }
+    // Find a paw-sized destination near the finger, without covering other controls.
+    // Snapshot the obstacles once per drag, not on every pointer event.
+    const chaseScale = .49;
+    function playground() {
+      const size = hero.offsetWidth*chaseScale;
+      const open = roomSpace(size,size,[hero]);
+      const spots = [];
+      for (let y=.37; y<=.68; y+=.05) {
+        for (let x=.09; x<=.92; x+=.035) {
+          const spot = point([x,y]);
+          if (open(spot)) spots.push(spot);
+        }
+      }
+      return spots;
+    }
+    function nearest(spots, target) {
+      return spots.reduce((best,s) => !best || distance(s,target) < distance(best,target) ? s : best,null);
+    }
+    function bump(spot) {
+      const reach = hero.offsetWidth*chaseScale*.58;
+      for (const toy of screen.querySelectorAll('.toy[data-item]')) {
+        const b = toy.getBoundingClientRect(), [x,y] = spot;
+        if (Math.hypot(Math.max(b.left-x,x-b.right,0),Math.max(b.top-y,y-b.bottom,0)) > reach) continue;
+        const tilt = x < b.left+b.width/2 ? 13 : -13;
+        acting.get(toy)?.cancel();
+        const wobble = toy.animate([0,tilt,-tilt*.6,tilt*.25,0].map(a=>({rotate:a+'deg'})),{duration:520});
+        acting.set(toy,wobble);
+      }
+    }
+    function toss(x,y,flight) {
+      if (still() || busy() || fingers.size || encore.active() || screen.querySelector('.peek-game,.puppet-moment')) return false;
+      clear(false);
+      const target = nearest(playground(),[x,y-hero.offsetHeight*chaseScale*.34]);
+      if (!target) return false;
+      const [tx,ty] = target;
+      screen.classList.add('living-toss');
+      play('fetch'); pose('curious'); look(x,y);
+      walk(hero,target,chaseScale,'run');
+      flight(tx + Math.sign(x-tx)*hero.offsetWidth*chaseScale*.14,ty+hero.offsetHeight*chaseScale*.34,660);
+      jobs(() => {
+        action('skid',390); bump(target); pose('proud');
+        carried = document.createElement('span');
+        carried.className = 'living-carry';
+        carried.setAttribute('aria-hidden','true');
+        carried.innerHTML = picture('ball');
+        courier = hero; hero.append(carried);
+        remember('fetch'); sound('boing'); say('Caught it!');
+      },640);
+      jobs(() => { home(hero); look(); },1230);
+      whenFree(clear,1950);
+      return true;
+    }
+
+    let chase, sniffWait;
+    function stopChase() {
+      sniffWait?.(); sniffWait = chase = null;
+      hero.classList.remove('living-follow');
+    }
+    function approach(fast) {
+      const target = nearest(chase.spots,chase.at);
+      if (!target) return;
+      if (!chase.target) { play('chase'); pose('curious'); }
+      chase.target = target;
+      hero.classList.add('living-follow');
+      if (fast) chase.fast = performance.now();
+      walk(hero,target,chaseScale,fast ? 'run' : 'walk');
+    }
+    function sniffSoon() {
+      sniffWait?.();
+      sniffWait = after(() => {
+        if (!chase) return;
+        if (!chase.target) approach(false);
+        action('sniff');
+      },620);
+    }
+    function follow(event) {
+      const at = [event.clientX,event.clientY], now = performance.now();
+      const travel = distance(at,chase.at);
+      if (travel < 6) return;
+      const fast = travel > Math.max(10,(now-chase.time)*screen.clientHeight*.002);
+      chase.at = at; chase.time = now;
+      approach(fast); sniffSoon();
+    }
+    function releaseChase(cancelled) {
+      const {target,fast} = chase;
+      sniffWait?.();
+      chase = null;
+      if (!target || cancelled) return clear(false);
+      const leap = fast != null && performance.now()-fast < 400;
+      if (leap) action('pounce',750);
+      jobs(() => bump(target),leap ? 570 : 250);
+      whenFree(clear,leap ? 1000 : 740);
+    }
+
     function route(el, options, scale, ignore = []) {
       return options.map(point).find(([x,y]) => openAt(x,y,el.offsetWidth*scale,el.offsetHeight*scale,[el,...ignore]));
     }
@@ -425,7 +530,7 @@
       token.style.left = tx+'px'; token.style.top = ty+'px';
       screen.append(token);
       if (!still()) {
-        const x = sx-tx, y = sy-ty, low = ['cuddle','waddle','scoot'].includes(style[3]);
+        const x = sx-tx, y = sy-ty, low = ['cuddle','waddle','scoot'].includes(style?.[3]);
         token.animate([
           {transform:`translate(${x}px,${y}px) scale(.72)`},
           {transform:`translate(${x*.45}px,${y*.5 - (low ? 8 : 42)}px) rotate(${low ? 8 : 65}deg)`,offset:.55},
@@ -489,25 +594,73 @@
       }
       jobs(() => { stopPose(); look(); }, at);
     }
+    let idleTurn = 0, butterflyTurn = 0;
+    const habits = ['stretch','roll','groom'];
+    let habit = Math.floor(Math.random()*habits.length);
     function idle() {
+      if (!still() && idleTurn++ % 2 === 0) {
+        const name = habits[habit++ % habits.length];
+        play(name); pose('happy'); action(name);
+        return whenFree(clear,name === 'roll' ? 5100 : 3050);
+      }
       const toys = [...screen.querySelectorAll('.toy[data-item]')];
       if (toys.length) lookAt(pick(toys));
       lastIdle = pick(Object.keys(idles).filter(name => name !== lastIdle));
       perform(lastIdle, idles[lastIdle]);
     }
+    // A touch leaves focus behind indefinitely. Only keep a keyboard focus ring stationary.
+    const focusedForKeys = el => el === document.activeElement && el.matches(':focus-visible');
+    function nap() {
+      const bed = screen.querySelector('.bedspread');
+      if (!bed || still() || focusedForKeys(hero)) return idle();
+      const flip = p.bedroom?.flip, scale = .41;
+      const target = route(hero,[.19,.24,.14,.27,.29,.10,.084].map(x=>[flip ? 1-x : x,.315]),scale,[bed]);
+      if (!target) return idle();
+      play('bedtime'); pose('sleepy'); lookAt(bed);
+      walk(hero,target,scale,'jump');
+      jobs(() => { action('curl'); look(); float('💤'); },800);
+      jobs(() => { home(hero); action('jump',800); },4350);
+      whenFree(clear,5200);
+    }
+    function butterfly() {
+      play('butterfly'); pose('curious');
+      const wing = document.createElement('span');
+      wing.className = 'living-bit living-butterfly';
+      wing.setAttribute('aria-hidden','true');
+      wing.innerHTML = toyArt('butterfly','🦋');
+      hero.append(wing);
+      look(0,0);
+      jobs(() => { look(); action('sniff',1250); },1400);
+      jobs(() => look(innerWidth,0),2850);
+      whenFree(clear,4300);
+    }
     function roam() {
       // No looping patrol: a few steps with a pause, then both settle back to their spots.
-      if (document.activeElement === hero) return idle();
+      if (focusedForKeys(hero)) return idle();
       const order = stroll++%2 ? [1,0,3,2,5,4,6] : [0,1,2,3,4,5,6];
       const to = route(hero,order.map(i=>floor[i]),.55);
       if (!to) return idle();
-      play('roam'); pose(p.weather === 1 ? 'sleepy' : 'curious', sway, 700);
+      play('roam'); pose(p.weather === 1 ? 'sleepy' : 'curious');
       walk(hero,to,.55);
       jobs(() => {
-        const foot = buddy && document.activeElement !== buddy && route(buddy, [[.57,.64],[.43,.62],[.53,.60],[.35,.55]],.91);
-        if (foot) { walk(buddy,foot,.91); lookAt(buddy); }
+        const foot = buddy && !focusedForKeys(buddy) && route(buddy, [[.57,.64],[.43,.62],[.53,.60],[.35,.55]],.91);
+        if (foot) walk(buddy,foot,.91);
+        if (still()) return;
+        bump(to);
+        const pal = palActors[0];
+        if (!pal) return;
+        gesture(pal);
+        jobs(() => {
+          lookAt(pal[0]);
+          sendObject(picture('ball'),heroActor,pal);
+        },660);
+        jobs(() => {
+          gesture(pal,'proud');
+          sendObject(picture('ball'),pal,heroActor);
+        },1480);
+        jobs(() => { pose('laugh'); action('skid',390); },2230);
       }, 760);
-      jobs(() => pose('calm',lean,850), 2000);
+      if (!palActors.length || still()) jobs(() => pose('calm',lean,850), 2000);
       whenFree(clear, 3500);
     }
     function invite() {
@@ -555,7 +708,8 @@
       courier = hero;
       if (landing) {
         const chase = () => {
-          walk(hero,to,.55); pose('curious',hop,580);
+          walk(hero,to,.55,'run'); pose('curious');
+          jobs(() => { action('skid',390); bump(to); },630);
           if (buddy && takeTurns) {
             const [x,y] = landing;
             const side = x > to[0] ? 1 : -1;
@@ -643,6 +797,7 @@
       whenFree(clear, 11000);
     }
     function surprise() {
+      if (!still() && ['bedroom','garden','forest','park','farm'].includes(p.room) && butterflyTurn++ % 2 === 0) return butterfly();
       const name = local[p.room] && Math.random() < .6 ? local[p.room] : pick(Object.keys(surprises));
       const [mood,symbol,effect,line] = surprises[name];
       if (!cue(name,toyArt(name,symbol),() => {
@@ -706,7 +861,9 @@
       if (busy() || encore.active()) return;
       clear(false);
       const moment = record();
+      pendingHug = true;
       jobs(() => {
+        pendingHug = false;
         if (!moment || hugTurn++%2) return gift();
         const icon = picture(moment.kind === 'gift' && gifts.includes(moment.item) ? moment.item : moments[moment.kind]);
         if (!cue(`Remember with ${friend}`,icon,() => {
@@ -722,13 +879,29 @@
 
     // Camera capture and replaying narration must see the moment before it is cleared.
     const observer = el => el?.matches('.bubble,.room-camera,.room-photo,.camera,[data-living-photo]');
-    // Ordinary controls keep their pointer listeners; only the temporary peek uses Mochi's tap.
+    // Only the temporary peek and belly roll borrow Mochi's normal tap.
     function down(event) {
       touched = performance.now();
       if (encoreTouch(event)) return;
       const control = event.target.closest?.('button');
       fingers.add(event.pointerId);
       if (hiding && control === hero) { event.stopPropagation(); return; }
+      if (chase) clear(false);
+      if (control === hero && hero.dataset.action === 'roll') {
+        event.stopPropagation();
+        clear(false); play('tickle'); pose('laugh'); action('tickle');
+        sound('cat'); say('My belly is ticklish!'); float('💛');
+        whenFree(clear,1050);
+        return;
+      }
+      // Only open scenery starts a chase. Toy drags, multi-touch games and controls own their gestures.
+      if (event.target === screen && fingers.size === 1 && !still() && !busy() && !hiding &&
+          !pendingHug && !extra && !duet && !screen.querySelector('.peek-game,.puppet-moment')) {
+        clear(false);
+        screen.setPointerCapture(event.pointerId);
+        chase = {id:event.pointerId,at:[event.clientX,event.clientY],time:touched,spots:playground()};
+        sniffSoon();
+      }
       if (control && control !== extra && control !== choice && !observer(control)) {
         if (control === hero || control === buddy) {
           // Don't snap a roaming button back out from under a finger. Its turn ends on release.
@@ -741,6 +914,7 @@
     function move(event) {
       const now = performance.now();
       if (event.buttons) touched = now;
+      if (chase?.id === event.pointerId) follow(event);
       if (now - moved < 45 || hiding || encoreTouch(event)) return;
       moved = now;
       look(event.clientX,event.clientY); rest();
@@ -749,6 +923,7 @@
     function up(event) {
       if (!fingers.delete(event.pointerId)) return;
       touched = performance.now();
+      if (chase?.id === event.pointerId) return releaseChase(event.type === 'pointercancel');
       if (!fingers.size && !hiding && !extra && (hero.classList.contains('living-walk') || buddy?.classList.contains('living-walk'))) {
         jobs(clear,560); // Hold position until the normal tap or hug has fired.
       }
@@ -774,8 +949,9 @@
       window.removeEventListener('blur',reset);
       motion.removeEventListener('change',reset);
       buddy?.removeEventListener('click',afterHug);
-      nextBeat?.(); relax?.(); clear(false);
+      nextBeat?.(); relax?.(); clear(false); action(null);
     });
     schedule(quiet);
+    return {action,toss};
   };
 })();

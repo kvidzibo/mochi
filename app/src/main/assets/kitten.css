@@ -1,0 +1,382 @@
+/* The room owns the hero's position, facing and hit box. Pose only its direct pet SVG.
+   SVG lengths below are in the pet's 400-unit viewBox, not screen pixels. */
+.hero > .kitten-art .kitten-rig { transform-origin: 200px 385px; }
+.hero > .kitten-art .kitten-neck { transform-origin: 200px 246px; }
+.hero > .kitten-art .kitten-fore { transform-origin: 146px 280px; }
+.hero > .kitten-art .kitten-hind { transform-origin: 133px 328px; }
+.hero > .kitten-art .kitten-wash { transform-origin: 146px 280px; }
+.hero > .kitten-art .kitten-ear { transform-origin: 94px 101px; }
+.hero > .kitten-art .kitten-nose { transform-origin: 200px 190px; }
+.hero > .kitten-art .kitten-yawn { transform-origin: 200px 218px; }
+
+/* Keep these readable poses even when animation is disabled. */
+.hero:is([data-action="pet"], [data-action="curl"], [data-action="tickle"]) > .kitten-art .kitten-eye,
+.hero[data-action="curl"] > .kitten-art .kitten-mouth { visibility: hidden; }
+.hero:is([data-action="pet"], [data-action="curl"], [data-action="tickle"]) > .kitten-art .kitten-lid { visibility: visible; }
+.hero[data-action="curl"] > .kitten-art {
+  --kitten-head-motion: none;
+}
+.hero[data-action="curl"] > .kitten-art .kitten-rig { transform: scale(.86, .61); }
+.hero[data-action="curl"] > .kitten-art .kitten-neck { transform: translate(-25px, 41px) rotate(-14deg) scale(.84, 1.03); }
+.hero[data-action="curl"] > .kitten-art :is(.mochi-tail, .kitten-raised) { visibility: hidden; }
+.hero[data-action="curl"] > .kitten-art :is(.kitten-wrap, .kitten-neutral-leg) { visibility: visible; }
+.hero[data-action="curl"] > .kitten-art .kitten-yawn { visibility: visible; transform: scale(.33, .3); }
+.hero[data-action="curl"] > .kitten-art .kitten-fore { transform: rotate(17deg) scaleY(.92); }
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.quiet) .hero[data-action]:not([data-action=""]) > .kitten-art {
+    overflow: visible;
+    --kitten-head-motion: none;
+    --kitten-tail-origin: 255px 351px;
+  }
+  body:not(.quiet) .hero[data-action] > .kitten-art .kitten-rig { animation: var(--kitten-body, none); }
+  body:not(.quiet) .hero[data-action] > .kitten-art .kitten-neck { animation: var(--kitten-neck, none); }
+  body:not(.quiet) .hero[data-action] > .kitten-art .kitten-fore { animation: var(--kitten-fore, none); }
+  body:not(.quiet) .hero[data-action] > .kitten-art .kitten-hind { animation: var(--kitten-hind, none); }
+
+  /* Preserve the original wave/dance drawing when no locomotion or pose takes over. */
+  body:not(.quiet) .hero[data-action]:not([data-action=""], [data-action="ear"], [data-action="sniff"], [data-action="pet"]) > .kitten-art .kitten-raised { visibility: hidden; }
+  body:not(.quiet) .hero[data-action]:not([data-action=""], [data-action="ear"], [data-action="sniff"], [data-action="pet"]) > .kitten-art .kitten-neutral-leg { visibility: visible; }
+
+  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art {
+    --kitten-cycle: 640ms;
+    --kitten-lift: -19px;
+    --kitten-bounce: -9px;
+    --kitten-stride: 12deg;
+    --kitten-pitch: 2deg;
+    --kitten-body: kitten-gait var(--kitten-cycle) ease-in-out infinite;
+    --kitten-fore: kitten-step var(--kitten-cycle) ease-in-out infinite;
+    --kitten-hind: kitten-step var(--kitten-cycle) ease-in-out infinite;
+    --kitten-tail-motion: kitten-gait-tail var(--kitten-cycle) ease-in-out infinite;
+  }
+  body:not(.quiet) .hero[data-action="run"] > .kitten-art {
+    --kitten-cycle: 370ms;
+    --kitten-lift: -34px;
+    --kitten-bounce: -23px;
+    --kitten-stride: 19deg;
+    --kitten-pitch: 4deg;
+  }
+  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art :is(.kitten-fore.right, .kitten-hind.left) {
+    animation-delay: calc(var(--kitten-cycle) * -.5);
+  }
+
+  body:not(.quiet) .hero[data-action="skid"] > .kitten-art {
+    --kitten-body: kitten-skid 390ms ease-out both;
+    --kitten-fore: kitten-brace 390ms ease-out both;
+    --kitten-tail-motion: kitten-skid-tail 390ms ease-out both;
+  }
+  body:not(.quiet) .hero[data-action="pounce"] > .kitten-art {
+    --kitten-body: kitten-pounce 750ms both;
+    --kitten-fore: kitten-reach 750ms both;
+    --kitten-tail-motion: kitten-pounce-tail 750ms both;
+  }
+  body:not(.quiet) .hero[data-action="jump"] > .kitten-art {
+    --kitten-body: kitten-jump 800ms both;
+    --kitten-fore: kitten-tuck 800ms both;
+    --kitten-hind: kitten-tuck 800ms both;
+    --kitten-tail-motion: kitten-jump-tail 800ms both;
+  }
+
+  body:not(.quiet) .hero[data-action="stretch"] > .kitten-art {
+    --kitten-body: kitten-stretch 3s both;
+    --kitten-neck: kitten-stretch-head 3s both;
+    --kitten-fore: kitten-stretch-paw 3s both;
+    --kitten-tail-motion: kitten-stretch-tail 3s both;
+  }
+  body:not(.quiet) .hero[data-action="stretch"] > .kitten-art :is(.kitten-eye, .kitten-mouth) { animation: kitten-yawn-hide 3s both; }
+  body:not(.quiet) .hero[data-action="stretch"] > .kitten-art :is(.kitten-lid, .kitten-yawn) {
+    visibility: visible;
+    animation: kitten-yawn-show 3s both;
+  }
+  body:not(.quiet) .hero[data-action="stretch"] > .kitten-art .kitten-yawn {
+    animation: kitten-yawn-show 3s both, kitten-yawn-open 3s both;
+  }
+
+  body:not(.quiet) .hero[data-action="groom"] > .kitten-art {
+    --kitten-neck: kitten-groom-head 3s both;
+  }
+  body:not(.quiet) .hero[data-action="groom"] > .kitten-art .kitten-fore.left { opacity: 0; }
+  body:not(.quiet) .hero[data-action="groom"] > .kitten-art .kitten-wash {
+    visibility: visible;
+    animation: kitten-groom-paw 3s both;
+  }
+  body:not(.quiet) .hero[data-action="groom"] > .kitten-art :is(.kitten-eye, .kitten-mouth) { animation: kitten-groom-hide 3s both; }
+  body:not(.quiet) .hero[data-action="groom"] > .kitten-art .kitten-lid {
+    visibility: visible;
+    animation: kitten-groom-lid 3s both;
+  }
+  body:not(.quiet) .hero[data-action="groom"] > .kitten-art .kitten-lick {
+    visibility: visible;
+    animation: kitten-groom-lick 3s both;
+  }
+
+  /* Roll settles on the back so a belly tickle can take over without standing up. */
+  body:not(.quiet) .hero:is([data-action="roll"], [data-action="tickle"]) > .kitten-art {
+    --kitten-back: translate(-4px, 67px) scale(1, .77) rotate(101deg) scale(.96, .89);
+    --kitten-belly-paws: rotate(42deg) scaleY(.77);
+    --kitten-back-head: translate(-6px, 3px) rotate(-34deg) scale(.84);
+  }
+  body:not(.quiet) .hero:is([data-action="roll"], [data-action="tickle"]) > .kitten-art .kitten-rig { transform-origin: 200px 225px; }
+  body:not(.quiet) .hero:is([data-action="roll"], [data-action="tickle"]) > .kitten-art :is(.kitten-torso, .kitten-belly) { transform-origin: 200px 290px; }
+  body:not(.quiet) .hero[data-action="roll"] > .kitten-art :is(.kitten-torso, .kitten-belly) { animation: kitten-roll-belly 3s both; }
+  body:not(.quiet) .hero[data-action="tickle"] > .kitten-art :is(.kitten-torso, .kitten-belly) { transform: scaleY(1.16); }
+  body:not(.quiet) .hero[data-action="roll"] > .kitten-art {
+    --kitten-body: kitten-roll 3s both;
+    --kitten-neck: kitten-roll-head 3s both;
+    --kitten-fore: kitten-roll-paw 3s both;
+    --kitten-hind: kitten-roll-hind 3s both;
+    --kitten-tail-motion: kitten-roll-tail 3s both;
+  }
+  body:not(.quiet) .hero[data-action="roll"] > .kitten-art .kitten-pads {
+    visibility: visible;
+    animation: kitten-roll-pads 3s both;
+  }
+  body:not(.quiet) .hero[data-action="roll"] > .kitten-art .kitten-toes { animation: kitten-roll-toes 3s both; }
+  body:not(.quiet) .hero[data-action="tickle"] > .kitten-art {
+    --kitten-body: kitten-tickle 1s both;
+    --kitten-fore: kitten-tickle-paws 1s both;
+    --kitten-tail-motion: kitten-tickle-tail 1s both;
+  }
+  body:not(.quiet) .hero[data-action="tickle"] > .kitten-art .kitten-neck { transform: var(--kitten-back-head); }
+  body:not(.quiet) .hero[data-action="tickle"] > .kitten-art .kitten-hind { transform: translateY(9px); }
+  body:not(.quiet) .hero[data-action="tickle"] > .kitten-art .kitten-pads { visibility: visible; }
+  body:not(.quiet) .hero[data-action="tickle"] > .kitten-art .kitten-toes { visibility: hidden; }
+  body:not(.quiet) .hero[data-action="tickle"] > .kitten-art .kitten-lid { d: path('M103 175 Q127 135 153 175'); }
+
+  body:not(.quiet) .hero[data-action="curl"] > .kitten-art {
+    --kitten-body: kitten-sleep 2.6s ease-in-out infinite alternate;
+    --kitten-tail-motion: none;
+  }
+  body:not(.quiet) .hero[data-action="sniff"] > .kitten-art {
+    --kitten-neck: kitten-sniff 1.25s infinite;
+  }
+  body:not(.quiet) .hero[data-action="sniff"] > .kitten-art .kitten-nose { animation: kitten-sniff-nose 1.25s infinite; }
+  body:not(.quiet) .hero[data-action="pet"] > .kitten-art .kitten-neck {
+    transform: translateX(calc(13px * clamp(-1, var(--stroke, 0), 1))) translateY(9px) rotate(calc(13deg * clamp(-1, var(--stroke, 0), 1)));
+    transition: transform 120ms ease-out;
+  }
+
+  body:not(.quiet) .hero > .kitten-art {
+    /* Same topology as the SVG silhouette: only the left ear's tip folds. */
+    --kitten-ear-fold: path('M50 126 Q35 84 54 42 C60 21 73 24 94 32 Q125 42 153 62 Q200 51 247 62 Q269 35 300 20 C319 11 330 13 338 34 Q357 84 350 126 Q368 150 368 172 Q377 175 366 188 Q377 192 360 205 C342 246 283 267 200 267 C117 267 58 246 40 205 Q23 192 34 188 Q23 175 32 172 Q32 150 50 126Z');
+  }
+  body:not(.quiet) .hero:is(:not([data-action]), [data-action=""]) > .kitten-art .kitten-silhouette { animation: kitten-ear-idle 8.3s infinite; }
+  body:not(.quiet) .hero:is(:not([data-action]), [data-action=""]) > .kitten-art .kitten-ear { animation: kitten-ear-inner-idle 8.3s infinite; }
+  body:not(.quiet) .hero[data-action="ear"] > .kitten-art .kitten-silhouette { animation: kitten-ear-tap 440ms both; }
+  body:not(.quiet) .hero[data-action="ear"] > .kitten-art .kitten-ear { animation: kitten-ear-inner-tap 440ms both; }
+}
+
+/* Diagonal footfalls, with a suspension beat between contacts. */
+@keyframes kitten-step {
+  0%, 100% { transform: rotate(calc(var(--kitten-stride) * -.55)); }
+  25% { transform: translateY(var(--kitten-lift)) rotate(var(--kitten-stride)); }
+  50% { transform: rotate(calc(var(--kitten-stride) * .65)); }
+  72% { transform: translateY(3px) rotate(0); }
+}
+@keyframes kitten-gait {
+  0%, 100% { transform: scale(1.025, .975) rotate(calc(var(--kitten-pitch) * -1)); }
+  25% { transform: translateY(var(--kitten-bounce)) scale(.985, 1.015); }
+  50% { transform: scale(1.025, .975) rotate(var(--kitten-pitch)); }
+  75% { transform: translateY(var(--kitten-bounce)) scale(.985, 1.015); }
+}
+@keyframes kitten-gait-tail {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@keyframes kitten-skid {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(calc(-8deg * var(--look-x, 1))) scale(1.12, .76); }
+  67% { transform: rotate(calc(3deg * var(--look-x, 1))) scale(.98, 1.04); }
+}
+@keyframes kitten-brace {
+  0%, 100% { transform: none; }
+  30% { transform: rotate(26deg) translateY(5px); }
+  67% { transform: rotate(-5deg); }
+}
+@keyframes kitten-skid-tail {
+  0%, 100% { transform: none; }
+  27% { transform: rotate(22deg); }
+  65% { transform: rotate(-23deg); }
+}
+
+@keyframes kitten-pounce {
+  0%, 100% { transform: none; }
+  15% { transform: translateX(-7px) scale(1.09, .76) rotate(-3deg); }
+  25% { transform: translateX(8px) scale(1.12, .72) rotate(3deg); }
+  35% { transform: translateX(-5px) scale(1.12, .71); animation-timing-function: cubic-bezier(.15,.7,.34,1); }
+  57% { transform: translateY(-89px) scale(.92, 1.09); animation-timing-function: cubic-bezier(.6,0,.86,.45); }
+  78% { transform: scale(1.13, .77); }
+  90% { transform: scale(.98, 1.025); }
+}
+@keyframes kitten-reach {
+  0%, 100% { transform: none; }
+  35% { transform: rotate(15deg) scaleY(.85); }
+  56% { transform: rotate(26deg) scaleY(1.12); }
+  78% { transform: rotate(21deg); }
+}
+@keyframes kitten-pounce-tail {
+  0%, 100% { transform: none; }
+  14%, 35% { transform: rotate(-27deg); }
+  25%, 73% { transform: rotate(12deg); }
+  52% { transform: rotate(-19deg); }
+}
+
+@keyframes kitten-jump {
+  0%, 100% { transform: none; }
+  17% { transform: scale(1.11, .78); animation-timing-function: cubic-bezier(.16,.71,.33,1); }
+  48% { transform: translateY(calc(-1 * var(--kitten-jump-height, 112px))) scale(.96, 1.04); animation-timing-function: cubic-bezier(.59,0,.8,.52); }
+  80% { transform: scale(1.105, .8); }
+  92% { transform: scale(.985, 1.03); }
+}
+@keyframes kitten-tuck {
+  0%, 100% { transform: none; }
+  17% { transform: rotate(9deg); }
+  39%, 58% { transform: rotate(-12deg) scaleY(.69); }
+  80% { transform: rotate(12deg); }
+}
+@keyframes kitten-jump-tail {
+  0%, 100% { transform: none; }
+  16%, 78% { transform: rotate(15deg); }
+  49% { transform: rotate(-36deg); }
+}
+
+@keyframes kitten-stretch {
+  0%, 100% { transform: none; }
+  24%, 39% { transform: scale(1.15, .8); }
+  54%, 68% { transform: scale(.98, 1.04); }
+}
+@keyframes kitten-stretch-head {
+  0%, 100% { transform: none; }
+  23%, 39% { transform: translate(-15px, 29px) rotate(-9deg); }
+  57%, 67% { transform: rotate(7deg) translateY(-7px); }
+}
+@keyframes kitten-stretch-paw {
+  0%, 100% { transform: none; }
+  26%, 40% { transform: rotate(26deg) scaleY(1.15); }
+  63% { transform: rotate(-3deg); }
+}
+@keyframes kitten-stretch-tail {
+  0%, 100% { transform: none; }
+  25%, 43% { transform: rotate(-46deg); }
+  65% { transform: rotate(-8deg); }
+}
+@keyframes kitten-yawn-hide {
+  0%, 44%, 83%, 100% { opacity: 1; }
+  49%, 77% { opacity: 0; }
+}
+@keyframes kitten-yawn-show {
+  0%, 44%, 83%, 100% { opacity: 0; }
+  49%, 77% { opacity: 1; }
+}
+@keyframes kitten-yawn-open {
+  0%, 44%, 83%, 100% { transform: scale(.35, .1); }
+  60%, 69% { transform: scale(1, 1.13); }
+}
+
+/* Lift, lick twice, then sweep the damp paw over the cheek twice. */
+@keyframes kitten-groom-paw {
+  0%, 100% { transform: none; }
+  16%, 29%, 40% { transform: rotate(-129deg) scaleY(.94); }
+  23%, 35%, 47% { transform: rotate(-116deg) scaleY(.96); }
+  59%, 76% { transform: rotate(-188deg) scaleY(1.15); }
+  68%, 86% { transform: rotate(-149deg) scaleY(.91); }
+}
+@keyframes kitten-groom-head {
+  0%, 100% { transform: none; }
+  16%, 35% { transform: translate(-9px, 12px) rotate(-9deg); }
+  59%, 76% { transform: translate(-18px, 8px) rotate(9deg); }
+  68%, 86% { transform: translate(-9px, 12px) rotate(-5deg); }
+}
+@keyframes kitten-groom-hide {
+  0%, 12%, 88%, 100% { opacity: 1; }
+  19%, 83% { opacity: 0; }
+}
+@keyframes kitten-groom-lid {
+  0%, 12%, 88%, 100% { opacity: 0; }
+  19%, 83% { opacity: 1; }
+}
+@keyframes kitten-groom-lick {
+  0%, 17%, 26%, 29%, 40%, 100% { opacity: 0; }
+  22%, 35% { opacity: 1; }
+}
+
+@keyframes kitten-roll {
+  0% { transform: none; }
+  9% { transform: translateY(18px) rotate(-11deg) scale(1.025, .9); }
+  28% { transform: translate(-1px, 71px) scale(1, .72) rotate(109deg) scale(.95, .85); }
+  39%, 100% { transform: var(--kitten-back); }
+}
+@keyframes kitten-roll-head {
+  0%, 9% { transform: none; }
+  39%, 100% { transform: var(--kitten-back-head); }
+}
+@keyframes kitten-roll-paw {
+  0%, 9% { transform: none; }
+  29% { transform: rotate(57deg) scaleY(.71); }
+  39%, 100% { transform: var(--kitten-belly-paws); }
+}
+@keyframes kitten-roll-hind {
+  0%, 9% { transform: none; }
+  39%, 100% { transform: translateY(9px); }
+}
+@keyframes kitten-roll-belly {
+  0%, 9% { transform: none; }
+  39%, 100% { transform: scaleY(1.16); }
+}
+@keyframes kitten-roll-tail {
+  0% { transform: none; }
+  10% { transform: rotate(14deg); }
+  30%, 100% { transform: rotate(-104deg); }
+}
+@keyframes kitten-roll-pads {
+  0%, 16% { opacity: 0; }
+  31%, 100% { opacity: 1; }
+}
+@keyframes kitten-roll-toes {
+  0%, 16% { opacity: 1; }
+  31%, 100% { opacity: 0; }
+}
+@keyframes kitten-tickle {
+  0%, 100% { transform: var(--kitten-back); }
+  14%, 42%, 70% { transform: translate(-6px, 62px) scale(1, .78) rotate(95deg) scale(.98, .87); }
+  28%, 56%, 84% { transform: translate(-1px, 69px) scale(1, .76) rotate(105deg) scale(.94, .91); }
+}
+@keyframes kitten-tickle-paws {
+  0%, 100% { transform: var(--kitten-belly-paws); }
+  14%, 42%, 70% { transform: rotate(33deg) scaleY(.81); }
+  28%, 56%, 84% { transform: rotate(54deg) scaleY(.72); }
+}
+@keyframes kitten-tickle-tail {
+  0%, 100% { transform: rotate(-104deg); }
+  18%, 46%, 74% { transform: rotate(-92deg); }
+  32%, 60%, 88% { transform: rotate(-119deg); }
+}
+
+@keyframes kitten-sleep { to { transform: scale(.89, .64); } }
+@keyframes kitten-sniff {
+  0%, 100% { transform: none; }
+  26%, 45%, 64% { transform: translate(6px, 17px) rotate(5deg) scale(1.025); }
+  35%, 54%, 75% { transform: translate(5px, 10px) rotate(3deg); }
+}
+@keyframes kitten-sniff-nose {
+  0%, 100% { transform: none; }
+  26%, 45%, 64% { transform: translateY(-4px) scale(1.27, .82); }
+  35%, 54%, 75% { transform: none; }
+}
+@keyframes kitten-ear-idle {
+  0%, 91%, 94%, 97%, 100% { d: var(--kitten-ear-open); }
+  92%, 95% { d: var(--kitten-ear-fold); }
+}
+@keyframes kitten-ear-inner-idle {
+  0%, 91%, 94%, 97%, 100% { transform: none; }
+  92%, 95% { transform: rotate(-15deg) scaleY(.91); }
+}
+@keyframes kitten-ear-tap {
+  0%, 44%, 100% { d: var(--kitten-ear-open); }
+  19%, 63% { d: var(--kitten-ear-fold); }
+}
+@keyframes kitten-ear-inner-tap {
+  0%, 44%, 100% { transform: none; }
+  19%, 63% { transform: rotate(-15deg) scaleY(.91); }
+}

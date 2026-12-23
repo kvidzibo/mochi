@@ -12,6 +12,10 @@
 .living-invite:not(.living-rolled):before{content:'';position:absolute;pointer-events:none;border-radius:50%;background:#fffef6;box-shadow:0 .35vh .6vh #72412638;width:2.4vh;height:2.4vh;left:-.9vh;bottom:.3vh}
 .living-rolled{background:#fff3b42e;box-shadow:none;border-color:#fffaf0b0;padding:.5vh}
 .living-return:not(:focus-visible){opacity:0}
+/* Keep the toy button and its drop area in place while the ball is in flight. */
+.living-toss .toy[data-item="ball"]{outline:.55vh dashed #fff8db;border-radius:50%}
+.living-toss .toy[data-item="ball"] svg{visibility:hidden}
+.living-toss .living-carry{left:36%;top:66%;width:31%}
 .living-received{background:#fff0d8;border-color:#edb9cc}
 /* Little room games use regular toy-sized targets and a static outline as well as motion. */
 .living-duet{background:linear-gradient(155deg,#fffef7 25%,#e8f7f0);border-color:#89c7b6;box-shadow:0 .45vh #589482,0 .85vh 1.2vh #72412636}
@@ -29,6 +33,9 @@
 @media(prefers-reduced-motion:no-preference){
   body:not(.quiet) .hero,.room .sidekick{transition:translate .63s ease-in-out,scale .19s ease-in-out}
   .hero.living-walk,.room .sidekick.living-walk{transition-duration:.63s}
+  body:not(.quiet) .hero.living-follow{transition-duration:.28s}
+  .living-bit.living-butterfly{left:43%;top:34%;width:14%;height:14%;font-size:6vh;animation:living-flutter 4.3s ease-in-out both}
+  .living-butterfly svg{animation:living-wings .28s ease-in-out infinite alternate}
   body:not(.quiet) .hero .mochi-gaze{transform:translate(calc(var(--look-x,0)*8px),calc(var(--look-y,0)*6px));transition:transform .22s ease-out}
   body:not(.quiet) .hero .mochi-gaze.mirrored{transform:translate(calc(var(--look-x,0)*-8px),calc(var(--look-y,0)*6px))}
   body:not(.quiet) .hero .mochi-head{transform-origin:200px 260px;rotate:calc(var(--look-x,0)*3deg);transition:rotate .35s ease-out}
@@ -36,6 +43,15 @@
   .living-bit{animation:living-rise 1.5s ease-out both}
   .living-invite{animation:living-arrive .37s ease-out}
 }
+@keyframes living-flutter{
+  0%{transform:translate(-470%,-220%) rotate(-22deg);opacity:0}
+  15%{transform:translate(-235%,-100%) rotate(12deg);opacity:1}
+  23%{transform:translate(-110%,-150%) rotate(5deg)}
+  34%,63%{transform:translate(0,0)}
+  78%{transform:translate(215%,-190%) rotate(-10deg);opacity:1}
+  100%{transform:translate(430%,-230%) rotate(22deg);opacity:0}
+}
+@keyframes living-wings{to{scale:.6 1}}
 @keyframes living-peek{0%,100%{transform:none}42%,58%{transform:translateY(10%)}}
 @keyframes living-arrive{from{opacity:0;scale:.66}70%{scale:1.06}}
 @keyframes living-rise{0%{opacity:0;transform:translateY(3vh) scale(.55)}25%,65%{opacity:1}100%{opacity:0;transform:translateY(-3vh) rotate(12deg)}}
