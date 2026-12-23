@@ -296,7 +296,11 @@
       if (!target) return;
       if (fast) chase.fast = performance.now();
       const gait = fast ? 'run' : 'walk';
-      if (target === chase.target && hero.dataset.action === gait) return;
+      if (target === chase.target) {
+        // Change cadence for the remaining steps, without restarting the arrival timer.
+        if (['walk','run'].includes(hero.dataset.action)) hero.dataset.action = gait;
+        return;
+      }
       if (!chase.target) { play('chase'); pose('curious'); }
       chase.target = target;
       hero.classList.add('living-follow');
