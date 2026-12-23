@@ -88,7 +88,7 @@
     const fingers = new Set(), steps = new Set();
     let touched = performance.now(), moved = 0, nextBeat, relax;
     let extra, hiding, prop, propButton, carried, posing, courier, beat = 0, lastIdle, stroll = 0, hideSpot = 0, throwCount = 0, hugTurn = 0;
-    let quietTurn = 0, legacyBeat = 0, duet, choice, waiting, trail;
+    let quietTurn = 0, legacyBeat = 0, duet, choice, waiting, trail, pendingHug;
     const palPictures = new Map(), acting = new Map();
     const quiet = style ? BUDDY_QUIET : QUIET;
     const encore = roomEncore({screen,hero,buddy,button,after,cleanup,react,say,sound,busy});
@@ -169,7 +169,7 @@
       screen.classList.remove('living-toss');
       home(hero); home(buddy);
       if (hiding) hero.setAttribute('aria-label','Mochi');
-      hiding = false;
+      hiding = pendingHug = false;
       prop?.classList.remove('living-foreground'); prop = null;
       if (propButton) { propButton.hidden = false; propButton = null; }
     }
@@ -861,7 +861,9 @@
       if (busy() || encore.active()) return;
       clear(false);
       const moment = record();
+      pendingHug = true;
       jobs(() => {
+        pendingHug = false;
         if (!moment || hugTurn++%2) return gift();
         const icon = picture(moment.kind === 'gift' && gifts.includes(moment.item) ? moment.item : moments[moment.kind]);
         if (!cue(`Remember with ${friend}`,icon,() => {
@@ -894,7 +896,7 @@
       }
       // Only open scenery starts a chase. Toy drags, multi-touch games and controls own their gestures.
       if (event.target === screen && fingers.size === 1 && !still() && !busy() && !hiding &&
-          !extra && !duet && !screen.querySelector('.peek-game,.puppet-moment')) {
+          !pendingHug && !extra && !duet && !screen.querySelector('.peek-game,.puppet-moment')) {
         clear(false);
         screen.setPointerCapture(event.pointerId);
         chase = {id:event.pointerId,at:[event.clientX,event.clientY],time:touched,spots:playground()};
