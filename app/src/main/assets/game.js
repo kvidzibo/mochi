@@ -266,7 +266,7 @@
     $('.flying')?.remove();
     return toy;
   }
-  function use(item, el, other) {
+  function use(item, el, other, toss) {
     if (hunt) return answer(item,el);
     $('.puppet-moment')?.remove();
     $('.flying')?.remove();
@@ -280,6 +280,8 @@
     learn(name,'seen');
     p.interests[name] = (p.interests[name] || 0) + 1;
     if (p.interests[name] > (p.interests[p.favorite] || 0)) p.favorite = name;
+    // Throwing replaces the normal animation, not learning or a pending toy combination.
+    if (!discovery && toss?.()) return save();
     if (el) animate(el, 'pop');
     if (discovery) {
       const key = discoveries.indexOf(discovery);
@@ -375,12 +377,8 @@
         target.click();
         return;
       }
-      if (!hunt && item.name === 'ball' && hit === screen && throwBall(picture,e.clientX,e.clientY)) {
-        selected = null;
-        $('.flying')?.remove();
-        return;
-      }
-      use(item,el,target?.dataset.item);
+      const toss = item.name === 'ball' && hit === screen ? () => throwBall(picture,e.clientX,e.clientY) : null;
+      use(item,el,target?.dataset.item,toss);
     };
     el.onclick = e => { if (!e.detail) use(item,el); };
   }

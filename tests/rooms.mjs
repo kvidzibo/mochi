@@ -81,8 +81,12 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   await waitFor('.hero.living-follow'); await touch('touchEnd');
   await waitFor('.hero[data-action="pounce"]');
   await waitFor('.hero:not(.living-walk):not([data-action])');
-  await touch('touchStart',[ball]); await wait(60); await touch('touchMove',[right]); await wait(60); await touch('touchEnd');
+  async function throwBall() {
+    await touch('touchStart',[ball]); await wait(60); await touch('touchMove',[right]); await wait(60); await touch('touchEnd');
+  }
+  await throwBall();
   await waitFor('.living-toss .toss-ball');
+  assert.equal(await profile('interests.ball'),1);
   await waitFor('.hero[data-action="skid"] .living-carry'); await screen('catch');
   await waitFor('main:not(.living-toss) .hero:not(.living-walk)');
   assert.ok(!await has('.toss-ball,.living-carry'));
@@ -91,7 +95,12 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   assert.ok(!await has('.living-follow,.hero[data-action]'));
   await touch('touchEnd');
   await call('Emulation.setEmulatedMedia',{features:[]});
-  console.log('Room motion: sniff, pet, pounce, ball catch and reduced motion OK');
+  await press('World map'); await press('Bedroom');
+  await press('teddy bear'); await throwBall();
+  await waitFor('.puppet-moment');
+  assert.ok(!await has('.toss-ball'));
+  assert.equal(await profile('interests.ball'),2);
+  console.log('Room motion: sniff, pet, pounce, ball catch, combinations and reduced motion OK');
 
   // Settings and a sparse room from a previous version. The smoke suite tests the editor.
   await js(`Object.assign(memory.profile(),{minutes:0,ambience:true,voice:false,companion:'Mimi',
@@ -100,6 +109,12 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   await waitFor('.living-duet-offer');
   await wait(11900);
   assert.ok(!await has('.living-duet-offer'));
+  await press('Hug Mimi'); await waitFor('[aria-label="Give Mimi a gift"]');
+  const blank = await js(`[.32,.42,.58,.69,.81].map(f=>({x:innerWidth*f,y:innerHeight*.25}))
+    .find(({x,y})=>document.elementFromPoint(x,y)===document.querySelector('main'))`);
+  assert.ok(blank);
+  await touch('touchStart',[blank]); await wait(70); await touch('touchEnd');
+  assert.ok(await has('[aria-label="Give Mimi a gift"]'));
   await press('World map'); await press('Bedroom');
   await waitFor('.living-duet-offer'); await tap('.living-duet-offer');
   await press('Pass ball to Pip'); await screen('passing');

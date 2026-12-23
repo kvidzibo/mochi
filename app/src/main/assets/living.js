@@ -894,7 +894,7 @@
       }
       // Only open scenery starts a chase. Toy drags, multi-touch games and controls own their gestures.
       if (event.target === screen && fingers.size === 1 && !still() && !busy() && !hiding &&
-          !duet && !screen.querySelector('.peek-game,.puppet-moment')) {
+          !extra && !duet && !screen.querySelector('.peek-game,.puppet-moment')) {
         clear(false);
         screen.setPointerCapture(event.pointerId);
         chase = {id:event.pointerId,at:[event.clientX,event.clientY],time:touched,spots:playground()};
