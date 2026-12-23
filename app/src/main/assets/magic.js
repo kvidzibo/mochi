@@ -104,6 +104,6 @@
     sceneryPlay(ctx);
     trailRoom(ctx);
     journeyRoom(ctx);
-    livingRoom({...ctx,hero:screen.querySelector('#mochi')});
+    return livingRoom({...ctx,hero:screen.querySelector('#mochi')});
   };
 })();

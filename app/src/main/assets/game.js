@@ -175,6 +175,7 @@
     const line = `You found the ${target.name}!`;
     say(line);
   }
+  let living;
   function react(mood, emoji, effect = 'pop') {
     const hero = $('#mochi');
     if (!hero) return;
@@ -183,31 +184,51 @@
     animate(hero, 'pop');
     if (emoji) burst(emoji, hero);
     sound(effect);
+    if (effect === 'bell' || calls.has(effect)) living?.action('ear',440);
     sounds.mood(mood);
-    moodTimer = after(() => { hero.innerHTML = pet('happy', profile().outfit); }, 3400);
+    const reaction = hero.firstElementChild;
+    moodTimer = after(() => {
+      if (hero.firstElementChild === reaction) hero.innerHTML = pet('happy', profile().outfit);
+    }, 3400);
   }
   function kitty() {
     const hero = button(screen, 'hero', 'Mochi', pet('happy', profile().outfit));
     hero.id = 'mochi';
-    let rubs = 0, lastX = 0, pointer;
-    let closeup;
+    let rubs, lastX, lastY, pointer, purred, sniff, closeup;
+    function release() {
+      sniff?.();
+      pointer = null;
+      if (['pet','sniff'].includes(hero.dataset.action)) living?.action(null);
+    }
     hero.onpointerdown = e => {
       if (pointer != null) return;
       hero.setPointerCapture(e.pointerId);
-      pointer = e.pointerId; rubs = 0; lastX = e.clientX;
+      pointer = e.pointerId; purred = false; rubs = 0;
+      lastX = e.clientX; lastY = e.clientY;
+      sniff = after(() => living?.action('sniff'),650);
     };
     hero.onpointermove = e => {
       if (e.pointerId !== pointer) return;
-      rubs += Math.abs(e.clientX - lastX); lastX = e.clientX;
-      if (rubs > innerHeight*.32) {
-        pointer = null;
+      rubs += Math.hypot(e.clientX-lastX,e.clientY-lastY);
+      lastX = e.clientX; lastY = e.clientY;
+      if (rubs < innerHeight*.05) return;
+      sniff?.();
+      const box = hero.getBoundingClientRect();
+      hero.style.setProperty('--stroke',2*(lastX-box.left)/box.width-1);
+      if (hero.dataset.action !== 'pet') living?.action('pet');
+      if (!purred && rubs > innerHeight*.14) {
+        purred = true;
         learn('gentle touch','seen'); react('love','💕','purr'); say('Purr, purr. Such gentle pats!');
       }
     };
-    hero.onpointercancel = () => { pointer = null; };
+    hero.onpointercancel = hero.onlostpointercapture = e => {
+      if (pointer === e.pointerId) release();
+    };
     hero.onpointerup = e => {
       if (pointer !== e.pointerId) return;
-      pointer = null;
+      const held = hero.dataset.action === 'sniff';
+      release();
+      if (purred || held) return;
       const rect = hero.getBoundingClientRect();
       const y = (e.clientY - rect.top) / rect.height, x = (e.clientX - rect.left) / rect.width;
       const [part, line, mood, effect] = y < .22 ? ['ears','My ears hear you!','wave','bell'] :
@@ -314,7 +335,7 @@
     animation.onfinish = () => toy.remove();
   }
   // A short tap always works. Dragging to another toy, to Mochi or to the bag is optional.
-  function draggable(el, item) {
+  function draggable(el, item, throwBall) {
     let pointer, drag, hold, startX, startY, packed;
     el.onpointerdown = e => {
       if (pointer != null) return;
@@ -342,7 +363,9 @@
     el.onpointercancel = cancel;
     el.onpointerup = e => {
       if (pointer !== e.pointerId) return;
-      const target = drag && document.elementFromPoint(e.clientX,e.clientY)?.closest('button');
+      const picture = drag;
+      const hit = picture && document.elementFromPoint(e.clientX,e.clientY);
+      const target = hit?.closest('button');
       cancel();
       if (packed) return;
       if (target?.classList.contains('backpack')) return carry(item);
@@ -350,6 +373,11 @@
       if (!hunt && target?.classList.contains('prop-play')) {
         selected = {item,el,time:Date.now()};
         target.click();
+        return;
+      }
+      if (!hunt && item.name === 'ball' && hit === screen && throwBall(picture,e.clientX,e.clientY)) {
+        selected = null;
+        $('.flying')?.remove();
         return;
       }
       use(item,el,target?.dataset.item);
@@ -378,10 +406,12 @@
       say(['Hello, warm sunshine!','Good night, moon.','Drip, drop. It’s raining!','Brrr! Snowflakes!'][p.weather]);
     });
     kitty();
+    cleanup(() => { living = null; });
+    const throwBall = ballToss(screen,cleanup,(x,y,flight) => living?.toss(x,y,flight));
     room().items.slice(page*4, page*4+4).forEach((item,i) => {
       const el = button(screen,'toy spot'+i, item.name, toyArt(item.name,item.icon));
       el.dataset.item = item.name;
-      draggable(el,item);
+      draggable(el,item,throwBall);
     });
     const visitor = friend();
     if (page === 2) {
@@ -410,7 +440,7 @@
       button(dock,'round '+icon,label,art(icon),open);
     }
     button(dock,'round trips','Little trips',toyArt('train'),trips);
-    addMagic({screen,dock,button,after,cleanup,sound,say,react,catalog,activity,playroom,changeSky,takeToy,ride,travel:visit,
+    living = addMagic({screen,dock,button,after,cleanup,sound,say,react,catalog,activity,playroom,changeSky,takeToy,ride,travel:visit,
       busy:()=>!!hunt, useToy:el=>use(object(el.dataset.item),el)});
     round('toys','More toys','toys',() => {
       page = (page+1)%3; sound('boing'); playroom(page === 2 ? `Hello, ${friend().name}!` : 'What can you find?');

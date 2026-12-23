@@ -63,6 +63,36 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   const points = selector => js(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}),(el,id)=>{
     const {x,y,width,height}=el.getBoundingClientRect(); return {id,x:x+width/2,y:y+height/2};
   })`);
+  // Real room touches: hold, pet, chase across empty scenery, and throw without packing.
+  const [cat] = await points('.hero'), [ball] = await points('.toy[data-item="ball"]');
+  const [left,right] = await js(`[.32,.74].map(f=>{
+    for (let row=22;row<=62;row+=4) {
+      const x=innerWidth*f,y=innerHeight*row/100;
+      if(document.elementFromPoint(x,y)===document.querySelector('main'))return {x,y};
+    }
+  })`);
+  assert.ok(left && right);
+  assert.ok(await js(`[...document.querySelectorAll('.hero .kitten-silhouette')].every(el=>el.getBBox().width>300)`));
+  await touch('touchStart',[cat]); await waitFor('.hero[data-action="sniff"]');
+  await touch('touchMove',[{x:cat.x+cat.y*.34,y:cat.y,id:0}]);
+  await waitFor('.hero[data-action="pet"]'); await touch('touchEnd');
+  await wait(650);
+  await touch('touchStart',[left]); await wait(60); await touch('touchMove',[right]);
+  await waitFor('.hero.living-follow'); await touch('touchEnd');
+  await waitFor('.hero[data-action="pounce"]');
+  await waitFor('.hero:not(.living-walk):not([data-action])');
+  await touch('touchStart',[ball]); await wait(60); await touch('touchMove',[right]); await wait(60); await touch('touchEnd');
+  await waitFor('.living-toss .toss-ball');
+  await waitFor('.hero[data-action="skid"] .living-carry'); await screen('catch');
+  await waitFor('main:not(.living-toss) .hero:not(.living-walk)');
+  assert.ok(!await has('.toss-ball,.living-carry'));
+  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await touch('touchStart',[left]); await wait(60); await touch('touchMove',[right]); await wait(100);
+  assert.ok(!await has('.living-follow,.hero[data-action]'));
+  await touch('touchEnd');
+  await call('Emulation.setEmulatedMedia',{features:[]});
+  console.log('Room motion: sniff, pet, pounce, ball catch and reduced motion OK');
+
   // Settings and a sparse room from a previous version. The smoke suite tests the editor.
   await js(`Object.assign(memory.profile(),{minutes:0,ambience:true,voice:false,companion:'Mimi',
     furnishings:{bedroom:{spots:['sofa','lamp','tent']}}});memory.save()`);

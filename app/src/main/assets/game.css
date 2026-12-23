@@ -11,7 +11,33 @@ button svg{pointer-events:none;display:block;width:100%;height:100%}
   body:not(.quiet):has(main.room) #scene .scene-rain{animation:scene-fall 1.6s linear infinite}
   body:not(.quiet):has(main.room) #scene .scene-snow{animation:scene-fall 5s ease-in-out infinite}
   body:not(.quiet):has(main.room) #scene .scene-stars{animation:scene-glow 3.5s ease-in-out alternate infinite}
+  body:not(.quiet):has(main.room) #scene .scene-curtain{transform-box:fill-box;transform-origin:50% 0;animation:scene-sway 5.8s ease-in-out infinite}
+  body:not(.quiet):has(main.room) #scene .scene-curtain + g > .scene-curtain{animation-delay:-1.9s}
+  body:not(.quiet):has(main.room) #scene .scene-window-birds{animation:scene-flight 24s linear infinite}
+  body:not(.quiet):has(main.room) #scene .scene-bird-wings{animation:scene-flap .36s ease-in-out infinite alternate}
+  body:not(.quiet):has(main.room) #scene .scene-steam{animation:scene-steam-rise 5.2s ease-out infinite}
+  body:not(.quiet):has(main.room) #scene g + g > .scene-steam{animation-delay:-2.4s}
+  body:not(.quiet):has(main.room) #scene .scene-bath-foam{animation:scene-float 4.2s ease-in-out infinite}
+  body:not(.quiet):has(main.room) #scene .scene-leaves{transform-box:fill-box;transform-origin:50% 92%;animation:scene-sway 7.2s ease-in-out infinite}
+  body:not(.quiet):has(main.room) #scene .scene-water-glints{animation:scene-shimmer 5s ease-in-out alternate infinite}
+  body:not(.quiet):has(main.room) #scene .scene-sea-bubble{animation:scene-float 6.4s ease-in-out infinite;--float-height:-9px}
+  body:not(.quiet):has(main.room) #scene :is(.scene-bath-foam,.scene-sea-bubble):nth-of-type(even){animation-delay:-1.7s}
+  body:not(.quiet) #scene > svg > .scene-arrival-wash{transition:opacity .38s ease-out}
+  @starting-style {
+    body:not(.quiet) #scene > svg > .scene-arrival-wash{opacity:.26}
+  }
 }
+@keyframes scene-sway{25%{transform:rotate(1.45deg)}75%{transform:rotate(-1.45deg)}}
+@keyframes scene-flight{
+  0%,6%{transform:translate(0,0)}
+  6%,27%{opacity:.8}
+  27%,100%{transform:translate(280px,-14px)}
+  0%,28%,100%{opacity:0}
+}
+@keyframes scene-flap{from{transform:scaleY(1.15)}to{transform:scaleY(-.7)}}
+@keyframes scene-steam-rise{0%{opacity:0}22%{opacity:.57}70%,100%{transform:translate(5px,-29px);opacity:0}}
+@keyframes scene-float{50%{transform:translateY(var(--float-height,-3px))}}
+@keyframes scene-shimmer{to{transform:translateX(3px);opacity:.73}}
 @keyframes scene-fall{0%{transform:translate(6px,-25px);opacity:0}18%,80%{opacity:1}100%{transform:translate(-9px,38px);opacity:0}}
 @keyframes scene-glow{to{opacity:.5}}
 #scene[data-season="1"]{filter:hue-rotate(-12deg) saturate(1.1)}

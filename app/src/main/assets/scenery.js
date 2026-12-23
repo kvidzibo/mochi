@@ -11,6 +11,7 @@
   const box = (x, y, w, h, r, fill, opacity = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" opacity="${opacity}"/>`;
   const at = (x, y, art, scale = 1, angle = 0) => `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">${art}</g>`;
   const fade = (opacity, art) => `<g opacity="${opacity}">${art}</g>`;
+  const motion = (name, art, opacity = 1) => `<g class="scene-${name}" opacity="${opacity}">${art}</g>`;
   const star = (x, y, size, color = gold) => at(x,y,path('M-3-8 Q0-16 3-8 L5-5 10-4 Q16-3 10 2 L7 5 8 10 Q9 15 3 12 L0 10 -5 13 Q-10 15-8 9 L-7 5 -11 1 Q-16-4-9-4 L-5-5Z',color),size/13,-9);
   const flower = (x,y,s,color) => at(x,y,repeat(5,i => at(0,0,oval(0,-6,4.5,6,color),1,i*72)) + oval(0,0,4,4,gold),s);
   const cloud = (x,y,s) => at(x,y,path('M-56 0 C-78 0-68-25-46-22 C-42-49-14-54 0-37 C19-70 55-44 50-25 C79-29 92 0 66 0Z',white),s);
@@ -55,10 +56,11 @@
 
     const precipitation = () => snowy || rainy ? `<g class="${snowy ? 'scene-snow' : 'scene-rain'}">${drops()}</g>` : '';
 
-    function plant(x,y,s=1,pot=berry) {
-      return at(x,y,oval(0,-1,32,5,brown,.14) + repeat(5,i => at(0,-19,
+    function plant(x,y,s=1,pot=berry,breeze=false) {
+      const leaves = repeat(5,i => at(0,-19,
         path('M0 0C-5-19-26-35-6-59Q0-65 7-57C23-29 4-19 0 0Z', ['#479578','#8bc671',jade,'#68b579','#317f6c'][i]) +
-        line('M0 0Q-2-24 0-46','#e4efa3',2,.54),[.82,1,1.17,1,.76][i],(i-2)*31)) +
+        line('M0 0Q-2-24 0-46','#e4efa3',2,.54),[.82,1,1.17,1,.76][i],(i-2)*31));
+      return at(x,y,oval(0,-1,32,5,brown,.14) + (breeze ? motion('leaves',leaves) : leaves) +
         path('M-26-32L-21-6Q-20 0-13 0H13Q20 0 21-6L26-32Z',pot) + box(-29,-38,58,11,5,pot) +
         line('M-23-34H22',white,3,.47) + line('M-16-22L-14-8',white,4,.29),s);
     }
@@ -79,17 +81,23 @@
         return at(x+w*t,point(t),path('M-20 1H20L4 33Q0 39-4 33Z',palette[i%6])+line('M-16 4H16',white,2,.43),w/392,Math.atan(4*drop*(1-2*t)/w)*57.3);
       });
     }
+    function windowBirds() {
+      const bird = motion('bird-wings',line('M-9-4Q-4-5 0 0Q4-5 9-4','#396072',2.3));
+      return motion('window-birds',at(-129,98,bird + at(-23,-10,bird,.74)),0);
+    }
     function windowArt(x,y,s=1) {
       const arch = 'M-107 194V102C-107-7 107-7 107 102V194Z';
-      const curtain = path('M-117 15Q-92 8-58 14Q-62 77-103 122Q-78 150-83 199Q-92 211-104 202Q-115 215-125 203Q-141 213-142 198Q-140 154-119 121Q-144 58-117 15Z',paint('honey')) +
+      let curtain = path('M-117 15Q-92 8-58 14Q-62 77-103 122Q-78 150-83 199Q-92 211-104 202Q-115 215-125 203Q-141 213-142 198Q-140 154-119 121Q-144 58-117 15Z',paint('honey')) +
         line('M-93 20Q-103 89-111 110M-110 135Q-99 177-103 199','#ffe0a2',6,.85) +
         line('M-113 22Q-130 81-116 114M-118 132Q-131 175-125 199','#d8834d',4,.59) + box(-126,114,29,13,6,berry) + oval(-102,121,5,5,gold);
+      if (id === 'bedroom') curtain = motion('curtain',curtain);
       return at(x,y,oval(0,88,210,202,paint('light'),dark?.17:.85) + at(3,7,line(arch,brown,30,.13)) +
         line(arch,white,26) + line(arch,'#e6b780',9) + `<clipPath id="${prefix}arch">${path(arch,white)}</clipPath><g clip-path="${paint('arch')}">` +
         box(-110,-10,220,210,0,paint('sky')) + (dark ? crescent(-37,57,.9)+at(-110,5,stars(100,119)) :
           (rainy || snowy ? '' : oval(-38,56,51,51,paint('light')) + oval(-38,56,23,23,gold)) + cloud(44,79,.58) + cloud(-72,102,.42)) +
         hill(-62,196,168,82,'#78bbb0')+hill(79,196,152,73,'#9acc78') + hill(-60,196,171,43,'#c7dd81') +
         (dark ? box(-110,0,220,200,0,'#293764',.46) : '') + at(-115,0,precipitation()) +
+        (id === 'bedroom' && !dark && !rainy && !snowy ? windowBirds() : '') +
         box(-5,9,10,188,3,white) + box(-110,105,220,10,3,white) + '</g>' +
         box(-143,4,286,7,3,brown) + oval(-145,7,9,9,wood)+oval(145,7,9,9,wood)+ledge(-132,190,264) + curtain + `<g transform="scale(-1 1)">${curtain}</g>`,s);
     }
@@ -176,13 +184,17 @@
         case 'bathroom': return windowArt(761,20,.86) + ledge(29,139,235)+plant(76,137,.8,white)+
           repeat(3,i=>box(132,124-i*17,102,17,8,palette[i])) + shadow(175,331,204,19) +
           path('M-12 218H371Q348 328 292 328H59Q5 328-12 218',velvet) +
-          line('M42 222V183Q42 151 75 166V179','#669ba5',12) + repeat(11,i=>oval(20+i*31,216-i*19%25,25,21,white)) +
+          line('M42 222V183Q42 151 75 166V179','#669ba5',12) + repeat(11,i=>{
+            const foam = oval(20+i*31,216-i*19%25,25,21,white);
+            return i%3===1 ? motion('bath-foam',foam) : foam;
+          }) +
           box(-19,211,399,31,15,paper) + cabinet(746,219,242) + plant(937,216,1.07) + rug(506,420,.83);
         case 'kitchen': return windowArt(303,20,.84) + shelf() + cabinet(-25,212,407) + cabinet(689,212,355) +
           box(35,223,146,94,10,'#80b7b4') + box(45,251,125,56,10,teal) + line('M63 259H151',cream,6) +
           repeat(4,i=>oval(66+i*28,237,7,7,cream)) + box(55,168,104,40,12,coral) + box(47,161,120,10,5,berry) + box(94,151,24,12,5,brown) +
+          repeat(2,i=>at(85+i*37,151+i*4,motion('steam',line('M0 0Q-9-10-1-17T1-33',white,3.5),0))) +
           line('M784 209V181Q784 143 824 169V181','#709eac',11) + plant(936,208,.72,cream) + rug(510,423,.72);
-        case 'lounge': return windowArt(734,18,1.07) + picture(158,93,1.05) + sofa() + cabinet(718,235,264) + plant(920,232,1.45,cream) + books(750,231) + rug(492,407,1.04);
+        case 'lounge': return windowArt(734,18,1.07) + picture(158,93,1.05) + sofa() + cabinet(718,235,264) + plant(920,232,1.45,cream,true) + books(750,231) + rug(492,407,1.04);
         case 'playroom': return flags(0,10,400,60) + windowArt(638,24,.87) +
           box(28,142,268,193,14,wood) + repeat(6,i=>at(39+i%3*86,153+Math.floor(i/3)*89,box(0,0,77,80,6,'#ac6344') +
             (i%2?books(5,79,.84):box(1,27,75,53,8,palette[i])+box(25,35,26,9,4,cream)))) +
@@ -223,7 +235,7 @@
       return sky() + hill(278,323,558,158,'#87c9aa') + hill(845,329,518,188,'#93c884') +
         path('M0 247Q163 200 468 256T1000 215V540H0Z',paint('grass')) +
         (river ? path('M0 283Q277 265 490 291T1000 281V371Q690 345 345 394T0 392Z',paint('lagoon')) +
-          repeat(23,i => box((i*283)%1000,308+(i*31)%65,27+i%3*19,4,2,white,.48)) +
+          motion('water-glints',repeat(23,i=>box((i*283)%1000,308+(i*31)%65,27+i%3*19,4,2,white,.48))) +
           path('M0 353Q127 389 335 367T1000 350V540H0Z',paint('grass')) +
           repeat(10,i => oval((i*113)%1000,361+13*Math.sin(i*.71),19+i%3*9,9+i%3*4,'#84ad94')) :
           path('M569 262C747 300 371 317 370 381Q369 450 193 540H872C774 469 487 445 528 378C565 317 749 304 593 262Z',paint('sand')));
@@ -255,13 +267,17 @@
     }
     function coast() {
       const palm = path('M-32 0Q22-149 2-239Q52-164 3 0Z',wood) + repeat(7,i=>at(8,-218,path('M0 0Q-82-88-157 8Q-120-8-108 0L-91-12L-92-2Q-39-9 0 0',i%2?jade:'#7dbf71'),.92,26*i-35));
-      return sky() + box(0,174,1000,260,0,paint('lagoon')) + repeat(28,i=>box((i*159)%1000,186+(i*29)%154,32+i%4*18,4,2,white,.61)) +
+      return sky() + box(0,174,1000,260,0,paint('lagoon')) +
+        motion('water-glints',repeat(28,i=>box((i*159)%1000,186+(i*29)%154,32+i%4*18,4,2,white,.61))) +
         path('M0 296Q151 264 355 322T702 320T1000 309V540H0Z',paint('sand'),'stroke="#fffced" stroke-width="11"') +
         at(47,338,palm,1.08) + at(936,375,palm,.81)+at(710,210,path('M-53 0H53L31 22H-32Z',berry)+path('M0-84V-6H-53Z',white)+path('M6-61V-7H48Z',gold)) + repeat(27,i=>oval((i*177)%1000,362+i*39%163,5,2,brown,.22));
     }
     function underwater() {
       return box(0,0,1000,540,0,paint('deep')) + repeat(5,i=>at(i*240,0,path('M0 0H60L-89 365H-270Z',white,'opacity=".11"'))) +
-        repeat(33,i=>`<circle cx="${(i*139+45)%1000}" cy="${(i*31+12)%364}" r="${4+i%6*2}" fill="none" stroke="white" stroke-width="2.5" opacity=".45"/>`) +
+        repeat(33,i=>{
+          const bubble = `<circle cx="${(i*139+45)%1000}" cy="${(i*31+12)%364}" r="${4+i%6*2}" fill="none" stroke="white" stroke-width="2.5" opacity=".45"/>`;
+          return i%7===2 ? motion('sea-bubble',bubble) : bubble;
+        }) +
         path('M0 302Q251 378 478 339T1000 337V540H0Z',paint('sand')) + repeat(10,i=>at(i<5?i*45:800+45*(i-5),371+i%3*12,line('M0 0Q41-42 8-82T19-165',i%2?jade:'#2a9c95',26),.7+i%4*.25,i%2?-8:6)) +
         repeat(2,i=>at(i?896:82,380,line('M0 0V-103M0-34Q-45-31-41-76M0-60Q38-61 35-103',berry,19)+oval(1,0,69,22,'#8696bf')));
     }
@@ -280,6 +296,14 @@
       scene += box(0,0,1000,540,0,'#272864',.39) + oval(500,333,430,311,paint('light'),.23);
       if (id === 'bedroom') scene += oval(931,175,152,135,paint('light'),.76) + oval(931,175,58,51,paint('light'));
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><defs>${defs}</defs>${scene}</svg>`;
+    // The live backdrop survives screen changes; weather and decorating can redraw the same room.
+    // Put the arrival wash in the new backdrop only, never over the controls or actors.
+    const roomKey = encodeURIComponent(id);
+    const previousRoom = window.document?.querySelector('#screen.room') &&
+      window.document.querySelector('#scene > svg')?.dataset.room;
+    if (previousRoom && previousRoom !== roomKey) {
+      scene += motion('arrival-wash',box(0,0,1000,540,0,dark?'#42476f':cream),0);
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" data-room="${roomKey}" stroke-linecap="round" stroke-linejoin="round"><defs>${defs}</defs>${scene}</svg>`;
   };
 })();
