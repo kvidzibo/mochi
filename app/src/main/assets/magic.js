@@ -19,7 +19,10 @@
     let i = 0;
     const el = button(screen,'sky-play sky-'+weather,label,toy(items[0]),()=>{
       if (!weather) {
-        changeSky(2); memory.save(); react('happy',fx,noise); say(line);
+        changeSky(2);
+        const thirsty = p.room === 'garden' && p.plots?.filter(plot=>plot?.stage===1);
+        if (thirsty) thirsty.forEach(plot=>plot.stage++);
+        memory.save(); react('happy',fx,noise); say(thirsty?.length ? 'Little cloud watered the garden!' : line);
       } else {
         i = (i+1)%items.length;
         el.innerHTML = toy(items[i]);
@@ -27,6 +30,27 @@
         react(i === 1 ? 'surprised':'laugh',fx,noise); say(i === 1 ? items[i]+'!' : line);
       }
     });
+  };
+  // A pair can spill out of its little album illustration and become a game in the room.
+  window.catchWithMimi = ({screen,button,react,say}) => {
+    const p = memory.profile();
+    let pass = 0;
+    const el = button(screen,'peek-game'+(p.bedroom?.flip?' flipped':''),'Who is under the bed?',
+      '<span class="peek-eyes">👀</span>',()=>{
+        if (!pass) {
+          el.innerHTML = pal('Mimi',true)+'<span>'+toy('ball')+'</span>';
+          el.setAttribute('aria-label','Play catch with Mimi');
+          react('surprised','⭐','boing'); say('Mimi found our ball! Tap her to throw it!');
+        } else {
+          const catchIt = pass%2;
+          el.classList.toggle('thrown',!!catchIt);
+          react(catchIt?'laugh':'wave','✨','boing');
+          say(catchIt ? 'Caught it! Back to Mimi?' : 'Mimi caught it! Again?');
+        }
+        pass++;
+      });
+    const ball = document.createElement('div');
+    ball.className = 'lost-ball'; ball.innerHTML = toy('ball'); el.append(ball);
   };
   window.addMagic = ctx => {
     const {screen,dock,button,sound,say,react,catalog,activity,playroom} = ctx;

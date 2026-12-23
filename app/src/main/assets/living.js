@@ -43,6 +43,7 @@
     const profile = memory.profile;
     const still = () => !profile().motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
     let touched = performance.now(), moved = 0, seeker = null, posing = false;
+    const fingers = new Set();
     let nextBeat, relax, steps = [], extra, extraEnd, hiding;
 
     // Gaze variables live on the button so they survive each new facial expression.
@@ -97,7 +98,7 @@
     }
     function step() {
       const wait = touched + QUIET - performance.now();
-      if (busy() || extra || hiding || posing || wait > 0) return schedule(Math.max(1000, wait));
+      if (busy() || fingers.size || extra || hiding || posing || wait > 0) return schedule(Math.max(1000, wait));
       ({idle,invite,surprise,hide})[beats[beat++ % beats.length]]();
       schedule(QUIET + Math.random()*2500);
     }
@@ -170,6 +171,7 @@
 
     // Capture at the room level lets hiding borrow the hero button without changing its usual gestures.
     function down(event) {
+      fingers.add(event.pointerId);
       touched = performance.now();
       const control = event.target.closest?.('button');
       if (hiding && control === hero) {
@@ -190,6 +192,7 @@
     }
     function rest() { relax?.(); relax = after(look, 2500); }
     function up(event) {
+      fingers.delete(event.pointerId);
       touched = performance.now();
       if (event.pointerId !== seeker) return;
       seeker = null;

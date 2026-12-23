@@ -136,6 +136,8 @@
   function seek() {
     const search = $('.search');
     const stop = !!hunt;
+    $('.peek-game')?.remove();
+    $('.puppet-moment')?.remove();
     screen.querySelectorAll('.toy').forEach(el=>el.classList.remove('guide'));
     search.setAttribute('aria-pressed',String(!stop));
     if (stop) {
@@ -233,6 +235,7 @@
     if (hunt) return answer(item,el);
     $('.puppet-moment')?.remove();
     $('.flying')?.remove();
+    $('.peek-game')?.remove();
     const p = profile();
     const name = item.name;
     const prior = other || (selected && Date.now() - selected.time < 7000 ? selected.name : '');
@@ -251,12 +254,18 @@
       vignette.className = 'puppet-moment';
       vignette.innerHTML = discoveryBook.illustration(discovery);
       screen.append(vignette);
-      after(()=>vignette.remove(),3100);
+      after(()=>{
+        if (!vignette.isConnected) return;
+        vignette.remove();
+        if (discovery.a === 'teddy bear' && discovery.b === 'ball' && page === 0) {
+          catchWithMimi({screen,button,react,say});
+        }
+      },3100);
       react(discovery.mood, '✨', 'yay');
       say(discovery.line);
     } else {
       if (el && p.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) playWithToy(el,item);
-      if (['hat','scarf','bow','crown'].includes(name)) p.outfit = name;
+      if (['hat','scarf','bow','crown'].includes(name)) wear(name);
       if (name === 'moon' || name === 'sun') changeSky(name === 'moon' ? 1 : 0);
       const effect = calls.has(name) ? name : ({wash:'water',splash:'water',hug:'hug',eat:'eat',play:'boing',sing:'bell'})[item.effect];
       react(item.mood, fx[item.effect], effect);
@@ -477,6 +486,11 @@
     const sorted = order ? [...order.map(i=>games[i]), ...entries.filter((_,i)=>!order.includes(i))] : entries;
     catalog(title, sorted, activity, kind === 'games' || kind === 'together' ? hub : playroom);
   }
+  function wear(outfit) {
+    const p = profile();
+    p.outfit = outfit;
+    if (p.scarf && (!outfit || outfit === 'scarf')) p.scarf.worn = false;
+  }
   function activity(game,back,onFinish) {
     show('activity', back, '<div id="board"></div>');
     header();
@@ -488,7 +502,7 @@
         const place = places.find(p=>p.id===id && !profile().places.includes(id));
         if (place) travel(place);
       },
-      wear(outfit) { profile().outfit = outfit; save(); },
+      wear(outfit) { wear(outfit); save(); },
       pack(name) { pack(object(name)); },
       harvest() { profile().garden++; pack(object('strawberry') || berry); },
       finish(text) {

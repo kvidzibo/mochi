@@ -92,6 +92,7 @@
       s = {...s, worn:true, ...part};
       if (s.accent === s.color) s.accent = (s.color + 1) % 6;
       ctx.sound('pop'); ctx.say(line); draw(pick(['love','laugh','proud']));
+      if (p.outfit === 'scarf') p.outfit = '';
       keep(ctx, 'scarf', s);
     };
     const cloth = colors.map((c, i) => {
@@ -110,6 +111,7 @@
       change({color, pattern:Math.floor(Math.random() * 6), accent:(color + 1 + Math.floor(Math.random() * 5)) % 6}, 'Ta-da! A surprise scarf!');
     });
     button(row, '', 'Take scarf off', icon.none, () => {
+      if (p.outfit === 'scarf') p.outfit = '';
       s = {...s, worn:false}; draw('happy'); ctx.sound('boing'); ctx.say('Scarf off!'); keep(ctx, 'scarf', s);
     });
     button(row, 'ks-done', 'Done', icon.done, () => ctx.finish(s.worn ? 'I love the scarf you made!' : 'Come make a scarf again soon!'));

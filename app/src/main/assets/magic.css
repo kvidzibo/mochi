@@ -1,5 +1,17 @@
 nav .magic{background:linear-gradient(#fffcfb,#e0d3ff);border-color:#fff9fd;padding:1.2vh}
 .room .sidekick,.room .sky-play{position:absolute;z-index:1;width:15vh;height:15vh;left:calc(32% - 7.5vh);top:32%;filter:drop-shadow(0 .6vh .35vh #65261840)}
+.room .peek-game{position:absolute;left:18%;top:46%;width:15vh;height:15vh;z-index:2;--pass:calc(32vw - 7.5vh)}
+.room .peek-game.flipped{left:auto;right:18%;--pass:calc(7.5vh - 32vw)}
+.peek-game span:not(.peek-eyes),.lost-ball{position:absolute;width:10vh;left:2.5vh;top:5vh;pointer-events:none;transition:translate .75s ease,rotate .75s ease}
+.peek-game.thrown span{translate:var(--pass) 6vh;rotate:360deg}
+.peek-eyes{font-size:8vh;filter:drop-shadow(0 0 1vh #ffd460)}
+.peek-game .lost-ball{display:none}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.quiet) .peek-game .lost-ball{display:block;animation:missed-ball 1.5s ease-out both}
+ body:not(.quiet) .peek-eyes{animation:peek-in .3s ease-out 1.25s both}
+}
+@keyframes missed-ball{0%{translate:var(--pass) 14vh}38%{translate:calc(var(--pass)*.75) -13vh}70%{translate:calc(var(--pass)*.44) 9vh}95%{opacity:1}100%{rotate:450deg;opacity:0}}
+@keyframes peek-in{from{opacity:0}}
 .room .sidekick span{position:absolute;width:8vh;right:-2vh;bottom:0}
 .room .sky-play{left:3%;top:21%;height:13vh;width:13vh}
 .room .sky-1{filter:drop-shadow(0 0 2vh #ffd360);transition:translate .7s}

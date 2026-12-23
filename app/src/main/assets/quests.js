@@ -248,9 +248,16 @@
     img.alt = ''; img.src = src;
     el.replaceChildren(img);
   }
+  // The gallery can be reordered between scenes. Recognize a picture without keeping a copy after deletion.
+  function pictureKey(src) {
+    let key = 0;
+    for (let i=0;i<src.length;i++) key = (Math.imul(31,key)+src.charCodeAt(i))|0;
+    return key;
+  }
   function creature(s, x, y, size) {
-    const el = s.put(`${s.q.move ? limb(s.q.move) : ''}<div class="canvas"></div>${svg(face(false,45))}`,x,y,size,'creature glide '+(s.q.move || ''));
-    drawing(el.querySelector('.canvas'),s.p.pictures?.[s.q.picture]);
+    const move = Object.hasOwn(limbs,s.q.move) ? s.q.move : '';
+    const el = s.put(`${move ? limb(move) : ''}<div class="canvas"></div>${svg(face(false,45))}`,x,y,size,'creature glide '+move);
+    drawing(el.querySelector('.canvas'),s.p.pictures.find(src=>pictureKey(src)===s.q.picture));
     return el;
   }
   const colors = {red:'#f27569',blue:'#75a7ec',yellow:'#ffcb5c'};
@@ -261,7 +268,7 @@
       sources.forEach(([src,i],n)=>{
         const few = sources.length < 4;
         const el = s.add(src ? `My drawing ${i+1}` : 'Crayon friend','',few ? 61+(n-(sources.length-1)/2)*20 : 38+n%4*16,few ? 22 : n < 4 ? 41 : 9,few ? 34 : 25,()=>{
-          s.q.picture = i; s.bounce(el); s.next('Blink, blink! It is waking up!');
+          s.q.picture = src ? pictureKey(src) : null; s.bounce(el); s.next('Blink, blink! It is waking up!');
         },'framed goal');
         drawing(el,src);
       });

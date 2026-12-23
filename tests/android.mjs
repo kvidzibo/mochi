@@ -81,6 +81,8 @@ try {
     assert.equal(await js('memory.profile().bedroom.quilt'),1);
     assert.equal(await js('memory.profile().visitsPlayed.kitchen'),1);
     assert.equal(await js('memory.profile().pictures.length'),1);
+    assert.deepEqual(await js('memory.profile().wonders.bedroom'),[0,1,2]);
+    assert.equal(await js('memory.profile().playground.mode'),'water');
     assert.deepEqual(await js('memory.profile().practice'),['apple']);
     assert.equal(await js('memory.profile().trips.morning'),1);
     assert.deepEqual(await js('memory.profile().melody'),[[0,0],[1,2],[2,1]]);
@@ -204,6 +206,11 @@ try {
     await press('teddy bear'); await press('ball');
     assert.equal(await js('memory.profile().combinations.length'),1);
     await screen('discovery');
+    await until('!!document.querySelector(".peek-game")');
+    await wait(1600);
+    await press('Who is under the bed?'); await press('Play catch with Mimi');
+    assert.ok(await js('!!document.querySelector(".peek-game.thrown")'));
+    await screen('catch');
     await press('Play games'); await press('Next page'); await press('Discoveries');
     await tap('.card'); await press('Play the discovery');
     assert.equal(await js('document.querySelectorAll(".puppet-show .puppets svg").length'),2);

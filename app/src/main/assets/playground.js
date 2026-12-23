@@ -580,5 +580,5 @@
     });
     open(data.mode);
   }
-  window.playgroundGame = {name:'Mochi’s playground', icon:kindIcon('fort',0), play, physics:{body, fixed, touch, solve, place}};
+  window.playgroundGame = {name:'Mochi’s playground', icon:kindIcon('fort',0), play};
 })();
