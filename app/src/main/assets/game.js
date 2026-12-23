@@ -391,6 +391,32 @@
     sounds.environment(p.room, weather);
     drawScene();
   }
+  function activityDock() {
+    const dock = document.createElement('nav');
+    dock.setAttribute('aria-label','Activities');
+    screen.append(dock);
+    const launcher = button(dock,'round launcher','Open activities',
+      art('book') + art('music') + art('games') + toyArt('wand'), () => {
+        dock.classList.add('expanded');
+        previous = close;
+        launcher.nextElementSibling.focus({preventScroll:true});
+      });
+    function close() {
+      dock.classList.remove('expanded');
+      previous = null;
+      if (dock.contains(document.activeElement)) launcher.focus({preventScroll:true});
+    }
+    // Dismiss without swallowing the tap that starts a new game in the room.
+    const outside = e => { if (previous === close && !dock.contains(e.target)) close(); };
+    const escape = e => { if (previous === close && e.key === 'Escape') close(); };
+    screen.addEventListener('pointerdown',outside,true);
+    screen.addEventListener('keydown',escape);
+    cleanup(() => {
+      screen.removeEventListener('pointerdown',outside,true);
+      screen.removeEventListener('keydown',escape);
+    });
+    return dock;
+  }
   function playroom(message, ride) {
     if (onBreak) return rest();
     const p = profile();
@@ -433,8 +459,8 @@
       }
     }
     round('backpack' + (p.bag.length ? ' full':''),'My backpack','bag',backpack);
-    const dock = document.createElement('nav'); screen.append(dock);
-    for (const [label,icon,open] of [['Story time','book',() => shelf('stories')],['Play games','games',hub],['Sing together','music',() => shelf('songs')]]) {
+    const dock = activityDock();
+    for (const [label,icon,open] of [['Story time','book',() => shelf('stories')],['Sing together','music',() => shelf('songs')],['Play games','games',hub]]) {
       button(dock,'round '+icon,label,art(icon),open);
     }
     button(dock,'round trips','Little trips',toyArt('train'),trips);

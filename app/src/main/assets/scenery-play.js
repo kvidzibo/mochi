@@ -435,6 +435,41 @@
     });
   }
 
+  const surpriseLengths = {rainbow:7400,meteor:1450,bird:4600,rabbit:5100,fish:6800};
+  function ambientSurprises({after,cleanup},p,active) {
+    const backdrop = document.getElementById('scene');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let effect, cancel;
+    const enabled = () => p.motion && !motion.matches && !document.body.classList.contains('quiet');
+    function clear() {
+      cancel?.(); cancel = null;
+      effect?.removeAttribute('data-arriving');
+      effect?.style.removeProperty('--surprise-length');
+      effect = null;
+    }
+    function schedule(first = false) {
+      const next = backdrop.querySelector(':scope > svg .scene-surprise');
+      if (!next || !enabled()) return;
+      const length = surpriseLengths[next.dataset.surprise];
+      const delay = first ? 22000 + Math.random()*20000 : 56000 + Math.random()*40000;
+      cancel = after(() => {
+        if (enabled() && active() && next.isConnected) {
+          effect = next;
+          next.style.setProperty('--surprise-length',`${length}ms`);
+          next.setAttribute('data-arriving','');
+          cancel = after(() => { clear(); schedule(); },length);
+        } else schedule();
+      },delay);
+    }
+    // Weather can replace the SVG without remounting the room. Never carry over a cue.
+    const reset = () => { clear(); schedule(true); };
+    const observer = new MutationObserver(reset);
+    observer.observe(backdrop,{childList:true});
+    motion.addEventListener('change',reset);
+    cleanup(() => { observer.disconnect(); motion.removeEventListener('change',reset); clear(); });
+    reset();
+  }
+
   // The tap targets sit over the scenery itself; images and effects never take over the room UI.
   window.sceneryPlay = ctx => {
     const {screen,button,after,cleanup,sound,busy} = ctx;
@@ -444,6 +479,7 @@
     const layer = document.createElement('div'); layer.className = 'scenery-play'; screen.append(layer);
     const flip = room === 'bedroom' && !!p.bedroom?.flip;
     const active = () => layer.isConnected && !busy?.() && memory.profile() === p && p.room === room && !excluded(p);
+    ambientSurprises(ctx,p,active);
     const place = (el,box) => position(el,box,flip);
     const fx = (box,html,kind = '') => {
       const el = document.createElement('span'); el.className = 'scenery-effect '+kind;

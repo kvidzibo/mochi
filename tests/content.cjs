@@ -11,6 +11,17 @@ for (const script of ['world','words','scenery','pet','puzzles','studio','creati
   require(path.resolve(__dirname, '../app/src/main/assets', script+'.js'));
 }
 
+test('unexpected visitors and sky effects fit the place and weather', () => {
+  for (const [room,weather,kind] of [
+    ['bedroom','sun','bird'], ['bedroom','night','meteor'], ['bedroom','rain','rainbow'],
+    ['garden','sun','rabbit'], ['forest','rain','rainbow'], ['ocean','sun','fish']
+  ]) {
+    const scene = scenery(room,weather === 'night',weather);
+    assert.deepEqual([...scene.matchAll(/data-surprise="(\w+)"/g)].map(m=>m[1]),[kind]);
+    assert.ok(!scene.includes('data-arriving'));
+  }
+});
+
 test('all destinations and discoveries are reachable', () => {
   assert.equal(new Set(places.map(p=>p.id)).size,20);
   assert.equal(new Set(places.flatMap(p=>p.items.map(i=>i.name))).size,200);
