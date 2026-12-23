@@ -46,12 +46,17 @@
         <path d="M103 175 Q127 132 153 175" fill="none" stroke-width="9"/>`;
       const wide = is('surprised', 'scared') || (!right && is('curious'));
       const gaze = is('curious') ? (right ? 5 : -5) : 0;
-      return `<g class="mochi-blink">
-        <ellipse cx="129" cy="168" rx="${wide ? 35 : 30}" ry="${wide ? 39 : 34}" fill="#fffdf5" stroke-width="4"/>
-        <clipPath id="${id}-eye${right}"><ellipse cx="129" cy="168" rx="${wide ? 33 : 28}" ry="${wide ? 37 : 32}"/></clipPath>
-        <g clip-path="${paint(`eye${right}`)}"><g class="mochi-gaze${right ? ' mirrored' : ''}"><g transform="translate(${gaze} ${is('hungry') ? 5 : is('curious') ? -4 : 0})" stroke="none">
+      // Four quarter arcs fold into the same curved seam above and below the pupil.
+      const opening = wide
+        ? 'M94 168 C94 146 110 129 129 129 C148 129 164 146 164 168 C164 190 148 207 129 207 C110 207 94 190 94 168Z'
+        : 'M99 168 C99 149 112 134 129 134 C146 134 159 149 159 168 C159 187 146 202 129 202 C112 202 99 187 99 168Z';
+      return `<g style="--eye-open:path('${opening}')">
+        <clipPath id="${id}-eye${right}"><path class="mochi-blink" d="${opening}"/></clipPath>
+        <g clip-path="${paint(`eye${right}`)}">
+          <rect x="94" y="129" width="70" height="78" fill="#fffdf5" stroke="none"/>
+          <g class="mochi-gaze${right ? ' mirrored' : ''}"><g transform="translate(${gaze} ${is('hungry') ? 5 : is('curious') ? -4 : 0})" stroke="none">
           <ellipse cx="132" cy="168" rx="27" ry="32" fill="${paint('iris')}"/>
-          <ellipse cx="132" cy="164" rx="23" ry="26" fill="#36252b"/>
+          <ellipse class="mochi-pupil" cx="132" cy="164" rx="23" ry="26" fill="#36252b"/>
           <path d="M116 189 Q130 201 145 189" fill="none" stroke="#ffbd6b" stroke-width="3"/>
           <g transform="${right ? 'translate(264 0) scale(-1 1)' : ''}">
             ${is('love') ? '<path d="M132 183 C96 159 124 143 132 158 C142 143 167 159 132 183Z" fill="#ff7483"/>' : ''}
@@ -60,6 +65,7 @@
             <circle cx="117" cy="179" r="2.7" fill="#ffdeb2"/>
           </g>
         </g></g></g>
+        <path class="mochi-blink" d="${opening}" fill="none" stroke-width="4"/>
         ${is('sad') ? '<path d="M108 191 Q92 212 108 213 Q123 210 108 191Z" fill="#99dfef" stroke="#5692ae" stroke-width="2"/>' : ''}
       </g>`;
     }
@@ -72,7 +78,7 @@
         <g class="kitten-cheek ${right ? 'right' : 'left'}">
           <ellipse cx="86" cy="204" rx="31" ry="16" stroke="none" fill="${paint('blush')}"/>
           <path d="M76 206 l3 -5 M87 206 l3 -5" stroke="${pink}" stroke-width="3.5"/>
-          <path d="M63 181 L17 174 M62 195 L12 201 M70 209 L32 226" stroke-width="4" fill="none"/>
+          <path class="kitten-whiskers" d="M63 181 Q39 174 17 175 M62 195 Q34 193 12 202 M70 209 Q47 215 32 228" stroke-width="4" fill="none"/>
           <path class="kitten-fluff" opacity="0" d="M55 216 q8 10 18 10 m-9-6 q9 10 20 9"/>
         </g>
         <g class="kitten-eye">${eye(right)}</g>
@@ -183,11 +189,21 @@
         ${gradient('mint', '#91eed0', '#3bab91')}
         ${gradient('gold', '#fff082', '#ffab26')}
         ${gradient('berry', '#ff9a89', '#ec515c')}
+        <radialGradient id="${id}-coat" cx=".43" cy=".36" r=".63">
+          <stop offset=".53" stop-color="#fffbeb" stop-opacity="0"/>
+          <stop offset=".89" stop-color="#d97631" stop-opacity=".16"/>
+          <stop offset="1" stop-color="#a14c26" stop-opacity=".31"/>
+        </radialGradient>
         <radialGradient id="${id}-blush"><stop stop-color="#ff9785"/><stop offset="1" stop-color="#ff9785" stop-opacity="0"/></radialGradient>
         <clipPath id="${id}-face"><path class="kitten-silhouette" d="${face}"/></clipPath>
       </defs>
       <style>
-        @keyframes ${id}Blink {0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.07)}}
+        @keyframes ${id}Blink {
+          0%,14%,15.6%,38%,45%,78%,79.7%,81%,82.5%,100% {d:var(--eye-open);stroke-width:4}
+          14.5%,14.8%,40.4%,42%,78.5%,78.8%,81.5%,81.7% {
+            d:path('M103 167 C111 174 120 178 129 178 C138 178 147 174 155 167 C147 174 138 178 129 178 C120 178 111 174 103 167Z');stroke-width:7
+          }
+        }
         @keyframes ${id}Breathe {to{transform:translateY(${is('dance') ? -2 : 3}px) rotate(${is('dance') ? 3 : 0}deg)}}
         @keyframes ${id}Tail {to{transform:rotate(-12deg)}}
         @keyframes ${id}Wave {to{transform:translate(-9px,-9px) rotate(12deg)}}
@@ -196,7 +212,13 @@
             --kitten-face-rest:path('${face}');
             ${touchShapes.map(name => `--kitten-${name}:path('${facePath(name)}');`).join('\n            ')}
           }
-          #${id} .mochi-blink {transform-origin:130px 168px;animation:${id}Blink 5.1s infinite}
+          #${id} .mochi-blink {animation:${id}Blink 16s ease-in-out ${[0, -4, -9][serial % 3]}s infinite}
+          body:not(.quiet) .hero > #${id} .mochi-pupil {
+            transform-origin:132px 164px;
+            transform:scale(calc(1 + .055 * max(var(--look-x,0), -1 * var(--look-x,0), var(--look-y,0), -1 * var(--look-y,0))));
+            transition:transform .32s ease-out
+          }
+          body:not(.quiet) .hero[data-touch] > #${id} .mochi-pupil {transform:scale(1.09)}
           #${id} .mochi-head {transform-origin:200px 260px;animation:var(--kitten-head-motion, ${id}Breathe ${is('dance') ? .44 : 2.1}s ease-in-out infinite alternate)}
           #${id} .mochi-tail {transform-origin:var(--kitten-tail-origin, 308px 354px);animation:var(--kitten-tail-motion, ${id}Tail 1.55s ease-in-out infinite alternate)}
           #${id} .mochi-wave {transform-origin:72px 263px;animation:${id}Wave .45s ease-in-out infinite alternate}
@@ -213,24 +235,30 @@
         ${outfit === 'scarf' ? `<path d="M246 262 Q296 283 297 344 L254 353 Q260 298 226 274Z" fill="${paint('berry')}"/>
           <path d="M259 333 l33 -7" stroke="#ffd38b" stroke-width="10"/>` : ''}
         <path d="M123 240 Q200 264 277 240 Q298 273 261 281 Q200 303 139 281 Q102 273 123 240Z" fill="${paint(outfit === 'scarf' ? 'berry' : 'mint')}"/>
-        <g stroke="#975325" stroke-width="4.5">
+        <g class="kitten-bell" stroke="#975325" stroke-width="4.5">
+          <circle cx="202" cy="305" r="22" fill="#9e4727" opacity=".16" stroke="none"/>
           <circle cx="200" cy="299" r="21" fill="${paint('gold')}"/>
+          <path d="M184 297 Q200 302 216 297" fill="none" stroke="#dc8a22" stroke-width="3"/>
           <circle cx="200" cy="305" r="5" fill="#985729"/><path d="M200 306 V318"/>
           <path d="M188 295 q2 -6 9 -7" fill="none" stroke="#fffacd"/>
         </g>
         ${scarf}<g class="kitten-wrap" visibility="hidden" fill="none">${tailArt('M278 327 C339 340 321 379 277 382 C245 385 219 376 211 369')}</g>
         <g class="kitten-neck"><g class="mochi-head"><g transform="rotate(${tilt} 200 151)">
+          <path d="M101 247 Q200 281 299 247 Q207 302 101 247" fill="#773b24" opacity=".19" stroke="none"/>
           <g clip-path="${paint('face')}" stroke="none">
             <rect width="400" height="270" fill="${paint('fur')}"/>
             <ellipse cx="200" cy="157" rx="168" ry="101" fill="${cream}"/>
             <path d="M0 0 H208 C201 110 155 134 92 144 Q46 149 22 178 H0Z M235 0 H400 V153 C362 153 305 137 278 109 Q251 83 235 0Z" fill="${paint('orange')}"/>
             <path d="M144 52 Q172 125 163 53 M174 51 Q190 100 190 51 M48 119 Q110 107 37 138 M275 70 Q265 108 302 70" fill="${ginger}"/>
+            <rect width="400" height="270" fill="${paint('coat')}"/>
             ${both(right => `<g class="kitten-ear ${right ? 'right' : 'left'}">
               <path class="kitten-ear-color" d="M66 111 Q65 74 81 40 Q106 50 131 78 Q95 85 66 111Z" fill="${paint('ear')}" stroke="#ae592f" stroke-width="4.5"/>
+              <path d="M58 64 Q72 -1 102 31 M103 111 Q116 106 122 100" stroke="#ffefb4" opacity=".58" stroke-width="5" fill="none"/>
               <path d="M64 107 L76 85 L79 96 L96 80 L94 95 L110 92 L75 115Z" fill="#ffda99"/>
             </g>`)}
           </g>
           <path class="kitten-silhouette" d="${face}" fill="none" stroke-width="7"/>
+          <g class="kitten-face">
           <ellipse cx="200" cy="207" rx="49" ry="34" fill="#fff9e9" stroke="none"/>
           ${both(expression)}
           <g stroke-width="5"><g class="kitten-mouth">${mouth()}</g>
@@ -244,7 +272,9 @@
               <path d="M194 188 h5" stroke="#ffd7bb" stroke-width="3"/>
             </g>
           </g>
-          ${accessory()}
+          ${outfit === 'sea explorer' ? accessory() : ''}
+          </g>
+          ${outfit !== 'sea explorer' ? accessory() : ''}
         </g></g></g>
         ${both(paw)}
         <g class="kitten-wash" visibility="hidden">${foreleg}</g>

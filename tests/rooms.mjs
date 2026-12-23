@@ -91,9 +91,33 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   await waitFor('.hero:not([data-touch])');
   await faceTouch(.18,.49);
   await waitFor('.hero[data-touch="cheek-left"]');
+  // Sample the slow blink on the WebView timeline, not with a wall-clock sleep.
+  assert.ok(await js(`(()=>{
+    const eye=document.querySelector('.hero .kitten-eye');
+    const lids=[...eye.querySelectorAll('.mochi-blink')];
+    const at=fraction=>{
+      for (const lid of lids) {
+        const [a]=lid.getAnimations(), {duration,delay}=a.effect.getTiming();
+        a.pause(); a.currentTime=duration*(1+fraction)+delay;
+      }
+      return lids.map(lid=>lid.getBBox().height);
+    };
+    const open=at(0), closed=at(.41);
+    for (const lid of lids) {
+      const [a]=lid.getAnimations();
+      a.currentTime=0; a.play();
+    }
+    return lids.length===2 && open.every(h=>h>60) && closed.every(h=>h<15) &&
+      eye.querySelector('.mochi-pupil').getBBox().height>45;
+  })()`));
   await screen('cheek');
   await touch('touchEnd');
   await waitFor('.hero:not([data-touch])');
+  await faceTouch(.5,.48); await touch('touchEnd');
+  await waitFor('.hero .kitten-react[data-expression="sneeze"]');
+  assert.ok(await js(`document.querySelector('.hero .kitten-neck').getAnimations()
+    .some(a=>a.animationName==='kitten-atchoo')`));
+  await wait(1600);
   await touch('touchStart',[cat]); await waitFor('.hero[data-action="sniff"]');
   await touch('touchMove',[{x:cat.x+cat.y*.34,y:cat.y,id:0}]);
   await waitFor('.hero[data-action="pet"]'); await touch('touchEnd');
@@ -107,10 +131,11 @@ export async function rooms({js,call,tap,press,screen,unlock}, restart) {
   }
   await throwBall();
   await waitFor('.living-toss .toss-ball');
+  assert.ok(await has('.living-toss .toss-shadow[aria-hidden="true"]'));
   assert.equal(await profile('interests.ball'),1);
   await waitFor('.hero[data-action="skid"] .living-carry'); await screen('catch');
   await waitFor('main:not(.living-toss) .hero:not(.living-walk)');
-  assert.ok(!await has('.toss-ball,.living-carry'));
+  assert.ok(!await has('.toss-ball,.toss-shadow,.living-carry'));
   await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await touch('touchStart',[left]); await wait(60); await touch('touchMove',[right]); await wait(100);
   assert.ok(!await has('.living-follow,.hero[data-action]'));

@@ -181,7 +181,7 @@
     if (!hero) return;
     moodTimer?.();
     hero.innerHTML = pet(mood, profile().outfit);
-    animate(hero, 'pop');
+    hero.firstElementChild.classList.add('kitten-react');
     if (emoji) burst(emoji, hero);
     sound(effect);
     if (effect === 'bell' || calls.has(effect)) living?.action('ear',440);

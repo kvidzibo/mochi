@@ -2,6 +2,8 @@
    SVG lengths below are in the pet's 400-unit viewBox, not screen pixels. */
 .hero > .kitten-art .kitten-rig { transform-origin: 200px 385px; }
 .hero > .kitten-art .kitten-neck { transform-origin: 200px 246px; }
+.hero > .kitten-art .kitten-bell { transform-origin: 200px 277px; }
+.hero > .kitten-art .kitten-whiskers { transform-origin: 67px 195px; }
 .hero > .kitten-art .kitten-fore { transform-origin: 146px 280px; }
 .hero > .kitten-art .kitten-hind { transform-origin: 133px 328px; }
 .hero > .kitten-art .kitten-wash { transform-origin: 146px 280px; }
@@ -41,8 +43,37 @@
 .hero[data-action="curl"] > .kitten-art .kitten-fore { transform: rotate(17deg) scaleY(.92); }
 
 @media (prefers-reduced-motion: no-preference) {
+  body:not(.quiet) .hero > .kitten-art { overflow: visible; }
+  body:not(.quiet) .hero:not([data-action]) > .kitten-art {
+    --kitten-tail-motion: none;
+  }
+  body:not(.quiet) .hero:not([data-action]) > .kitten-art .mochi-tail > path {
+    animation: kitten-tail-curl 5.6s ease-in-out infinite;
+  }
+  body:not(.quiet) .hero:not([data-action]) > .kitten-art .kitten-torso {
+    transform-origin: 200px 370px;
+    animation: kitten-breath 4.2s ease-in-out infinite;
+  }
+
+  /* The feet stay planted on a tap. Let the shoulders take the weight and the bell follow. */
+  body:not(.quiet) .hero:not([data-action]) > .kitten-react .kitten-rig {
+    animation: kitten-greet .64s both;
+  }
+  body:not(.quiet) .hero:not([data-action]) > .kitten-react[data-expression="sneeze"] {
+    --kitten-head-motion: none;
+  }
+  body:not(.quiet) .hero:not([data-action]) > .kitten-react[data-expression="sneeze"] .kitten-rig {
+    animation: kitten-sneeze 1.16s both;
+  }
+  body:not(.quiet) .hero:not([data-action]) > .kitten-react[data-expression="sneeze"] .kitten-neck {
+    animation: kitten-atchoo 1.16s both;
+  }
+  body:not(.quiet) .hero > .kitten-react .kitten-bell { animation: kitten-ring .78s ease-in-out; }
+  body:not(.quiet) .hero > .kitten-react[data-expression="sneeze"] .kitten-bell { animation-delay: .62s; }
+  body:not(.quiet) .hero:is([data-action="pet"], [data-action="sniff"]) > .kitten-art .kitten-whiskers {
+    animation: kitten-whiskers 1.25s ease-in-out infinite;
+  }
   body:not(.quiet) .hero[data-action]:not([data-action=""]) > .kitten-art {
-    overflow: visible;
     --kitten-head-motion: none;
     --kitten-tail-origin: 255px 351px;
   }
@@ -56,9 +87,10 @@
   body:not(.quiet) .hero[data-action]:not([data-action=""], [data-action="ear"], [data-action="sniff"], [data-action="pet"]) > .kitten-art .kitten-neutral-leg { visibility: visible; }
 
   body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art {
-    --kitten-cycle: 640ms;
-    --kitten-lift: -19px;
-    --kitten-bounce: -9px;
+    --kitten-cycle: 630ms;
+    --kitten-lift: -21px;
+    --kitten-bounce: -3px;
+    --kitten-lean: 13px;
     --kitten-stride: 12deg;
     --kitten-pitch: 2deg;
     --kitten-body: kitten-gait var(--kitten-cycle) ease-in-out infinite;
@@ -67,15 +99,36 @@
     --kitten-tail-motion: kitten-gait-tail var(--kitten-cycle) ease-in-out infinite;
   }
   body:not(.quiet) .hero[data-action="run"] > .kitten-art {
-    --kitten-cycle: 370ms;
-    --kitten-lift: -34px;
-    --kitten-bounce: -23px;
-    --kitten-stride: 19deg;
-    --kitten-pitch: 4deg;
+    --kitten-cycle: 315ms;
+    --kitten-lift: -32px;
+    --kitten-bounce: -16px;
+    --kitten-stride: 18deg;
+    --kitten-pitch: 3deg;
+    --kitten-lean: 22px;
   }
-  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art :is(.kitten-fore.right, .kitten-hind.left) {
+  /* Lead with the head instead of tipping the supporting paws off the ground. */
+  body:not(.quiet) .hero > .kitten-art .kitten-neck {
+    translate: calc(var(--travel, 0) * var(--kitten-lean, 0px)) 0;
+    transition: translate .14s ease-out;
+  }
+  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art .kitten-neck {
+    animation: kitten-steady var(--kitten-cycle) ease-in-out infinite;
+  }
+  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art .kitten-bell {
+    animation: kitten-pendulum var(--kitten-cycle) ease-in-out infinite;
+  }
+  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art .kitten-fore.right {
     animation-delay: calc(var(--kitten-cycle) * -.5);
   }
+  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art .kitten-hind {
+    --kitten-lift: -12px;
+    animation-delay: calc(var(--kitten-cycle) * -.9);
+  }
+  body:not(.quiet) .hero:is([data-action="walk"], [data-action="run"]) > .kitten-art .kitten-hind.left {
+    animation-delay: calc(var(--kitten-cycle) * -.4);
+  }
+  body:not(.quiet) .hero[data-action="pounce"]::before { animation: kitten-cast 750ms both; }
+  body:not(.quiet) .hero[data-action="jump"]::before { animation: kitten-cast 800ms -.06s both; }
 
   body:not(.quiet) .hero[data-action="skid"] > .kitten-art {
     --kitten-body: kitten-skid 390ms ease-out both;
@@ -85,6 +138,7 @@
   body:not(.quiet) .hero[data-action="pounce"] > .kitten-art {
     --kitten-body: kitten-pounce 750ms both;
     --kitten-fore: kitten-reach 750ms both;
+    --kitten-hind: kitten-tuck 750ms both;
     --kitten-tail-motion: kitten-pounce-tail 750ms both;
   }
   body:not(.quiet) .hero[data-action="jump"] > .kitten-art {
@@ -213,6 +267,51 @@
   }
 }
 
+/* Flex the striped tail as one curve with a little delay at the tip. */
+@keyframes kitten-tail-curl {
+  0%, 100% { d: path('M255 351 C326 396 390 340 367 293 C351 260 317 270 323 302'); }
+  29% { d: path('M255 351 C351 387 371 310 342 258 C323 224 359 210 366 238'); }
+  43% { d: path('M255 351 C346 388 374 312 349 259 C333 225 313 234 309 257'); }
+  51% { d: path('M255 351 C349 389 372 314 353 265 C342 236 356 216 368 238'); }
+  77% { d: path('M255 351 C314 396 389 364 367 324 C354 300 331 304 324 324'); }
+}
+@keyframes kitten-breath {
+  0%, 100% { transform: scale(1.045, 1.025); }
+  54%, 71% { transform: none; }
+}
+@keyframes kitten-greet {
+  0%, 100% { transform: none; }
+  18% { transform: scale(1.025, .945); }
+  46% { transform: scale(.984, 1.045) rotate(2deg); }
+  73% { transform: scale(1.01, .99) rotate(-1deg); }
+}
+@keyframes kitten-sneeze {
+  0%, 100% { transform: none; }
+  24%, 54% { transform: scale(.97, 1.05); }
+  36% { transform: scale(1, .99); }
+  64% { transform: scale(1.08, .83); }
+  80% { transform: scale(.994, 1.02); }
+}
+@keyframes kitten-atchoo {
+  0%, 100% { transform: none; }
+  23%, 54% { transform: translateY(-9px) rotate(-8deg); }
+  37% { transform: rotate(-3deg); }
+  65% { transform: translateY(28px) rotate(7deg); }
+  82% { transform: translateY(-2px) rotate(-2deg); }
+}
+@keyframes kitten-ring {
+  0%, 100% { transform: none; }
+  18% { transform: rotate(32deg); }
+  43% { transform: rotate(-22deg); }
+  65% { transform: rotate(12deg); }
+  84% { transform: rotate(-5deg); }
+}
+@keyframes kitten-whiskers {
+  0%, 100% { transform: none; }
+  26%, 45%, 64% { transform: rotate(10deg) scaleX(1.08); }
+  35%, 54% { transform: rotate(3deg); }
+}
+
 /* Diagonal footfalls, with a suspension beat between contacts. */
 @keyframes kitten-step {
   0%, 100% { transform: rotate(calc(var(--kitten-stride) * -.55)); }
@@ -226,15 +325,30 @@
   50% { transform: scale(1.025, .975) rotate(var(--kitten-pitch)); }
   75% { transform: translateY(var(--kitten-bounce)) scale(.985, 1.015); }
 }
+@keyframes kitten-steady {
+  0%, 100% { transform: rotate(var(--kitten-pitch)); }
+  25%, 75% { transform: translateY(6px); }
+  50% { transform: rotate(calc(-1 * var(--kitten-pitch))); }
+}
+@keyframes kitten-pendulum {
+  0%, 100% { transform: rotate(6deg); }
+  18% { transform: rotate(24deg); }
+  68% { transform: rotate(-24deg); }
+}
+@keyframes kitten-cast {
+  0%, 100% { transform: none; opacity: 1; }
+  30%, 78% { transform: scale(1.08, 1); opacity: 1; }
+  57% { transform: scale(.64, .73); opacity: .42; }
+}
 @keyframes kitten-gait-tail {
-  0%, 100% { transform: rotate(-9deg); }
-  50% { transform: rotate(12deg); }
+  0%, 100% { transform: rotate(-16deg); }
+  50% { transform: rotate(-3deg); }
 }
 
 @keyframes kitten-skid {
   0%, 100% { transform: none; }
-  25% { transform: rotate(calc(-8deg * var(--look-x, 1))) scale(1.12, .76); }
-  67% { transform: rotate(calc(3deg * var(--look-x, 1))) scale(.98, 1.04); }
+  25% { transform: rotate(calc(-8deg * var(--travel, 0))) scale(1.1, .81); }
+  67% { transform: rotate(calc(3deg * var(--travel, 0))) scale(.98, 1.04); }
 }
 @keyframes kitten-brace {
   0%, 100% { transform: none; }
@@ -243,16 +357,16 @@
 }
 @keyframes kitten-skid-tail {
   0%, 100% { transform: none; }
-  27% { transform: rotate(22deg); }
-  65% { transform: rotate(-23deg); }
+  27% { transform: rotate(-32deg); }
+  65% { transform: rotate(-5deg); }
 }
 
 @keyframes kitten-pounce {
   0%, 100% { transform: none; }
   15% { transform: translateX(-7px) scale(1.09, .76) rotate(-3deg); }
   25% { transform: translateX(8px) scale(1.12, .72) rotate(3deg); }
-  35% { transform: translateX(-5px) scale(1.12, .71); animation-timing-function: cubic-bezier(.15,.7,.34,1); }
-  57% { transform: translateY(-89px) scale(.92, 1.09); animation-timing-function: cubic-bezier(.6,0,.86,.45); }
+  35% { transform: translateX(calc(-18px * var(--travel, 0))) scale(1.12, .71); animation-timing-function: cubic-bezier(.15,.7,.34,1); }
+  57% { transform: translateY(-89px) rotate(calc(8deg * var(--travel, 0))) scale(.94, 1.06); animation-timing-function: cubic-bezier(.6,0,.86,.45); }
   78% { transform: scale(1.13, .77); }
   90% { transform: scale(.98, 1.025); }
 }
@@ -264,9 +378,9 @@
 }
 @keyframes kitten-pounce-tail {
   0%, 100% { transform: none; }
-  14%, 35% { transform: rotate(-27deg); }
-  25%, 73% { transform: rotate(12deg); }
-  52% { transform: rotate(-19deg); }
+  14%, 35% { transform: rotate(-18deg); }
+  25%, 65% { transform: rotate(-5deg); }
+  52%, 79% { transform: rotate(-31deg); }
 }
 
 @keyframes kitten-jump {
@@ -284,7 +398,7 @@
 }
 @keyframes kitten-jump-tail {
   0%, 100% { transform: none; }
-  16%, 78% { transform: rotate(15deg); }
+  16%, 78% { transform: rotate(-6deg); }
   49% { transform: rotate(-36deg); }
 }
 
