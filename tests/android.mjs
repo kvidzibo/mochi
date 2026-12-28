@@ -3,9 +3,17 @@ import { strict as assert } from 'node:assert';
 import { setTimeout as wait } from 'node:timers/promises';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-const url = `http://127.0.0.1:${process.argv[2]}`;
-const pages = await (await fetch(url + '/json/list')).json();
-const page = pages.find(p=>p.url === 'https://mochi.invalid/index.html');
+const [,, port, part, phase] = process.argv, restart = phase === 'restart';
+const url = `http://127.0.0.1:${port}`;
+// ADB accepts the forward before a cold WebView starts serving its page list.
+let page;
+for (let attempt=0; !page && attempt<40; attempt++) {
+  if (attempt) await wait(250);
+  const response = await fetch(url + '/json/list', {signal:AbortSignal.timeout(1500)}).catch(error=>{
+    if (error.cause?.code !== 'UND_ERR_SOCKET') throw error;
+  });
+  if (response) page = (await response.json()).find(p=>p.url === 'https://mochi.invalid/index.html');
+}
 assert.ok(page, 'local game page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 const pending = new Map(), errors = [];
@@ -34,7 +42,7 @@ async function js(expression) {
 }
 const screen = async name => {
   await wait(450);
-  writeFileSync('build/screens/'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:12000000}));
+  writeFileSync(`build/screens/${part}/${name}.png`,execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:12000000}));
 };
 const state = () => js('document.querySelector("main").className');
 async function tap(selector, hold=50) {
@@ -74,20 +82,11 @@ try {
   await call('Runtime.enable');
   await until('!!document.querySelector("main.room, main.rest")');
   console.log('English offline TTS available:', await js('MochiVoice.available(false)'));
-  if (process.argv[3] === 'rooms') {
+  if (['touch','rooms-near','rooms-far'].includes(part)) {
     const {rooms} = await import('./rooms.mjs');
-    await rooms({js,call,tap,press,screen,unlock},process.argv[4] === 'restart');
-  } else if (process.argv[3] === 'restart') {
-    assert.equal(await state(),'rest');
-    await unlock();
-    await tap('header button:last-child');
+    await rooms({js,call,tap,press,screen,unlock,until},part,restart);
+  } else if (restart && part === 'home') {
     assert.equal(await state(),'room');
-    assert.equal(await js('memory.profile().room'),'kitchen');
-    assert.equal(await js('memory.profile().bag[0]'),'book');
-    assert.equal(await js('memory.profile().plots[1].crop'),'carrot');
-    assert.equal(await js('memory.profile().bedroom.quilt'),1);
-    assert.equal(await js('memory.profile().visitsPlayed.kitchen'),1);
-    assert.equal(await js('memory.profile().pictures.length'),1);
     assert.deepEqual(await js('memory.profile().wonders.bedroom'),[0,1,2]);
     assert.equal(await js('memory.profile().playground.mode'),'water');
     assert.equal(await js('memory.profile().habitats["pond-farm"]'),2);
@@ -95,6 +94,10 @@ try {
     assert.equal(await js('memory.profile().sharedMoments.Mimi.kind'),'gift');
     assert.equal(await js('memory.profile().scrapbook[0].place'),'bedroom');
     assert.ok(await js('memory.profile().scrapbook[0].favourite'));
+    console.log('Bedroom, playground, habitat, friend and photo persistence OK');
+  } else if (restart && part === 'make') {
+    assert.equal(await state(),'room');
+    assert.equal(await js('memory.profile().pictures.length'),1);
     assert.ok(await js('!!document.querySelector(".room-drawing image")'));
     assert.deepEqual(await js('memory.profile().practice'),['apple']);
     assert.equal(await js('memory.profile().trips.morning'),1);
@@ -108,6 +111,17 @@ try {
     await press('Little trips'); await press('Good morning');
     assert.ok(await js('!!document.querySelector(".gifts")'));
     await press('Back'); await press('Back');
+    console.log('Drawing, practice, song, story and trip persistence OK');
+  } else if (restart) {
+    assert.equal(await state(),'rest');
+    await unlock();
+    await tap('header button:last-child');
+    assert.equal(await state(),'room');
+    assert.equal(await js('memory.profile().room'),'kitchen');
+    assert.equal(await js('memory.profile().bag[0]'),'book');
+    assert.equal(await js('memory.profile().plots[1].crop'),'carrot');
+    assert.equal(await js('memory.profile().bedroom.quilt'),1);
+    assert.equal(await js('memory.profile().visitsPlayed.kitchen'),1);
     // Synthetic fixture: no family media or device permissions required.
     await js(`Object.assign(memory.profile(),{voice:true,voiceVolume:0,family:[{name:'Example',sticker:'🐸'}]}); memory.save()`);
     await press('Play games'); await press('My Family'); await tap('.fm-primary');
@@ -116,8 +130,8 @@ try {
     assert.equal(await js('document.querySelectorAll(".fm-row button:not([hidden])").length'),0);
     await tap('.fm-picked');
     assert.equal(await js('memory.profile().words["my family"].helped'),1);
-    console.log('Break, profile, bedroom, friend and crop persistence and muted family cues OK');
-  } else {
+    console.log('Break, profile, bedroom and crop persistence and muted family cues OK');
+  } else if (part === 'home') {
     assert.equal(await state(),'room');
     await screen('bedroom');
     const dockSize = () => js('[...document.querySelectorAll("nav button")].filter(b=>b.offsetWidth).length');
@@ -195,6 +209,8 @@ try {
     await press('Splash and pour'); await press('Blow bubbles'); await screen('splash');
     await press('Back'); await press('Back');
     await press('World map'); await press('Next page'); await press('Bedroom');
+    console.log('Activities, reduced motion, furnishing, gift, album, wildlife trail, castle and playground OK');
+  } else if (part === 'make') {
     await press('Play games'); await press('Word garden'); await press('First phrases');
     await press('Picture Phrases'); await press('Pip'); await press('hugs'); await press('Teddy');
     assert.equal(await js('document.querySelector("#line").textContent'),'Pip hugs Teddy.');
@@ -279,6 +295,8 @@ try {
     // Wait for the room and its saved picture to render before switching to a system-level tap.
     await until('document.querySelector(".wall-painting img")?.naturalWidth > 0');
     await screen('bedroom-art');
+    console.log('Phrases, band, story, painting, awakened drawing, feelings, practice words and trip OK');
+  } else {
     await press('Decorate bedroom'); await press('Change blanket'); await press('Change rug');
     await press('move the bed'); await screen('decorated'); await press('Back');
     assert.equal(await js('memory.profile().bedroom.flip'),true);
@@ -376,7 +394,7 @@ try {
     assert.equal(await state(),'rest');
     await press('Grown-ups'); await tap('.gate>button');
     assert.equal(await state(),'rest');
-    console.log('Android taps, discovery, backpack, map, activity, story, gate, settings OK');
+    console.log('Android taps, garden, cake, discovery, backpack, map, activity, story, gate, settings OK');
   }
   assert.deepEqual(errors,[]);
 } finally { ws.close(); }

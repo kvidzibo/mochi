@@ -36,7 +36,7 @@ Requires JDK 21, Android SDK 37.2 and Node 22+ for the tests. The game needs an 
 ```sh
 android-local build assembleDebug assembleDebugAndroidTest lintDebug
 node --test tests/content.cjs
-android-local test bash tests/android.sh
+tests/android.sh
 ```
 
 The smoke test (`tests/android.sh`) runs only on an isolated `android-local` emulator, never a personal device, and needs both debug APKs from the build.
