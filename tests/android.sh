@@ -50,6 +50,9 @@ app=app.mochi.littleworld
 start() {
   adb shell am start -W -n "$app/app.mochi.MainActivity"
   sleep 3
+}
+connect() {
+  start
   pid=$(adb shell pidof "$app" | tr -d '\r')
   port=$(adb forward tcp:0 "localabstract:webview_devtools_remote_$pid")
 }
@@ -80,12 +83,11 @@ wait_for_bars() {
   return 1
 }
 wait_for_bars false
-adb forward --remove "tcp:$port"
 
 play() {
   mkdir -p "build/screens/$1"
   adb shell pm clear "$app"
-  start
+  connect
   node tests/android.mjs "$port" "$1"
   adb forward --remove "tcp:$port"
   if [[ $1 == touch || $1 == rooms-* ]]; then
@@ -95,7 +97,7 @@ play() {
     sleep 4
   fi
   adb shell am force-stop "$app"
-  start
+  connect
   node tests/android.mjs "$port" "$1" restart
   adb forward --remove "tcp:$port"
 }
@@ -107,7 +109,7 @@ fullscreen() {
   adb shell input swipe 500 0 500 200 180
   wait_for_bars true
   wait_for_bars false
-  adb forward --remove "tcp:$port"
+  mkdir -p build
   adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
   timeout 60 adb shell am instrument -w "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee build/instrumentation.log
   grep -Eq '^OK \([1-9][0-9]* tests?\)' build/instrumentation.log

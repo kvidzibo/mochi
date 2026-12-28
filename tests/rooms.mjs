@@ -267,6 +267,9 @@ export async function rooms({js,call,tap,press,screen,unlock}, part, restart) {
   }
   assert.equal(await js('Object.keys(memory.profile().habitats).length'),near ? 5 : 1);
   if (near) {
+    // The sign prioritizes ungrown habitats. Finish the sixth one before the secret.
+    await go('mountains'); await tap('.trail-room-patch'); await tap('.trail-room-patch');
+    assert.equal(await js('Object.keys(memory.profile().habitats).length'),6);
     await go('farm'); await press('Find the secret at Lily pool');
     await tap('.trail-room-sign'); assert.equal(await profile('room'),'forest');
     console.log('First ten rooms, wand activities, wildlife and hidden stop OK');
@@ -276,6 +279,8 @@ export async function rooms({js,call,tap,press,screen,unlock}, part, restart) {
   assert.equal(await profile('room'),'mountains'); assert.ok(await has('.jr-cargo'));
   await screen('train-arrival');
   await press('Ride to Garden'); assert.equal(await profile('room'),'garden');
+  // Garden is in the other half; complete its ride on this profile too.
+  await tap('.jr-ride'); await tap('.jr-ride');
   await js(`Object.assign(memory.profile(),{motion:false,places:['forest','station']}); memory.save()`);
   await press('More toys'); assert.equal(await js('document.querySelector(".jr-link").dataset.destination'),'mountains');
   await press('Ride to Mountains');
