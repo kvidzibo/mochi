@@ -2,7 +2,7 @@
 import {strict as assert} from 'node:assert';
 import {setTimeout as wait} from 'node:timers/promises';
 
-export async function rooms({js,call,tap,press,screen,unlock}, part, restart) {
+export async function rooms({js,call,tap,press,screen,unlock,until}, part, restart) {
   const profile = key => js(`memory.profile().${key}`);
   const has = selector => js(`!!document.querySelector(${JSON.stringify(selector)})`);
   const touch = (type,touchPoints=[]) => call('Input.dispatchTouchEvent',{type,touchPoints});
@@ -31,6 +31,7 @@ export async function rooms({js,call,tap,press,screen,unlock}, part, restart) {
   if (restart) {
     assert.equal(await profile('roomJourneys.bedroomInside.found[0]'),2);
     assert.equal(await profile('ambience'),true);
+    assert.equal(await profile('habitats["pond-farm"]'),2);
     assert.equal(await profile('scrapbook[0].favourite'),true);
     await unlock(); await tap('header button:nth-child(2)');
     await tap('.parents section > button'); await tap('header button:last-child');
@@ -69,6 +70,15 @@ export async function rooms({js,call,tap,press,screen,unlock}, part, restart) {
     console.log('Furniture peekaboo and restored prop touch OK');
     return;
   }
+  const places = await js('places.map(p=>[p.id,p.name])'); assert.equal(places.length,20);
+  async function go(id) {
+    const index = places.findIndex(p=>p[0] === id);
+    await press('World map');
+    const current = await js('Math.floor(places.findIndex(p=>p.id===memory.profile().room)/4)');
+    for (let n=(Math.floor(index/4)-current+5)%5;n>0;n--) await press('Next page');
+    await press(places[index][1]);
+    assert.equal(await profile('room'),id);
+  }
   const points = selector => js(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}),(el,id)=>{
     const {x,y,width,height}=el.getBoundingClientRect(); return {id,x:x+width/2,y:y+height/2};
   })`);
@@ -98,9 +108,9 @@ export async function rooms({js,call,tap,press,screen,unlock}, part, restart) {
     assert.ok(!await has('.living-stroke'));
     await waitFor('.hero[data-touch="ear-right"]');
     await touch('touchEnd');
-    const reacting = name => js(`document.querySelector('.hero').getAnimations({subtree:true})
-      .some(a=>a.animationName===${JSON.stringify(name)})`);
-    assert.ok(await reacting('kitten-greet'));
+    const reacting = name => `document.querySelector('.hero').getAnimations({subtree:true})
+      .some(a=>a.animationName===${JSON.stringify(name)})`;
+    await until(reacting('kitten-greet'));
     await waitFor('.hero:not([data-touch])');
     await faceTouch(.18,.49);
     await waitFor('.hero[data-touch="cheek-left"]');
@@ -140,7 +150,7 @@ export async function rooms({js,call,tap,press,screen,unlock}, part, restart) {
     await waitFor('.hero:not([data-touch])');
     await faceTouch(.5,.48); await touch('touchEnd');
     await waitFor('.hero .kitten-react[data-expression="sneeze"]');
-    assert.ok(await reacting('kitten-atchoo'));
+    await until(reacting('kitten-atchoo'));
     await wait(520);
     const enlarged = await artBox();
     await wait(1080);
@@ -149,11 +159,11 @@ export async function rooms({js,call,tap,press,screen,unlock}, part, restart) {
     assert.ok(Math.abs(enlarged.bottom - home.bottom) < 1);
     await touch('touchStart',[cat]); await waitFor('.hero[data-action="sniff"]');
     await touch('touchEnd');
-    assert.ok(!await reacting('kitten-atchoo'));
+    assert.ok(!await js(reacting('kitten-atchoo')));
     await touch('touchStart',[cat]);
     await touch('touchMove',[{x:cat.x+cat.y*.34,y:cat.y,id:0}]);
     await waitFor('.hero[data-action="pet"]'); await touch('touchEnd');
-    assert.ok(!await reacting('kitten-greet'));
+    assert.ok(!await js(reacting('kitten-greet')));
     await wait(650);
     await touch('touchStart',[left]); await wait(60); await touch('touchMove',[right]);
     await waitFor('.hero.living-follow'); await touch('touchEnd');
@@ -224,19 +234,11 @@ export async function rooms({js,call,tap,press,screen,unlock}, part, restart) {
     const pads = await points('.encore-play'); assert.equal(pads.length,2);
     await touch('touchStart',pads); await wait(80); await touch('touchEnd'); await wait(160);
     await tap('.encore-play'); await waitFor('.encore-celebrating .encore-cart'); await screen('encore');
+    await go('farm'); await tap('.trail-room-patch'); await tap('.trail-room-patch');
     console.log('Settings, buddy play, combinations, fort, album and two-finger encore OK');
     return;
   }
 
-  const places = await js('places.map(p=>[p.id,p.name])'); assert.equal(places.length,20);
-  async function go(id) {
-    const index = places.findIndex(p=>p[0] === id);
-    await press('World map');
-    const current = await js('Math.floor(places.findIndex(p=>p.id===memory.profile().room)/4)');
-    for (let n=(Math.floor(index/4)-current+5)%5;n>0;n--) await press('Next page');
-    await press(places[index][1]);
-    assert.equal(await profile('room'),id);
-  }
   const near = part === 'rooms-near';
   for (const [id] of near ? places.slice(0,10) : places.slice(10)) {
     console.log('Room and wand:',id);

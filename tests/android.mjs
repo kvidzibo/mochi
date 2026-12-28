@@ -5,8 +5,15 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 const [,, port, part, phase] = process.argv, restart = phase === 'restart';
 const url = `http://127.0.0.1:${port}`;
-const pages = await (await fetch(url + '/json/list')).json();
-const page = pages.find(p=>p.url === 'https://mochi.invalid/index.html');
+// ADB accepts the forward before a cold WebView starts serving its page list.
+let page;
+for (let attempt=0; !page && attempt<40; attempt++) {
+  if (attempt) await wait(250);
+  const response = await fetch(url + '/json/list', {signal:AbortSignal.timeout(1500)}).catch(error=>{
+    if (error.cause?.code !== 'UND_ERR_SOCKET') throw error;
+  });
+  if (response) page = (await response.json()).find(p=>p.url === 'https://mochi.invalid/index.html');
+}
 assert.ok(page, 'local game page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 const pending = new Map(), errors = [];
@@ -77,7 +84,7 @@ try {
   console.log('English offline TTS available:', await js('MochiVoice.available(false)'));
   if (['touch','rooms-near','rooms-far'].includes(part)) {
     const {rooms} = await import('./rooms.mjs');
-    await rooms({js,call,tap,press,screen,unlock},part,restart);
+    await rooms({js,call,tap,press,screen,unlock,until},part,restart);
   } else if (restart && part === 'home') {
     assert.equal(await state(),'room');
     assert.deepEqual(await js('memory.profile().wonders.bedroom'),[0,1,2]);
