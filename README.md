@@ -9,8 +9,8 @@ A landscape Android phone game for playing together. Version 0.11 starts in Moch
 - **Room**: Mochi watches your finger, chases the ball and reacts to pats. Every room has toys, furniture and visitors to try.
 - **Four pictures** at the bottom centre: stories, music, games, trips and the magic wand.
 - **Map**: visit 20 illustrated places across five islands.
-- **Lock**: a grown-up arithmetic question opens settings, up to four player profiles and the optional family album. Sessions default to five minutes. This is a pause for co-play, not a device-wide parental-control lock.
-- **Voices**: install an offline English voice in Android’s text-to-speech settings and restart the game. Spanish names need an offline Spanish voice.
+- **Lock**: a grown-up arithmetic question opens settings, up to four player profiles and the optional family album. Sessions default to five minutes, and breaks survive restarting the game. To continue, use the lock, enter both digits and tap **New session**. This is a pause for co-play, not a device-wide parental-control lock.
+- **Voices**: install an offline English voice in Android’s text-to-speech settings and restart the game. Spanish names need an offline Spanish voice. Play with a grown-up, particularly for spoken instructions.
 
 <img src="docs/screenshots/forest.webp" width="49%" alt="Mochi with a reunited owl family in the snowy forest.">
 <img src="docs/screenshots/my-little-band.webp" width="49%" alt="My little band: choose animal sounds and tap the keys to make a song.">
@@ -31,13 +31,15 @@ The adaptive stage and per-concept level are simple heuristics. Only independent
 
 ## Development
 
-Requires JDK 21, Android SDK 37.2 and Node 22+ for the tests.
+Requires JDK 21, Android SDK 37.2 and Node 22+ for the tests. The game needs an up-to-date Android System WebView.
 
 ```sh
 android-local build assembleDebug assembleDebugAndroidTest lintDebug
 node --test tests/content.cjs
 android-local test bash tests/android.sh
 ```
+
+The smoke test (`tests/android.sh`) runs only on an isolated `android-local` emulator, never a personal device, and needs both debug APKs from the build.
 
 Output: `app/build/outputs/apk/debug/app-debug.apk`, for local testing, not store distribution. Without the `android-local` wrapper, build with `./gradlew` and the same tasks. See [Development and tests](docs/development.md) for supported versions, code layout and test coverage.
 
