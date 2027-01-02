@@ -622,6 +622,7 @@
     const root = $('#board');
     let done = false;
     game.play({root, say, sound, note, learn, level: memory.level, stage: memory.stage(), after, cleanup, canHear,
+      resting:() => onBreak,
       home:playroom,
       travel:visit,
       wear(outfit) { wear(outfit); save(); },
