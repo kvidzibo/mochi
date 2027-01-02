@@ -117,6 +117,7 @@ try {
     await unlock();
     await tap('header button:last-child');
     assert.equal(await state(),'room');
+    assert.equal(await js('memory.profile().pictures.length'),1);
     assert.equal(await js('memory.profile().room'),'kitchen');
     assert.equal(await js('memory.profile().bag[0]'),'book');
     assert.equal(await js('memory.profile().plots[1].crop'),'carrot');
@@ -389,9 +390,15 @@ try {
     await tap('header button:last-child'); await press('More toys'); await press('More toys');
     await press('Play here'); assert.equal(await state(),'activity');
     await press('Back'); assert.equal(await state(),'room');
+    await press('Play games'); await press('Next page'); await press('Magic Paint');
+    await tap('.st-canvas');
+    execFileSync('adb',['shell','cmd','uimode','night','yes']);
+    await wait(1500);
+    assert.equal(await js('document.querySelector(".st-done")?.disabled'),false,'drawing after a theme switch');
     await js('memory.profile().minutes=.001');
     await wait(1300);
     assert.equal(await state(),'rest');
+    await js('memory.profile().minutes=5; memory.save()');
     await press('Grown-ups'); await tap('.gate>button');
     assert.equal(await state(),'rest');
     console.log('Android taps, garden, cake, discovery, backpack, map, activity, story, gate, settings OK');

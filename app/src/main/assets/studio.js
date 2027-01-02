@@ -224,26 +224,30 @@
         ctx.say('Book is full. A grown-up can make room.');
         return;
       }
-      const stamps = actions.flatMap(a => a.stamps || []);
-      const url = compress(canvas, stamps);
-      const list = pictures();
-      if (url) {
-        list.unshift(url);
-        if (memory.save()) {
-          saved = true;
-          ctx.learn('painting', 'seen');
-          ctx.finish('I will keep your picture!');
-          return;
-        }
-        list.shift();
-      }
+      if (keep()) { ctx.finish('I will keep your picture!'); return; }
       warned = true;
       ctx.say('Could not keep it. Ask a grown-up for space.');
+    }
+    function keep() {
+      const url = compress(canvas, actions.flatMap(a => a.stamps || []));
+      if (!url) return false;
+      const list = pictures();
+      list.unshift(url);
+      if (!memory.save()) { list.shift(); return false; }
+      saved = true;
+      ctx.learn('painting', 'seen');
+      return true;
     }
 
     ctx.say(full() ? 'Let’s paint! The book is full, so ask a grown-up.' : 'Paint with your fingers!');
     if (full()) doneBtn.classList.add('st-full');
-    ctx.cleanup(() => { fingers.clear(); live.clear(); });
+    ctx.cleanup(() => {
+      // The child did not choose to stop, so a session break keeps the unfinished picture.
+      if (ctx.resting() && actions.length && !saved && (full() || !keep())) {
+        console.warn('Unfinished picture lost at break:', full() ? 'book is full' : 'could not save');
+      }
+      fingers.clear(); live.clear();
+    });
   }
 
   function gallery(ctx) {
